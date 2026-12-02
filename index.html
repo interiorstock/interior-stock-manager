@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -17,59 +17,66 @@
     .topbar { background: #0f172a; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; }
     .topbar h1 { font-size: 17px; font-weight: 700; color: #38bdf8; }
     .topbar small { font-size: 11px; color: #94a3b8; display: block; }
-    .container { padding: 12px; max-width: 680px; margin: 0 auto; }
+    .container { padding: 12px; max-width: 960px; margin: 0 auto; }
     .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
-    .card h2 { font-size: 15px; margin-bottom: 10px; color: #1e293b; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-    input, select { width: 100%; padding: 11px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    .card h2 { font-size: 15px; margin-bottom: 10px; color: #1e293b; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    input, select, textarea { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #fff; }
     .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
     .btn:disabled { opacity: 0.6; }
     .btn-primary { background: #0284c7; color: #fff; }
     .btn-ai { background: linear-gradient(135deg, #4f46e5, #0284c7); color: #fff; }
-    .btn-outline { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; font-weight: 600; padding: 8px 12px; font-size: 12px; }
-    .mini-btn { border: none; border-radius: 8px; padding: 8px 11px; font-size: 12px; font-weight: 700; cursor: pointer; color: #fff; touch-action: manipulation; }
+    .btn-outline { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; font-weight: 600; padding: 7px 11px; font-size: 12px; }
+    .mini-btn { border: none; border-radius: 6px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; color: #fff; }
     .mini-ok { background: #16a34a; }
     .mini-no { background: #dc2626; }
-    .banner-warn { background: #fef3c7; color: #92400e; padding: 9px 14px; font-size: 12px; font-weight: 600; text-align: center; }
 
     /* Navigation Tabs */
     .tabs { display: flex; gap: 4px; margin-bottom: 12px; overflow-x: auto; background: #e2e8f0; padding: 4px; border-radius: 10px; }
-    .tab-btn { flex: 1; padding: 9px 6px; border-radius: 7px; border: none; background: transparent; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap; }
+    .tab-btn { flex: 1; padding: 9px 8px; border-radius: 7px; border: none; background: transparent; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap; }
     .tab-btn.active { background: #0f172a; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
 
+    /* Tagline Banner */
+    .tagline-bar { background: #e0f2fe; border: 1px solid #7dd3fc; color: #0369a1; padding: 8px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; margin-bottom: 8px; line-height: 1.45; }
+
     /* 1. Chat Entry System */
-    .chat-window { background: #e5ddd5; border-radius: 12px; padding: 12px; height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; border: 1px solid #cbd5e1; }
-    .msg { max-width: 85%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; position: relative; word-wrap: break-word; }
+    .chat-window { background: #e5ddd5; border-radius: 12px; padding: 12px; height: 330px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; border: 1px solid #cbd5e1; }
+    .msg { max-width: 90%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; position: relative; word-wrap: break-word; }
     .msg-user { align-self: flex-end; background: #dcf8c6; color: #0f172a; border-bottom-right-radius: 2px; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
     .msg-bot { align-self: flex-start; background: #fff; color: #1e293b; border-bottom-left-radius: 2px; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
     .msg-time { font-size: 10px; color: #64748b; text-align: right; margin-top: 3px; }
     .chat-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
-    .c-chip { padding: 5px 10px; border-radius: 15px; border: 1px solid #cbd5e1; background: #fff; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .c-chip { padding: 6px 10px; border-radius: 15px; border: 1px solid #cbd5e1; background: #fff; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .chat-input-box { display: flex; gap: 6px; position: relative; }
     .chat-input-box input { margin-bottom: 0; flex: 1; border-radius: 20px; padding: 11px 15px; border: 1.5px solid #0284c7; }
     .chat-send-btn { width: 46px; height: 44px; border-radius: 50%; border: none; background: #0284c7; color: #fff; font-size: 18px; cursor: pointer; flex-shrink: 0; }
 
-    /* Autocomplete popup above chat input */
+    /* Confirm Save / Undo Popup in Chat */
+    .confirm-card { background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 10px; padding: 10px; margin-top: 6px; }
+    .confirm-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .confirm-actions button { flex: 1; padding: 8px; border: none; border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer; }
+
+    /* Autocomplete popup */
     .ac-popup { position: absolute; bottom: 50px; left: 0; right: 52px; background: #fff; border: 1px solid #94a3b8; border-radius: 10px; max-height: 170px; overflow-y: auto; z-index: 120; box-shadow: 0 -4px 12px rgba(0,0,0,0.15); display: none; }
     .ac-row { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; cursor: pointer; }
     .ac-row:hover { background: #e0f2fe; }
 
-    /* 2. Editable Spreadsheet Table */
+    /* 2. A1-H1 Live Spreadsheet Table */
     .sheet-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .sheet-table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; max-height: 440px; }
-    table.live-sheet { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
-    table.live-sheet th { background: #0f172a; color: #fff; padding: 9px 8px; text-align: left; position: sticky; top: 0; font-size: 12px; }
-    table.live-sheet td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; }
+    .sheet-table-wrap { overflow-x: auto; border: 1px solid #94a3b8; border-radius: 8px; max-height: 460px; }
+    table.live-sheet { width: 100%; border-collapse: collapse; font-size: 12px; background: #fff; min-width: 820px; }
+    table.live-sheet th { background: #0f172a; color: #fff; padding: 8px 6px; text-align: left; position: sticky; top: 0; font-size: 11px; border-right: 1px solid #334155; white-space: nowrap; }
+    table.live-sheet td { padding: 5px 6px; border-bottom: 1px solid #cbd5e1; border-right: 1px solid #e2e8f0; vertical-align: middle; }
     table.live-sheet tr.low-row { background: #fef2f2; }
-    .cell-input { width: 68px; padding: 5px; margin: 0; border: 1px solid #94a3b8; border-radius: 5px; font-size: 13px; font-weight: 700; text-align: right; }
-    .save-cell-btn { background: #16a34a; color: #fff; border: none; padding: 5px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .cell-inp { width: 100%; min-width: 58px; padding: 5px; margin: 0; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; background: #fff; }
+    .cell-num { width: 68px; text-align: right; font-weight: 700; }
 
     /* Badges & Rows */
     .stock-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 6px; border-bottom: 1px solid #f1f5f9; }
     .badge { padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
     .badge-in { background: #dcfce7; color: #166534; }
     .badge-out { background: #fee2e2; color: #991b1b; }
-    .badge-ret { background: #fef3c7; color: #92400e; }
-    .badge-used { background: #ede9fe; color: #5b21b6; }
+    .badge-used-in { background: #ede9fe; color: #5b21b6; }
+    .badge-used-out { background: #fef3c7; color: #92400e; }
     .badge-trans { background: #e0f2fe; color: #075985; }
     .badge-adj { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
     .muted { color: #64748b; font-size: 12px; }
@@ -77,7 +84,7 @@
     .ai-reply-box h4 { color: #3730a3; margin: 8px 0 4px; }
     .ai-reply-box ul { margin-left: 18px; }
     .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .overlay-box { background: #fff; border-radius: 14px; padding: 20px; max-width: 420px; width: 100%; }
+    .overlay-box { background: #fff; border-radius: 14px; padding: 20px; max-width: 460px; width: 100%; max-height: 90vh; overflow-y: auto; }
     .toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 200; max-width: 90%; text-align: center; }
     body.is-supervisor .admin-only { display: none !important; }
   </style>
@@ -86,13 +93,11 @@
 
   <div class="topbar">
     <div>
-      <h1 id="brandTitle">Interior Stock Pro</h1>
-      <small id="subTitle">Chat + Live Spreadsheet + CCTV AI</small>
+      <h1 id="brandTitle">Interior Stock Manager</h1>
+      <small id="subTitle">Fresh &amp; Used Stock • Live Sheet • AI Audit</small>
     </div>
     <button id="logoutBtn" class="btn-outline" style="display:none;" onclick="logoutUser()">Logout</button>
   </div>
-
-  <div id="expiryBanner" class="banner-warn" style="display:none;"></div>
 
   <!-- Login Screen -->
   <div id="authScreen" class="container" style="margin-top:20px;">
@@ -108,7 +113,7 @@
       <input type="password" id="adminPinInput" maxlength="6" inputmode="numeric" placeholder="Security PIN (4-6 digits)">
       <button type="button" id="loginBtn" class="btn btn-primary" onclick="handleLogin()">Continue to Workspace</button>
       <div id="statusMsg" class="muted" style="margin-top:8px; text-align:center;"></div>
-      <p class="muted" style="margin-top:8px;">Staff: choose Site Supervisor, enter your name, the Admin's Gmail and a PIN you create. The Admin must approve you before you can enter (Max 3 Staff).</p>
+      <p class="muted" style="margin-top:8px;">Staff: Select Site Supervisor, enter your name, Admin's Gmail, and create a PIN. Admin approval required (Max 3 Staff).</p>
     </div>
   </div>
 
@@ -122,75 +127,90 @@
     </div>
   </div>
 
+  <!-- Bulk Import Modal -->
+  <div id="importModal" class="overlay" style="display:none;">
+    <div class="overlay-box">
+      <h2 style="margin-bottom:8px;">📤 Import Live Stock Sheet</h2>
+      <p class="muted" style="margin-bottom:8px;">Upload a CSV file or paste rows copied from Google Sheets / Excel.<br>Columns: <b>Material Name | Unit | Current Qty | Used Qty | Kg/Gram | Site | Person | Date</b></p>
+      <input type="file" id="csvFileInput" accept=".csv,.txt" onchange="handleCsvFileUpload(event)">
+      <textarea id="pasteSheetArea" rows="6" placeholder="Paste rows from Excel or Google Sheets here...&#10;Example:&#10;Astro light, Pcs, 10, 0, -, Godown, Admin, 02/12/2026"></textarea>
+      <button type="button" class="btn btn-primary" onclick="processBulkImport()">Import &amp; Add to Live Sheet</button>
+      <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="closeImportModal()">Cancel</button>
+    </div>
+  </div>
+
   <!-- Main Workspace -->
   <div id="appScreen" class="container" style="display:none;">
     <div class="tabs">
       <button type="button" class="tab-btn active" onclick="switchTab('chatTab', this)">💬 Chat Entry</button>
       <button type="button" class="tab-btn admin-only" onclick="switchTab('sheetTab', this)">📊 Live Sheet</button>
-      <button type="button" class="tab-btn admin-only" onclick="switchTab('historyTab', this)">📋 History</button>
-      <button type="button" class="tab-btn admin-only" onclick="switchTab('aiTab', this)">🤖 CCTV AI</button>
-      <button type="button" class="tab-btn admin-only" id="staffTabBtn" onclick="switchTab('staffTab', this)">👥 Staff</button>
+      <button type="button" class="tab-btn admin-only" onclick="switchTab('historyTab', this)">📋 App History</button>
+      <button type="button" class="tab-btn admin-only" onclick="switchTab('aiTab', this)">🤖 AI Manager</button>
+      <button type="button" class="tab-btn admin-only" id="staffTabBtn" onclick="switchTab('staffTab', this)">👥 Staff (Max 3)</button>
     </div>
 
-    <!-- 1. CHAT BASED AUTOMATIC ENTRY -->
+    <!-- 1. CHAT BASED AUTOMATIC ENTRY (NO RETURN — SEPARATE FRESH & USED) -->
     <div id="chatTab">
       <div class="card" style="padding:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <span style="font-size:12px; font-weight:700; color:#0f172a;">💬 Smart Stock Chat</span>
-          <button type="button" class="btn-outline" style="padding:3px 8px; font-size:11px; color:#dc2626;" onclick="undoLastEntry()">↩️ Undo Last</button>
+        <div class="tagline-bar">
+          📌 Entry Order: 1. Material Name &nbsp;➔&nbsp; 2. Qty &amp; Unit (Pcs / Set / Coil / Kg) &nbsp;➔&nbsp; 3. Site Name &nbsp;➔&nbsp; 4. Person Name &nbsp;➔&nbsp; Action (FRESH IN / FRESH OUT / USED IN / USED OUT)
         </div>
 
         <div id="chatWindow" class="chat-window">
           <div class="msg msg-bot">
-            👋 <b>হ্যালো!</b> যেকোনো এন্ট্রি এক লাইনে লিখুন:<br><br>
-            • <b>কেনা (IN):</b> <code>Astro light 10 in</code><br>
-            • <b>সাইটে পাঠানো (OUT):</b> <code>Emami Akash 2 set Hettic 20 channel out</code><br>
-            • <b>ফেরত (RETURN):</b> <code>Emami 0.015 kg wire return</code><br>
-            • <b>পুরনো ব্যবহার (USED):</b> <code>Rajarhat 0.5 set hinges used</code><br>
-            • <b>সাইট ট্রান্সফার:</b> <code>Emami 5 pcs cement transfer to Rajarhat</code>
-            <span class="admin-only"><br>• <b>স্টক চেক:</b> <code>stock wire</code></span>
+            👋 <b>Welcome!</b> Fresh Stock and Used Stock are completely separate:<br><br>
+            • <b>Add Good/New Stock:</b> <code>Astro light 10 Pcs Godown Akash FRESH IN</code><br>
+            • <b>Issue Fresh Stock to Site:</b> <code>Hettic 20 channel 2 Set Emami Soumen FRESH OUT</code><br>
+            • <b>Add Leftover/Used Stock:</b> <code>1.5mm wire 0.015 Kg Emami Pritam USED IN</code><br>
+            • <b>Issue Used Stock to Site:</b> <code>Hinges 0.5 Set Rajarhat Deep USED OUT</code><br><br>
+            <i>Tap <b>Save Entry</b> to confirm or <b>Undo / Edit</b> to bring text back to edit.</i>
           </div>
         </div>
 
         <div class="chat-chips">
-          <button type="button" class="c-chip" style="color:#16a34a;" onclick="insertTemplate(' in')">+ IN</button>
-          <button type="button" class="c-chip" style="color:#dc2626;" onclick="insertTemplate(' out')">- OUT</button>
-          <button type="button" class="c-chip" style="color:#d97706;" onclick="insertTemplate(' return')">↺ RETURN</button>
-          <button type="button" class="c-chip" style="color:#7c3aed;" onclick="insertTemplate(' used')">⚡ USED</button>
-          <button type="button" class="c-chip" style="color:#0284c7;" onclick="insertTemplate(' transfer to ')">⇄ TRANSFER</button>
+          <button type="button" class="c-chip" style="color:#16a34a; border-color:#86efac;" onclick="insertTemplate(' FRESH IN')">+ FRESH IN</button>
+          <button type="button" class="c-chip" style="color:#dc2626; border-color:#fca5a5;" onclick="insertTemplate(' FRESH OUT')">- FRESH OUT</button>
+          <button type="button" class="c-chip" style="color:#7c3aed; border-color:#c4b5fd;" onclick="insertTemplate(' USED IN')">+ USED IN</button>
+          <button type="button" class="c-chip" style="color:#d97706; border-color:#fcd34d;" onclick="insertTemplate(' USED OUT')">- USED OUT</button>
+          <button type="button" class="c-chip" style="color:#0284c7; border-color:#7dd3fc;" onclick="insertTemplate(' TRANSFER to ')">⇄ TRANSFER</button>
         </div>
 
         <div class="chat-input-box">
           <div id="chatAcPopup" class="ac-popup"></div>
-          <input type="text" id="chatInput" autocomplete="off" placeholder="লিখুন: যেমন Emami 2 set Hettic out..." oninput="handleChatTyping(this.value)">
-          <button type="button" class="chat-send-btn" onclick="processChatInput()">➤</button>
+          <input type="text" id="chatInput" autocomplete="off" placeholder="1. Material  2. Qty Unit  3. Site  4. Person  FRESH IN/OUT or USED IN/OUT..." oninput="handleChatTyping(this.value)">
+          <button type="button" class="chat-send-btn" onclick="prepareChatEntry()">➤</button>
         </div>
       </div>
     </div>
 
-    <!-- 2. LIVE EDITABLE SPREADSHEET + EXCEL / GOOGLE SHEETS EXPORT -->
+    <!-- 2. LIVE EDITABLE SPREADSHEET (A1 to H1 FORMAT) -->
     <div id="sheetTab" style="display:none;">
       <div class="card">
         <h2>
-          <span>📊 My Live Spreadsheet</span>
-          <span id="sheetCountBadge" class="badge badge-trans">0 Items</span>
+          <span>📊 Live Stock Spreadsheet (A1–H1)</span>
+          <span id="sheetCountBadge" class="badge badge-trans">0 Rows</span>
         </h2>
         <div class="sheet-toolbar">
-          <button type="button" class="btn-outline" style="background:#dcfce7; color:#166534; border-color:#86efac;" onclick="downloadCSV('stock')">📥 Download Stock (Excel / Sheets)</button>
-          <button type="button" class="btn-outline" style="background:#e0f2fe; color:#075985; border-color:#7dd3fc;" onclick="downloadCSV('history')">📥 Download History (Excel / Sheets)</button>
-          <button type="button" class="btn-outline" onclick="addNewRowPrompt()">+ Add Item</button>
+          <button type="button" class="btn-outline" style="background:#fef3c7; color:#92400e; border-color:#fcd34d;" onclick="openImportModal()">📤 Import / Paste Sheet</button>
+          <button type="button" class="btn-outline" style="background:#dcfce7; color:#166534; border-color:#86efac;" onclick="downloadCSV('stock')">📥 Download Excel / Sheets (.csv)</button>
+          <button type="button" class="btn-outline" onclick="addNewRowPrompt()">+ Add Row</button>
+          <button type="button" class="btn-outline" style="color:#dc2626;" onclick="undoLastSheetEdit()">↩️ Undo Last Edit</button>
         </div>
-        <input type="text" id="sheetSearchInput" placeholder="🔍 Filter material in sheet..." oninput="renderEditableSheet(this.value)">
-        <p class="muted" style="margin-bottom:8px;">* সংখ্যা পরিবর্তন করে পাশের <b>Save</b> চাপলে অ্যাপের স্টক অটোমেটিক আপডেট হবে এবং হিস্ট্রিতে রেকর্ড থাকবে।</p>
+        <input type="text" id="sheetSearchInput" placeholder="🔍 Search Material, Site, Person, or Date..." oninput="renderEditableSheet(this.value)">
+        <p class="muted" style="margin-bottom:8px;">Edit any cell directly and tap <b>Save</b>. Changes update the entire app immediately and log into App History.</p>
 
         <div class="sheet-table-wrap">
           <table class="live-sheet">
             <thead>
               <tr>
-                <th>Material Name</th>
-                <th>Unit</th>
-                <th>Fresh Qty</th>
-                <th>Used Qty</th>
+                <th>A: Material Name</th>
+                <th>B: Unit</th>
+                <th>C: Current Qty (Fresh)</th>
+                <th>D: Used Qty</th>
+                <th>E: Kg / Gram</th>
+                <th>F: Site Name</th>
+                <th>G: Person Name</th>
+                <th>H: Date</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -205,37 +225,40 @@
       <div class="card">
         <h2>
           <span>📋 Complete App History</span>
-          <button type="button" class="btn-outline" onclick="downloadCSV('history')">📥 Export</button>
+          <button type="button" class="btn-outline" onclick="downloadCSV('history')">📥 Export History (.csv)</button>
         </h2>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
           <select id="histTypeFilter" onchange="renderHistoryTab()" style="margin:0;">
-            <option value="">All Types</option>
-            <option value="IN">IN (Purchase)</option>
-            <option value="OUT">OUT (Site)</option>
-            <option value="RETURN">RETURN</option>
-            <option value="USED">USED</option>
+            <option value="">All Actions</option>
+            <option value="FRESH IN">FRESH IN</option>
+            <option value="FRESH OUT">FRESH OUT</option>
+            <option value="USED IN">USED IN</option>
+            <option value="USED OUT">USED OUT</option>
             <option value="TRANSFER">TRANSFER</option>
-            <option value="ADJUSTMENT">ADJUSTMENT (Manual)</option>
+            <option value="ADJUSTMENT">SHEET EDIT / UNDO</option>
+            <option value="IMPORT">BULK IMPORT</option>
           </select>
-          <input type="text" id="histSearchInput" placeholder="Search site, person, item..." oninput="renderHistoryTab()" style="margin:0;">
+          <input type="text" id="histSearchInput" placeholder="Filter by Material, Site, Person..." oninput="renderHistoryTab()" style="margin:0;">
         </div>
         <div id="fullHistoryList"></div>
       </div>
     </div>
 
-    <!-- 4. AI STOCK MANAGER (CCTV AI) -->
+    <!-- 4. AI STOCK MANAGER (4 EXACT QUERIES) -->
     <div id="aiTab" style="display:none;">
       <div class="card">
-        <h2>🤖 AI Stock Manager (CCTV Audit)</h2>
-        <p class="muted" style="margin-bottom:8px;">সমস্ত হিস্ট্রি ও স্টক বিশ্লেষণ করে প্রশ্ন করুন (বাংলা, English, বা Banglish):</p>
-        <div class="chat-chips">
-          <button type="button" class="c-chip" onclick="quickAi('Full audit duplicate and mistakes')">🚨 Full Audit</button>
-          <button type="button" class="c-chip" onclick="quickAi('Who took how much material?')">👷 কে কত মাল নিয়েছে</button>
-          <button type="button" class="c-chip" onclick="quickAi('Site wise report')">📍 সাইট রিপোর্ট</button>
-          <button type="button" class="c-chip" onclick="quickAi('Low stock items')">⚠️ কম স্টক</button>
+        <h2>🤖 AI Stock Manager</h2>
+        <p class="muted" style="margin-bottom:10px;">Tap a button below or type a Person, Site, or Material name to view its complete history:</p>
+        <div class="chat-chips" style="flex-wrap:wrap;">
+          <button type="button" class="c-chip" style="background:#fee2e2; color:#991b1b; border-color:#fca5a5;" onclick="runSpecificAi('DUPLICATE')">1. 🔁 Check Back-to-Back Duplicate Entries</button>
+          <button type="button" class="c-chip" style="background:#e0e7ff; color:#3730a3; border-color:#a5b4fc;" onclick="promptAiFilter('PERSON')">2. 👷 Person Complete History</button>
+          <button type="button" class="c-chip" style="background:#dcfce7; color:#166534; border-color:#86efac;" onclick="promptAiFilter('SITE')">3. 📍 Site Complete History</button>
+          <button type="button" class="c-chip" style="background:#fef3c7; color:#92400e; border-color:#fcd34d;" onclick="promptAiFilter('MATERIAL')">4. 📦 Material Complete History</button>
         </div>
-        <input type="text" id="aiQueryInput" placeholder="প্রশ্ন লিখুন (যেমন: Emami site হিসাব, Akash, duplicate)">
-        <button type="button" class="btn btn-ai" onclick="runSmartAi()">Scan History & Answer</button>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <input type="text" id="aiQueryInput" placeholder="Type Person, Site, or Material name..." style="margin:0;">
+          <button type="button" class="btn btn-ai" style="width:auto; padding:0 16px;" onclick="runSpecificAi('SEARCH')">Search</button>
+        </div>
         <div id="aiResponseBox" class="ai-reply-box" style="display:none;"></div>
       </div>
     </div>
@@ -244,7 +267,7 @@
     <div id="staffTab" style="display:none;">
       <div class="card">
         <h2>👥 Staff Access Control (Max 3 Staff)</h2>
-        <p class="muted" style="margin-bottom:8px;">সর্বোচ্চ ৩ জন স্টাফকে Approve করতে পারবেন। নতুন স্টাফ যোগ করতে হলে আগে পুরনো কাউকে Remove করুন।</p>
+        <p class="muted" style="margin-bottom:8px;">Maximum 3 active supervisors allowed. Remove an active member before approving a new request.</p>
         <div id="staffManageList"><p class="muted">Loading staff...</p></div>
       </div>
     </div>
@@ -253,10 +276,9 @@
   <script>
     const PROJECT_ID = "interior-stock-app-c7a1f";
     const BASE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-    const DEFAULT_SCRIPT = "https://script.google.com/macros/s/AKfycbxNpcZCMiSAUZupBmKZYt_eAIX2q7hVQx-b31Cib7PYwnF-MzI2lwQdZCQFUqKmINylyg/exec";
     const LOW_STOCK_LIMIT = 5;
     const MAX_STAFF = 3;
-    const DUPLICATE_WINDOW_MS = 60000;
+    const DUPLICATE_WINDOW_MS = 120000;
 
     let currentUser = null;
     try { currentUser = JSON.parse(localStorage.getItem("is_user") || "null"); } catch (e) {}
@@ -265,18 +287,22 @@
     let cachedUsed = [];
     let cachedLogs = [];
     let cachedStaff = [];
-    let lastCreatedLog = null;
-    let dataLoaded = false;
     let sheetRows = [];
+    let pendingChatDraft = null;
+    let lastSheetUndo = null;
     let acState = null;
 
     function isAdmin() { return !!currentUser && currentUser.role === "admin"; }
     function round3(n) { return Math.round(n * 1000) / 1000; }
-    function round2(n) { return Math.round(n * 100) / 100; }
     function norm(s) { return String(s ?? "").trim().toLowerCase(); }
     function flat(s) { return norm(s).replace(/\s+/g, " "); }
+    function todayStr() {
+      const d = new Date();
+      return String(d.getDate()).padStart(2, '0') + "/" + String(d.getMonth() + 1).padStart(2, '0') + "/" + d.getFullYear();
+    }
     function fmtTime(t) { return t ? new Date(t).toLocaleString("en-IN") : ""; }
     function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+    function uid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + "_" + Math.random().toString(36).slice(2, 9); }
     function makeKey(text) {
       const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
       let h = 5381;
@@ -295,58 +321,23 @@
       return String(4294967296 * (2097151 & h2) + (h1 >>> 0));
     }
     function pinHash(companyId, pin) { return cyrb53("is_pin_v1|" + companyId + "|" + pin); }
-    function toAsciiDigits(s) {
-      return String(s)
-        .replace(/[\u09E6-\u09EF]/g, d => String(d.charCodeAt(0) - 0x09E6))
-        .replace(/[\u0966-\u096F]/g, d => String(d.charCodeAt(0) - 0x0966));
-    }
-    function uniqSorted(values) {
-      const map = new Map();
-      values.forEach(v => {
-        const s = String(v ?? "").trim();
-        if (s && !map.has(s.toLowerCase())) map.set(s.toLowerCase(), s);
-      });
-      return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
-    }
     function badgeClass(type) {
-      return { IN: "badge-in", OUT: "badge-out", RETURN: "badge-ret", USED: "badge-used", TRANSFER: "badge-trans", ADJUSTMENT: "badge-adj" }[type] || "badge-in";
-    }
-    function liveLogs() { return cachedLogs.filter(l => l.voided !== "yes"); }
-    function knownSites() {
-      return uniqSorted(liveLogs().filter(l => l.type !== "ADJUSTMENT").flatMap(l => [l.site, l.fromSite]));
+      return {
+        "FRESH IN": "badge-in",
+        "FRESH OUT": "badge-out",
+        "USED IN": "badge-used-in",
+        "USED OUT": "badge-used-out",
+        "TRANSFER": "badge-trans",
+        "ADJUSTMENT": "badge-adj",
+        "IMPORT": "badge-in"
+      }[type] || "badge-in";
     }
     function showToast(msg, ms) {
       const t = document.createElement("div");
       t.className = "toast";
       t.textContent = msg;
       document.body.appendChild(t);
-      setTimeout(() => t.remove(), ms || 2200);
-    }
-
-    function lev(a, b) {
-      const m = a.length, n = b.length;
-      const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
-      for (let i = 0; i <= m; i++) dp[i][0] = i;
-      for (let j = 0; j <= n; j++) dp[0][j] = j;
-      for (let i = 1; i <= m; i++) {
-        for (let j = 1; j <= n; j++) {
-          dp[i][j] = a[i - 1] === b[j - 1]
-            ? dp[i - 1][j - 1]
-            : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
-        }
-      }
-      return dp[m][n];
-    }
-    function isFuzzyMatch(target, query) {
-      const t = norm(target), q = norm(query);
-      if (!t || !q) return false;
-      if (t === q) return true;
-      if (q.length >= 3 && t.includes(q)) return true;
-      if (t.length >= 3 && q.includes(t)) return true;
-      if (q.length < 4) return false;
-      const maxD = q.length <= 5 ? 1 : 2;
-      if (Math.abs(t.length - q.length) <= maxD && lev(t, q) <= maxD) return true;
-      return t.split(/[\s\-_/,.]+/).some(w => w.length >= 3 && Math.abs(w.length - q.length) <= maxD && lev(w, q) <= maxD);
+      setTimeout(() => t.remove(), ms || 2400);
     }
 
     // ---------- Firestore REST helpers ----------
@@ -407,7 +398,7 @@
       return all;
     }
 
-    // ---------- Login ----------
+    // ---------- Auth & Init ----------
     async function handleLogin() {
       const statusEl = document.getElementById("statusMsg");
       const btn = document.getElementById("loginBtn");
@@ -425,7 +416,7 @@
       };
 
       if (!email || !userName) return fail("Please enter Your Name and Company Email.");
-      if (!/^\d{4,6}$/.test(pin)) return fail((role === "admin" ? "Admin PIN" : "Staff PIN") + " must be 4-6 digits.");
+      if (!/^\d{4,6}$/.test(pin)) return fail("Security PIN must be 4-6 digits.");
 
       btn.disabled = true;
       btn.innerText = "Connecting...";
@@ -437,35 +428,14 @@
         let existing = await fsGet(`saas_companies/${companyId}`);
 
         if (!existing) {
-          if (role !== "admin") return fail("This company is not registered yet. Ask the Admin to register first.");
-          if (!companyName) return fail("New company requires Company Name.");
-
-          const vCode = Math.floor(100000 + Math.random() * 900000);
+          if (role !== "admin") return fail("Company not registered yet. Ask Admin to register first.");
+          if (!companyName) return fail("Please enter Company Name.");
           existing = await fsSet(`saas_companies/${companyId}`, {
-            companyName: companyName,
-            adminEmail: email,
-            status: "pending",
-            verificationCode: vCode,
-            createdAt: Date.now(),
-            expiryTime: 0,
-            adminPinHash: pinHash(companyId, pin)
+            companyName, adminEmail: email, status: "pending", createdAt: Date.now(), expiryTime: 0, adminPinHash: pinHash(companyId, pin)
           });
-
-          let scriptUrl = DEFAULT_SCRIPT;
-          try {
-            const mCfg = await fsGet("saas_config/master");
-            if (mCfg && mCfg.masterEmailScript) scriptUrl = mCfg.masterEmailScript;
-          } catch (e) {}
-          fetch(scriptUrl, {
-            method: "POST", mode: "no-cors",
-            body: JSON.stringify({ action: "NEW_COMPANY_REQUEST", companyName: companyName, adminName: userName, adminEmail: email, verificationCode: vCode })
-          }).catch(() => {});
         } else if (role === "admin") {
-          if (existing.adminPinHash) {
-            if (existing.adminPinHash !== pinHash(companyId, pin)) return fail("Wrong Admin PIN.");
-          } else {
-            await fsPatch(`saas_companies/${companyId}`, { adminPinHash: pinHash(companyId, pin) });
-          }
+          if (existing.adminPinHash && existing.adminPinHash !== pinHash(companyId, pin)) return fail("Incorrect Admin PIN.");
+          if (!existing.adminPinHash) await fsPatch(`saas_companies/${companyId}`, { adminPinHash: pinHash(companyId, pin) });
         }
 
         let staffKey = "";
@@ -478,20 +448,13 @@
           if (!sDoc) {
             await fsSet(sPath, { name: userName, pinHash: sHash, status: "pending", requestedAt: Date.now() });
           } else if (sDoc.pinHash !== sHash) {
-            return fail("Wrong PIN, or this name is already used by another staff member.");
+            return fail("Incorrect Staff PIN or name already taken.");
           } else {
             finalName = sDoc.name || userName;
           }
         }
 
-        currentUser = {
-          companyId: companyId,
-          companyName: existing.companyName || companyName,
-          userName: finalName,
-          email: email,
-          role: role,
-          staffKey: staffKey
-        };
+        currentUser = { companyId, companyName: existing.companyName || companyName, userName: finalName, email, role, staffKey };
         localStorage.setItem("is_user", JSON.stringify(currentUser));
         document.getElementById("adminPinInput").value = "";
         statusEl.innerText = "";
@@ -505,7 +468,7 @@
       if (!currentUser) return;
       document.getElementById("authScreen").style.display = "none";
       document.getElementById("logoutBtn").style.display = "block";
-      document.getElementById("brandTitle").innerText = currentUser.companyName || "Interior Stock Pro";
+      document.getElementById("brandTitle").innerText = currentUser.companyName || "Interior Stock Manager";
       document.getElementById("subTitle").innerText = `${currentUser.userName} (${currentUser.role.toUpperCase()})`;
       document.body.classList.toggle("is-supervisor", !isAdmin());
       await checkStatusNow();
@@ -513,75 +476,33 @@
 
     function logoutUser() {
       localStorage.removeItem("is_user");
-      currentUser = null;
-      companyData = {};
-      cachedStocks = []; cachedUsed = []; cachedLogs = []; cachedStaff = []; sheetRows = [];
-      dataLoaded = false; lastCreatedLog = null;
-      document.getElementById("authScreen").style.display = "block";
-      document.getElementById("appScreen").style.display = "none";
-      document.getElementById("lockScreen").style.display = "none";
-      document.getElementById("logoutBtn").style.display = "none";
-      document.getElementById("expiryBanner").style.display = "none";
-      document.getElementById("aiResponseBox").style.display = "none";
-      document.getElementById("brandTitle").innerText = "Interior Stock Pro";
-      document.getElementById("subTitle").innerText = "Chat + Live Spreadsheet + CCTV AI";
-      document.getElementById("statusMsg").innerText = "";
-      document.getElementById("adminPinInput").value = "";
-      document.getElementById("chatAcPopup").style.display = "none";
-      const btn = document.getElementById("loginBtn");
-      btn.disabled = false;
-      btn.innerText = "Continue to Workspace";
-      document.body.classList.remove("is-supervisor");
-      const firstTab = document.querySelector(".tabs .tab-btn");
-      if (firstTab) switchTab("chatTab", firstTab, true);
-    }
-
-    function showLock(title, desc) {
-      document.getElementById("appScreen").style.display = "none";
-      document.getElementById("lockScreen").style.display = "flex";
-      document.getElementById("lockTitle").innerText = title;
-      document.getElementById("lockDesc").innerText = desc;
+      location.reload();
     }
 
     async function checkStatusNow() {
       try {
         companyData = await fsGet(`saas_companies/${currentUser.companyId}`);
-        if (!companyData) { alert("This company no longer exists."); return logoutUser(); }
-
+        if (!companyData) return logoutUser();
         const now = Date.now();
-        const expired = companyData.expiryTime && now > companyData.expiryTime;
-        const banner = document.getElementById("expiryBanner");
-        banner.style.display = "none";
-
-        if (companyData.status === "pending") {
-          return showLock("⏳ Approval Pending", `The request for ${companyData.companyName} was sent to the Owner. Tap "Check Status" after approval.`);
+        if (companyData.status === "pending" || companyData.status === "locked" || (companyData.expiryTime && now > companyData.expiryTime)) {
+          document.getElementById("appScreen").style.display = "none";
+          document.getElementById("lockScreen").style.display = "flex";
+          document.getElementById("lockTitle").innerText = companyData.status === "pending" ? "⏳ Approval Pending" : "🔒 Subscription Expired";
+          document.getElementById("lockDesc").innerText = "Workspace is locked or awaiting owner approval.";
+          return;
         }
-        if (companyData.status === "locked" || expired) {
-          return showLock("🔒 Subscription Expired", "This workspace is locked. Please contact the Owner to renew. No data was lost.");
-        }
-
         if (!isAdmin()) {
-          if (!currentUser.staffKey) { alert("Please log in again."); return logoutUser(); }
           const st = await fsGet(`saas_companies/${currentUser.companyId}/staff/${currentUser.staffKey}`);
-          if (!st) {
-            alert("Your access was removed by the Admin. You can send a new request from the login screen.");
-            return logoutUser();
-          }
-          if (st.status !== "active") {
-            return showLock("⏳ Waiting for Admin Approval", `Your request to join ${companyData.companyName} was sent to the Admin. After the Admin approves you in Staff tab, tap "Check Status".`);
+          if (!st || st.status !== "active") {
+            document.getElementById("appScreen").style.display = "none";
+            document.getElementById("lockScreen").style.display = "flex";
+            document.getElementById("lockTitle").innerText = "⏳ Waiting for Admin Approval";
+            document.getElementById("lockDesc").innerText = "Ask your Admin to approve your request in the Staff tab.";
+            return;
           }
         }
-
         document.getElementById("lockScreen").style.display = "none";
         document.getElementById("appScreen").style.display = "block";
-
-        if (companyData.expiryTime) {
-          const daysLeft = Math.ceil((companyData.expiryTime - now) / (1000 * 60 * 60 * 24));
-          if (daysLeft <= 5 && daysLeft > 0) {
-            banner.style.display = "block";
-            banner.innerText = `⚠️ Plan expires in ${daysLeft} day(s). Please contact the Owner to renew.`;
-          }
-        }
         await loadData();
         if (isAdmin()) loadStaffList();
       } catch (e) {
@@ -589,253 +510,40 @@
       }
     }
 
-    // ---------- Data ----------
     async function loadData() {
-      if (!currentUser) return false;
-      try {
-        const base = `saas_companies/${currentUser.companyId}`;
-        const [stocks, used, logs] = await Promise.all([
-          fsList(`${base}/stock`), fsList(`${base}/used_stock`), fsList(`${base}/logs`)
-        ]);
-        cachedStocks = stocks;
-        cachedUsed = used;
-        cachedLogs = logs.sort((a, b) => (b.time || 0) - (a.time || 0));
-        dataLoaded = true;
-        if (isAdmin()) refreshVisibleTab();
-        return true;
-      } catch (e) {
-        showToast("Could not load data: " + e.message, 4000);
-        return false;
+      if (!currentUser) return;
+      const base = `saas_companies/${currentUser.companyId}`;
+      const [stocks, used, logs] = await Promise.all([
+        fsList(`${base}/stock`), fsList(`${base}/used_stock`), fsList(`${base}/logs`)
+      ]);
+      cachedStocks = stocks;
+      cachedUsed = used;
+      cachedLogs = logs.sort((a, b) => (b.time || 0) - (a.time || 0));
+      if (isAdmin()) {
+        renderEditableSheet();
+        renderHistoryTab();
       }
     }
 
-    function refreshVisibleTab() {
-      const visible = ["sheetTab", "historyTab"].find(id => document.getElementById(id).style.display !== "none");
-      if (visible === "sheetTab") renderEditableSheet();
-      if (visible === "historyTab") renderHistoryTab();
-    }
+    // ---------- 1. CHAT ENTRY (STRICT ACTION DETECTION + SEPARATE FRESH & USED) ----------
+    const KNOWN_UNITS = new Set(["pcs", "pc", "set", "sets", "coil", "coils", "kg", "kgs", "gm", "gram", "grams", "sheet", "sheets", "box", "boxes", "bag", "bags", "ltr", "mtr", "ft", "sqft", "roll", "pair", "pkt"]);
 
-    function upsertCache(collection, id, name, unit, qty) {
-      const arr = collection === "stock" ? cachedStocks : cachedUsed;
-      const i = arr.findIndex(x => x.id === id);
-      if (i >= 0) { arr[i].qty = qty; arr[i].name = name; arr[i].unit = unit; }
-      else arr.push({ id: id, name: name, unit: unit, qty: qty });
-    }
-
-    function resolveKey(collection, name, unit) {
-      const arr = collection === "stock" ? cachedStocks : cachedUsed;
-      const hit = arr.find(x => flat(x.name) === flat(name) && norm(x.unit) === norm(unit));
-      return hit ? hit.id : makeKey(flat(name) + "|" + norm(unit));
-    }
-
-    async function ensureStaffActive() {
-      if (isAdmin()) return;
-      const st = await fsGet(`saas_companies/${currentUser.companyId}/staff/${currentUser.staffKey}`);
-      if (!st || st.status !== "active") {
-        alert("Your access was removed or is not approved. Please contact the Admin.");
-        logoutUser();
-        throw new Error("ACCESS_REMOVED");
-      }
-    }
-
-    // ---------- Chat: language of entries ----------
-    const ACTION_WORDS = {
-      IN: ["in", "purchase", "buy", "bought", "received", "receive", "stockin", "kena", "kinlam", "কেনা", "ক্রয়"],
-      OUT: ["out", "issue", "issued", "send", "sent", "stockout", "pathano", "pathalam", "dilam", "পাঠানো", "পাঠালাম"],
-      RETURN: ["return", "returned", "ferot", "ferat", "wapas", "vapas", "ফেরত"],
-      USED: ["used", "use", "consumed", "khoroch", "ব্যবহার"],
-      TRANSFER: ["transfer", "shift", "move", "ট্রান্সফার"]
-    };
-    const KNOWN_UNITS = new Set(["set", "sets", "pcs", "pc", "piece", "pieces", "nos", "no", "number", "kg", "kgs", "gm", "gms", "gram", "grams", "g",
-      "ltr", "ltrs", "litre", "liter", "l", "ml", "mtr", "mtrs", "meter", "meters", "metre", "m", "ft", "feet", "foot", "sqft", "rft",
-      "box", "boxes", "bag", "bags", "sheet", "sheets", "coil", "coils", "roll", "rolls", "pair", "pairs", "pkt", "packet", "packets", "pack",
-      "bundle", "bundles", "can", "cans", "tin", "tins", "tube", "tubes", "drum", "bucket", "carton", "dozen", "length", "lengths"]);
-    const GLUED_UNITS = new Set(["set", "sets", "pcs", "pc", "nos", "kg", "kgs", "gm", "gms", "g", "ltr", "ltrs", "l", "ml", "mtr", "m", "box", "bag", "bags",
-      "sheet", "sheets", "coil", "roll", "pair", "pkt", "packet", "bundle", "can", "tin"]);
-
-    function dynamicUnits() {
-      const s = new Set();
-      [...cachedStocks, ...cachedUsed].forEach(x => { if (x.unit) s.add(norm(x.unit)); });
-      return s;
-    }
-    function isUnitToken(tok) {
-      const t = norm(tok);
-      return KNOWN_UNITS.has(t) || dynamicUnits().has(t);
-    }
-    function actionOf(word) {
-      for (const a of Object.keys(ACTION_WORDS)) if (ACTION_WORDS[a].includes(word)) return a;
+    function detectExplicitAction(text) {
+      const low = flat(text);
+      if (/\bused\s+in\b/.test(low)) return { action: "USED IN", cleanText: text.replace(/\bused\s+in\b/ig, "").trim() };
+      if (/\bused\s+out\b/.test(low)) return { action: "USED OUT", cleanText: text.replace(/\bused\s+out\b/ig, "").trim() };
+      if (/\bfresh\s+in\b/.test(low)) return { action: "FRESH IN", cleanText: text.replace(/\bfresh\s+in\b/ig, "").trim() };
+      if (/\bfresh\s+out\b/.test(low)) return { action: "FRESH OUT", cleanText: text.replace(/\bfresh\s+out\b/ig, "").trim() };
+      if (/\btransfer\b/.test(low)) return { action: "TRANSFER", cleanText: text.replace(/\btransfer(\s+to)?\b/ig, "").trim() };
+      if (/\bin\b$/.test(low) || /^in\b/.test(low)) return { action: "FRESH IN", cleanText: text.replace(/(^in\b|\bin$)/ig, "").trim() };
+      if (/\bout\b$/.test(low) || /^out\b/.test(low)) return { action: "FRESH OUT", cleanText: text.replace(/(^out\b|\bout$)/ig, "").trim() };
       return null;
-    }
-    function canonicalUnit(u) {
-      const t = String(u).trim();
-      const known = [...cachedStocks, ...cachedUsed].find(x => norm(x.unit) === norm(t));
-      if (known) return known.unit;
-      return /[A-Z]/.test(t) ? t : t.charAt(0).toUpperCase() + t.slice(1);
-    }
-    function normalizeSite(s) {
-      const t = String(s || "").trim();
-      if (!t) return "";
-      const sites = knownSites();
-      const exact = sites.find(x => flat(x) === flat(t));
-      if (exact) return exact;
-      if (t.length >= 4) {
-        const near = sites.filter(x => lev(flat(x), flat(t)) <= 1);
-        if (near.length === 1) return near[0];
-      }
-      return t;
-    }
-
-    function parseEntry(text) {
-      const tokens = toAsciiDigits(text).trim().split(/\s+/).filter(Boolean);
-      if (tokens.length < 2) return { error: "Please write a full entry, for example: Emami 2 set Hettic 20 channel out" };
-      const lower = tokens.map(t => t.toLowerCase());
-
-      let action = null, aIdx = -1;
-      const tIdx = lower.findIndex(w => actionOf(w) === "TRANSFER");
-      if (tIdx >= 0) { action = "TRANSFER"; aIdx = tIdx; }
-      else {
-        for (const i of [lower.length - 1, 0]) {
-          if (actionOf(lower[i])) { action = actionOf(lower[i]); aIdx = i; break; }
-        }
-        if (!action) {
-          for (let i = lower.length - 2; i > 0; i--) {
-            if (actionOf(lower[i])) { action = actionOf(lower[i]); aIdx = i; break; }
-          }
-        }
-      }
-      if (!action) return { error: "I could not find IN / OUT / RETURN / USED / TRANSFER. Add it at the end, for example: Emami 2 set Hettic out" };
-
-      let toSite = "";
-      let body;
-      if (action === "TRANSFER") {
-        body = tokens.slice(0, aIdx);
-        let rest = tokens.slice(aIdx + 1);
-        if (rest.length && ["to", "->", "→"].includes(rest[0].toLowerCase())) rest = rest.slice(1);
-        toSite = rest.join(" ").trim();
-        if (!toSite) return { error: "Add the destination site, for example: Emami 5 pcs cement transfer to Rajarhat" };
-      } else {
-        body = tokens.filter((_, i) => i !== aIdx);
-      }
-
-      const numRe = /^\d+(?:\.\d+)?$/;
-      const gluedRe = /^(\d+(?:\.\d+)?)([a-z]+)$/i;
-      const cands = [];
-      body.forEach((t, i) => {
-        if (numRe.test(t)) cands.push({ i: i, qty: parseFloat(t), unit: null });
-        else {
-          const m = t.match(gluedRe);
-          if (m && GLUED_UNITS.has(m[2].toLowerCase())) cands.push({ i: i, qty: parseFloat(m[1]), unit: m[2] });
-        }
-      });
-      if (!cands.length) return { error: "I could not find a quantity (a number). Example: Emami 2 set Hettic 20 channel out" };
-      const pick = cands.find(c => c.unit || (body[c.i + 1] && isUnitToken(body[c.i + 1]))) || cands[0];
-      const qty = pick.qty;
-      if (!(qty > 0)) return { error: "Quantity must be more than 0." };
-
-      const prefix = body.slice(0, pick.i);
-      const after = body.slice(pick.i + 1);
-      let unit = pick.unit;
-      if (!unit && after.length && isUnitToken(after[0])) unit = after.shift();
-
-      let materialTokens, siteTokens;
-      if (after.length) { materialTokens = after; siteTokens = prefix; }
-      else { materialTokens = prefix; siteTokens = []; }
-      if (!after.length) {
-        const sites = knownSites();
-        for (let n = prefix.length - 1; n >= 1; n--) {
-          const hit = sites.find(x => flat(x) === flat(prefix.slice(0, n).join(" ")));
-          if (hit) { siteTokens = prefix.slice(0, n); materialTokens = prefix.slice(n); break; }
-        }
-      }
-      const materialText = materialTokens.join(" ").trim();
-      if (!materialText) return { error: "Material name is missing. Example: Emami 2 set Hettic 20 channel out" };
-
-      let site = "", person = "";
-      if (siteTokens.length) {
-        const sites = knownSites();
-        let matched = 0, matchedName = "";
-        for (let n = siteTokens.length; n >= 1; n--) {
-          const cand = siteTokens.slice(0, n).join(" ");
-          const hit = sites.find(s => flat(s) === flat(cand));
-          if (hit) { matched = n; matchedName = hit; break; }
-        }
-        if (matched) { site = matchedName; person = siteTokens.slice(matched).join(" "); }
-        else { site = normalizeSite(siteTokens[0]); person = siteTokens.slice(1).join(" "); }
-      }
-
-      return {
-        action: action, qty: qty, unitTyped: unit, materialText: materialText,
-        site: action === "TRANSFER" ? normalizeSite(toSite) : site,
-        fromSite: action === "TRANSFER" ? site : "",
-        person: person
-      };
-    }
-
-    function resolveMaterial(text, unitTyped, type) {
-      const all = [...cachedStocks, ...cachedUsed];
-      const nt = flat(text);
-      const names = uniqSorted(all.map(x => x.name));
-      let name = names.find(n => flat(n) === nt);
-      const notes = [];
-
-      if (!name) {
-        const cands = names.filter(n => {
-          const f = flat(n);
-          return (nt.length >= 3 && f.includes(nt)) || (f.length >= 3 && nt.includes(f)) || lev(f, nt) <= (nt.length <= 5 ? 1 : 2);
-        });
-        if (cands.length === 1) {
-          if (confirm(`Use the existing material "${cands[0]}" for "${text}"?`)) { name = cands[0]; notes.push(`matched to "${name}"`); }
-        } else if (cands.length > 1) {
-          return { error: `"${text}" matches several materials: ${cands.slice(0, 6).join(", ")}. Please type the full name.` };
-        }
-      }
-
-      const mustExist = type === "OUT" || type === "USED";
-      if (!name) {
-        if (mustExist) return { error: `"${text}" is not in stock. Check the spelling (the Admin can search with: stock ${text.split(" ")[0]}).` };
-        name = text.trim();
-      }
-
-      const docsForName = all.filter(x => flat(x.name) === flat(name));
-      let unit;
-      if (unitTyped) unit = canonicalUnit(unitTyped);
-      else if (docsForName.length) {
-        const pref = (type === "RETURN" || type === "USED") ? cachedUsed : cachedStocks;
-        const inPref = docsForName.find(x => pref.includes(x));
-        unit = (inPref || docsForName[0]).unit;
-      } else unit = "Pcs";
-
-      if (mustExist) {
-        const coll = type === "OUT" ? cachedStocks : cachedUsed;
-        const have = coll.filter(x => flat(x.name) === flat(name));
-        if (!have.length) {
-          return { error: type === "OUT"
-            ? `No fresh stock of "${name}".`
-            : `No used stock of "${name}". Leftover material must be returned (RETURN) before it can be used.` };
-        }
-        if (!have.some(x => norm(x.unit) === norm(unit))) {
-          if (!unitTyped) unit = have[0].unit;
-          else return { error: `"${name}" is not stocked in ${unit}. Available: ${have.map(x => x.qty + " " + x.unit).join(", ")}` };
-        }
-      }
-      return { name: name, unit: unit, notes: notes };
-    }
-
-    // ---------- Chat UI ----------
-    function addMsg(role, html) {
-      const win = document.getElementById("chatWindow");
-      const d = document.createElement("div");
-      d.className = "msg " + (role === "user" ? "msg-user" : "msg-bot");
-      d.innerHTML = html + `<div class="msg-time">${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>`;
-      win.appendChild(d);
-      while (win.children.length > 80) win.removeChild(win.firstChild);
-      win.scrollTop = win.scrollHeight;
     }
 
     function insertTemplate(suffix) {
-      const input = document.getElementById("chatInput");
-      input.value = input.value.replace(/\s+$/, "") + suffix;
-      input.focus();
+      const inp = document.getElementById("chatInput");
+      inp.value = inp.value.replace(/\s+$/, "") + suffix;
+      inp.focus();
       hideAc();
     }
 
@@ -844,711 +552,763 @@
       document.getElementById("chatAcPopup").style.display = "none";
     }
 
-    function handleChatTyping(value) {
+    function handleChatTyping(val) {
       const pop = document.getElementById("chatAcPopup");
-      const v = toAsciiDigits(value);
-      if (!v.trim() || /\s$/.test(v)) return hideAc();
-      const tokens = v.split(/\s+/);
-      if (actionOf(tokens[tokens.length - 1].toLowerCase())) return hideAc();
+      const q = flat(val);
+      if (q.length < 2 || /\s$/.test(val)) return hideAc();
+      const words = val.trim().split(/\s+/);
+      const last = flat(words[words.length - 1]);
+      if (last.length < 2) return hideAc();
 
-      const isNum = t => /^\d+(?:\.\d+)?$/.test(t);
-      let numIdx = -1;
-      for (let i = tokens.length - 1; i >= 0; i--) { if (isNum(tokens[i])) { numIdx = i; break; } }
-
-      let items = [];
-      if (numIdx >= 0) {
-        let start = numIdx + 1;
-        let unitText = "";
-        if (start < tokens.length - 1 && isUnitToken(tokens[start])) { unitText = tokens[start]; start++; }
-        const tail = tokens.slice(start).join(" ");
-        if (!tail || (start === numIdx + 1 && tokens.length === numIdx + 1)) return hideAc();
-        const q = flat(tail);
-        const seen = new Set();
-        items = [...cachedStocks, ...cachedUsed].filter(x => {
-          const k = flat(x.name) + "|" + norm(x.unit);
-          if (seen.has(k) || !flat(x.name).includes(q)) return false;
-          seen.add(k); return true;
-        }).slice(0, 6).map(x => ({
-          label: x.name, right: isAdmin() ? `${x.qty} ${x.unit}` : x.unit,
-          value: tokens.slice(0, numIdx + 1).concat(unitText ? [unitText] : [x.unit.toLowerCase()]).join(" ") + " " + x.name + " "
-        }));
-      } else if (tokens.length <= 2) {
-        const last = tokens[tokens.length - 1];
-        if (last.length >= 2) {
-          items = knownSites().filter(s => norm(s).startsWith(norm(last)) && norm(s) !== norm(last)).slice(0, 6)
-            .map(s => ({ label: s, right: "site", value: tokens.slice(0, -1).concat([s]).join(" ") + " " }));
-        }
-      }
-      if (!items.length) return hideAc();
-      acState = items;
-      pop.innerHTML = items.map((it, i) => `<div class="ac-row" onclick="pickSuggestion(${i})"><span>${escapeHtml(it.label)}</span><span class="muted">${escapeHtml(it.right)}</span></div>`).join("");
+      const matches = cachedStocks.filter(s => flat(s.name).includes(last)).slice(0, 6);
+      if (!matches.length) return hideAc();
+      acState = matches;
+      pop.innerHTML = matches.map((m, i) => `
+        <div class="ac-row" onclick="pickChatSuggestion(${i})">
+          <span><b>${escapeHtml(m.name)}</b></span>
+          <span class="muted">Fresh: ${m.qty} ${escapeHtml(m.unit)}</span>
+        </div>
+      `).join("");
       pop.style.display = "block";
     }
 
-    function pickSuggestion(i) {
+    function pickChatSuggestion(i) {
       if (!acState || !acState[i]) return;
-      const input = document.getElementById("chatInput");
-      input.value = acState[i].value;
+      const inp = document.getElementById("chatInput");
+      const parts = inp.value.trim().split(/\s+/);
+      parts.pop();
+      inp.value = (parts.length ? parts.join(" ") + " " : "") + acState[i].name + " ";
       hideAc();
-      input.focus();
+      inp.focus();
     }
 
-    function showStockQuery(term) {
-      if (!isAdmin()) return addMsg("bot", "🔒 Stock check is available to the Admin only.");
-      const q = term.trim();
-      if (!q) {
-        const low = cachedStocks.filter(s => Number(s.qty) <= LOW_STOCK_LIMIT);
-        if (!low.length) return addMsg("bot", "✅ No low-stock items.");
-        return addMsg("bot", "<b>⚠️ Low stock</b><br>" + low.slice(0, 15).map(s => `${escapeHtml(s.name)} — ${escapeHtml(s.qty)} ${escapeHtml(s.unit)}`).join("<br>"));
+    // Bug 2 Fixed: Never defaults unknown action to OUT; requires explicit action keyword
+    function parseOrderedChat(rawText) {
+      const actObj = detectExplicitAction(rawText);
+      if (!actObj) {
+        return { error: "Missing action! Please end your message with FRESH IN, FRESH OUT, USED IN, or USED OUT." };
       }
-      const map = new Map();
-      [...cachedStocks.map(x => ({ ...x, kind: "fresh" })), ...cachedUsed.map(x => ({ ...x, kind: "used" }))].forEach(x => {
-        if (!(flat(x.name).includes(flat(q)) || isFuzzyMatch(x.name, q))) return;
-        const k = flat(x.name) + "|" + norm(x.unit);
-        if (!map.has(k)) map.set(k, { name: x.name, unit: x.unit, fresh: 0, used: 0 });
-        map.get(k)[x.kind] = Number(x.qty) || 0;
-      });
-      const rows = Array.from(map.values()).slice(0, 12);
-      if (!rows.length) return addMsg("bot", `No material found for "${escapeHtml(q)}".`);
-      addMsg("bot", rows.map(r => `<b>${escapeHtml(r.name)}</b>: Fresh ${r.fresh} ${escapeHtml(r.unit)}, Used ${r.used} ${escapeHtml(r.unit)}`).join("<br>"));
+
+      const tokens = actObj.cleanText.split(/\s+/).filter(Boolean);
+      if (tokens.length < 2) {
+        return { error: "Incomplete entry! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Person  + Action" };
+      }
+
+      // Find quantity number
+      let numIdx = -1;
+      let qty = 0;
+      let gluedUnit = "";
+      for (let i = 0; i < tokens.length; i++) {
+        const m = tokens[i].match(/^(\d+(?:\.\d+)?)([a-zA-Z]*)$/);
+        if (m) {
+          numIdx = i;
+          qty = round3(parseFloat(m[1]));
+          if (m[2] && KNOWN_UNITS.has(norm(m[2]))) gluedUnit = m[2];
+          break;
+        }
+      }
+
+      if (numIdx === -1 || qty <= 0) {
+        return { error: "Valid quantity number missing! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Person" };
+      }
+
+      // 1. Material Name (before quantity)
+      let matName = tokens.slice(0, numIdx).join(" ").trim();
+      if (!matName) return { error: "Material Name must be written before quantity!" };
+
+      const existingMat = cachedStocks.find(s => flat(s.name) === flat(matName)) || cachedUsed.find(u => flat(u.name) === flat(matName));
+      if (existingMat) matName = existingMat.name;
+
+      // 2. Unit (right after quantity)
+      let afterNum = tokens.slice(numIdx + 1);
+      let unit = gluedUnit;
+      if (!unit && afterNum.length && KNOWN_UNITS.has(norm(afterNum[0]))) {
+        unit = afterNum.shift();
+      }
+      if (!unit) unit = existingMat ? existingMat.unit : "Pcs";
+      unit = unit.charAt(0).toUpperCase() + unit.slice(1).toLowerCase();
+
+      // E1: Kg / Gram column
+      let weightCol = "-";
+      if (norm(unit) === "kg" || norm(unit) === "kgs") weightCol = qty + " Kg";
+      else if (norm(unit) === "gm" || norm(unit) === "gram" || norm(unit) === "grams") weightCol = qty + " Gm";
+
+      // 3. Site Name & 4. Person Name
+      let siteName = "General";
+      let personName = currentUser.userName;
+      if (afterNum.length === 1) {
+        siteName = afterNum[0];
+      } else if (afterNum.length >= 2) {
+        personName = afterNum[afterNum.length - 1];
+        siteName = afterNum.slice(0, afterNum.length - 1).join(" ");
+      }
+
+      return {
+        rawText, action: actObj.action, matName, qty, unit, weightCol, siteName, personName, date: todayStr()
+      };
     }
 
-    async function processChatInput() {
-      const input = document.getElementById("chatInput");
-      const text = input.value.trim();
+    function addChatBubble(html, isUser) {
+      const win = document.getElementById("chatWindow");
+      const d = document.createElement("div");
+      d.className = "msg " + (isUser ? "msg-user" : "msg-bot");
+      d.innerHTML = html + `<div class="msg-time">${new Date().toLocaleTimeString("en-IN", {hour:'2-digit', minute:'2-digit'})}</div>`;
+      win.appendChild(d);
+      win.scrollTop = win.scrollHeight;
+      return d;
+    }
+
+    // Step 1: Preview with Save & Undo/Edit
+    function prepareChatEntry() {
+      const inp = document.getElementById("chatInput");
+      const text = inp.value.trim();
       if (!text) return;
       hideAc();
-      addMsg("user", escapeHtml(text));
-      input.value = "";
-      if (!dataLoaded) await loadData();
 
-      const sq = text.match(/^(stock|check|balance|স্টক)(?:\s+(.*))?$/i);
-      if (sq) {
-        const lastWord = text.split(/\s+/).pop().toLowerCase();
-        if (!actionOf(lastWord)) return showStockQuery(sq[2] || "");
-      }
-
-      const parsed = parseEntry(text);
-      if (parsed.error) return addMsg("bot", "❌ " + escapeHtml(parsed.error));
-      try {
-        await executeEntry(parsed);
-      } catch (e) {
-        if (e && e.message === "ACCESS_REMOVED") return;
-        addMsg("bot", "❌ " + escapeHtml(e.message || "Something went wrong. Nothing was saved."));
-      }
-    }
-
-    async function executeEntry(p) {
-      await ensureStaffActive();
-      const type = p.action;
-
-      if ((type === "OUT" || type === "RETURN") && !p.site) {
-        return addMsg("bot", "❌ Which site? Put the site name first, for example: Emami 2 set Hettic out");
-      }
-      if (type === "TRANSFER" && !p.fromSite) {
-        return addMsg("bot", "❌ Which site is it coming from? Example: Emami 5 pcs cement transfer to Rajarhat");
-      }
-
-      const mat = resolveMaterial(p.materialText, p.unitTyped, type);
-      if (mat.error) return addMsg("bot", "❌ " + escapeHtml(mat.error));
-      const name = mat.name, unit = mat.unit;
-
-      const base = `saas_companies/${currentUser.companyId}`;
-      const now = Date.now();
-      const collection = (type === "IN" || type === "OUT") ? "stock" : (type === "RETURN" || type === "USED") ? "used_stock" : null;
-      const decreases = type === "OUT" || type === "USED";
-      let key = null, before = null, after = null;
-
-      if (collection) {
-        key = resolveKey(collection, name, unit);
-        const cur = await fsGet(`${base}/${collection}/${key}`);
-        before = cur ? Number(cur.qty) || 0 : 0;
-        if (decreases && p.qty > before) {
-          return addMsg("bot", `❌ Not enough ${collection === "stock" ? "fresh" : "used"} stock. Available: ${before} ${escapeHtml(unit)}`);
-        }
-        after = round3(decreases ? before - p.qty : before + p.qty);
-        await fsSet(`${base}/${collection}/${key}`, { name: name, unit: unit, qty: after, updatedAt: now });
-        upsertCache(collection, key, name, unit, after);
-      }
-
-      const logId = `${now}_${Math.floor(Math.random() * 1000)}`;
-      const log = {
-        type: type, name: name, qty: p.qty, unit: unit,
-        site: p.site, fromSite: p.fromSite, person: p.person,
-        by: currentUser.userName, time: now,
-        collection: collection || "", key: key || ""
-      };
-      if (before !== null) { log.before = before; log.after = after; }
-      await fsSet(`${base}/logs/${logId}`, log);
-      cachedLogs.unshift({ id: logId, ...log });
-      lastCreatedLog = { id: logId, ...log };
-
-      const route = type === "TRANSFER"
-        ? `${escapeHtml(p.fromSite)} → ${escapeHtml(p.site)}`
-        : (p.site ? `${type === "IN" ? "at" : "→"} ${escapeHtml(p.site)}` : "");
-      let msg = `✅ <b>${type}</b> saved: ${escapeHtml(name)} — ${p.qty} ${escapeHtml(unit)} ${route}${p.person ? " (" + escapeHtml(p.person) + ")" : ""}`;
-      if (mat.notes.length) msg += `<br><span class="muted">${escapeHtml(mat.notes.join(", "))}</span>`;
-      if (isAdmin() && after !== null) msg += `<br><span class="muted">Balance: ${after} ${escapeHtml(unit)} (${collection === "stock" ? "fresh" : "used"})</span>`;
-      if (collection === "stock" && after <= LOW_STOCK_LIMIT && isAdmin()) msg += `<br>⚠️ Low stock: only ${after} ${escapeHtml(unit)} left`;
-      addMsg("bot", msg);
-
-      if (isAdmin()) loadStaffList();
-      loadData();
-    }
-
-    async function undoLastEntry() {
-      if (!lastCreatedLog) return addMsg("bot", "Nothing to undo.");
-      const L = lastCreatedLog;
-      if (!confirm(`Undo the last entry?\n${L.type}: ${L.name} — ${L.qty} ${L.unit}`)) return;
-      try {
-        await ensureStaffActive();
-        const base = `saas_companies/${currentUser.companyId}`;
-        let newQty = null;
-        if (L.collection) {
-          const cur = await fsGet(`${base}/${L.collection}/${L.key}`);
-          const current = cur ? Number(cur.qty) || 0 : 0;
-          const signed = (L.type === "OUT" || L.type === "USED") ? -L.qty : L.qty;
-          newQty = round3(current - signed);
-          if (newQty < 0) return addMsg("bot", "❌ Cannot undo: this material has already been used or sent, so the stock would go below zero.");
-          await fsSet(`${base}/${L.collection}/${L.key}`, { name: L.name, unit: L.unit, qty: newQty, updatedAt: Date.now() });
-          upsertCache(L.collection, L.key, L.name, L.unit, newQty);
-        }
-        await fsPatch(`${base}/logs/${L.id}`, { voided: "yes", voidedAt: Date.now() });
-        const cached = cachedLogs.find(x => x.id === L.id);
-        if (cached) cached.voided = "yes";
-        lastCreatedLog = null;
-        addMsg("bot", `↩️ Undone: ${escapeHtml(L.type)} ${escapeHtml(L.name)} — ${L.qty} ${escapeHtml(L.unit)}`);
-        loadData();
-      } catch (e) {
-        if (e && e.message === "ACCESS_REMOVED") return;
-        addMsg("bot", "❌ Undo failed: " + escapeHtml(e.message));
-      }
-    }
-
-    // ---------- Live editable sheet ----------
-    function buildSheetRows() {
-      const map = new Map();
-      cachedStocks.forEach(s => {
-        map.set(flat(s.name) + "|" + norm(s.unit), { name: s.name, unit: s.unit, fresh: Number(s.qty) || 0, used: 0, freshId: s.id, usedId: null });
-      });
-      cachedUsed.forEach(s => {
-        const k = flat(s.name) + "|" + norm(s.unit);
-        if (map.has(k)) { const r = map.get(k); r.used = Number(s.qty) || 0; r.usedId = s.id; }
-        else map.set(k, { name: s.name, unit: s.unit, fresh: 0, used: Number(s.qty) || 0, freshId: null, usedId: s.id });
-      });
-      sheetRows = Array.from(map.values()).sort((a, b) => String(a.name).localeCompare(String(b.name)));
-      sheetRows.forEach((r, i) => { r.idx = i; });
-    }
-
-    function renderEditableSheet(filterText) {
-      if (!isAdmin()) return;
-      if (filterText === undefined) filterText = document.getElementById("sheetSearchInput").value;
-      buildSheetRows();
-      const q = flat(filterText);
-      const rows = sheetRows.filter(r => !q || flat(r.name).includes(q) || (q.length >= 4 && isFuzzyMatch(r.name, q)));
-      document.getElementById("sheetCountBadge").innerText = `${sheetRows.length} Items`;
-      document.getElementById("sheetTableBody").innerHTML = rows.length ? rows.map(r => `
-        <tr class="${r.freshId && r.fresh <= LOW_STOCK_LIMIT ? "low-row" : ""}">
-          <td><strong>${escapeHtml(r.name)}</strong></td>
-          <td>${escapeHtml(r.unit)}</td>
-          <td><input type="number" step="any" min="0" class="cell-input" id="fq_${r.idx}" value="${r.fresh}"></td>
-          <td><input type="number" step="any" min="0" class="cell-input" id="uq_${r.idx}" value="${r.used}"></td>
-          <td><button type="button" class="save-cell-btn" onclick="saveSheetRow(${r.idx})">Save</button></td>
-        </tr>`).join("") : `<tr><td colspan="5" class="muted">No materials found.</td></tr>`;
-    }
-
-    async function writeAdjustment(c, name, unit, note) {
-      const base = `saas_companies/${currentUser.companyId}`;
-      const now = Date.now();
-      await fsSet(`${base}/${c.collection}/${c.key}`, { name: name, unit: unit, qty: c.after, updatedAt: now });
-      upsertCache(c.collection, c.key, name, unit, c.after);
-      const diff = Math.abs(round3(c.after - c.before));
-      if (diff > 0) {
-        await fsSet(`${base}/logs/${now}_${Math.floor(Math.random() * 1000)}`, {
-          type: "ADJUSTMENT", name: name, qty: diff, unit: unit,
-          site: `${note} (${c.target}): ${c.before} → ${c.after}`, fromSite: "", person: "",
-          by: currentUser.userName, time: now, collection: c.collection, key: c.key, before: c.before, after: c.after
-        });
-      }
-    }
-
-    async function saveSheetRow(idx) {
-      if (!isAdmin()) return;
-      const r = sheetRows[idx];
-      if (!r) return;
-      const fresh = parseFloat(document.getElementById("fq_" + idx).value);
-      const used = parseFloat(document.getElementById("uq_" + idx).value);
-      if (isNaN(fresh) || fresh < 0 || isNaN(used) || used < 0) return alert("Quantities must be 0 or more.");
-
-      const changes = [];
-      if (round3(fresh) !== round3(r.fresh)) {
-        changes.push({ collection: "stock", target: "fresh", key: r.freshId || makeKey(flat(r.name) + "|" + norm(r.unit)), before: r.fresh, after: round3(fresh) });
-      }
-      if (round3(used) !== round3(r.used)) {
-        changes.push({ collection: "used_stock", target: "used", key: r.usedId || makeKey(flat(r.name) + "|" + norm(r.unit)), before: r.used, after: round3(used) });
-      }
-      if (!changes.length) return showToast("No change");
-
-      try {
-        for (const c of changes) await writeAdjustment(c, r.name, r.unit, "Manual edit");
-        showToast("✓ Saved & Updated");
-        await loadData();
-        renderEditableSheet();
-      } catch (e) {
-        alert("Save error: " + e.message);
-      }
-    }
-
-    async function addNewRowPrompt() {
-      if (!isAdmin()) return;
-      const name = (prompt("Material name:") || "").trim();
-      if (!name) return;
-      const unitRaw = (prompt("Unit (for example Pcs, Sheets, Kg):", "Pcs") || "").trim() || "Pcs";
-      const unit = canonicalUnit(unitRaw);
-      const qty = parseFloat(prompt("Opening fresh quantity:", "0"));
-      if (isNaN(qty) || qty < 0) return alert("Quantity must be 0 or more.");
-      if (cachedStocks.some(x => flat(x.name) === flat(name) && norm(x.unit) === norm(unit))) return alert("This material already exists in the sheet.");
-      try {
-        const key = makeKey(flat(name) + "|" + norm(unit));
-        await writeAdjustment({ collection: "stock", target: "fresh", key: key, before: 0, after: round3(qty) }, name, unit, "New item");
-        showToast("✓ Item added");
-        await loadData();
-        renderEditableSheet();
-      } catch (e) {
-        alert("Save error: " + e.message);
-      }
-    }
-
-    // ---------- History ----------
-    function logRowHtml(l) {
-      const route = l.type === "TRANSFER"
-        ? `${escapeHtml(l.fromSite || "?")} → ${escapeHtml(l.site || "?")}`
-        : escapeHtml(l.site || "General");
-      const who = escapeHtml(l.by) + (l.person ? ` • ${escapeHtml(l.person)}` : "");
-      const voided = l.voided === "yes";
-      return `
-      <div class="stock-row" style="${voided ? "opacity:0.55;" : ""}">
-        <div style="${voided ? "text-decoration:line-through;" : ""}">
-          <span class="badge ${badgeClass(l.type)}">${escapeHtml(l.type)}</span> <strong>${escapeHtml(l.name)}</strong>
-          <div class="muted">${route} • ${who}${l.time ? " • " + escapeHtml(fmtTime(l.time)) : ""}</div>
-        </div>
-        <div style="text-align:right;"><strong>${escapeHtml(l.qty)} ${escapeHtml(l.unit)}</strong>${voided ? '<div class="muted">↩ undone</div>' : ""}</div>
-      </div>`;
-    }
-    function renderLogRows(logs) { return logs.map(logRowHtml).join(""); }
-
-    function renderHistoryTab() {
-      if (!isAdmin()) return;
-      const type = document.getElementById("histTypeFilter").value;
-      const q = flat(document.getElementById("histSearchInput").value);
-      const rows = cachedLogs.filter(l =>
-        (!type || l.type === type) &&
-        (!q || [l.name, l.site, l.fromSite, l.by, l.person, l.type].some(v => flat(v).includes(q)))
-      );
-      document.getElementById("fullHistoryList").innerHTML = rows.length
-        ? rows.slice(0, 150).map(logRowHtml).join("") + (rows.length > 150 ? `<p class="muted" style="padding:8px;">Showing the latest 150 of ${rows.length}. Use Export for everything.</p>` : "")
-        : '<p class="muted">No transactions found.</p>';
-    }
-
-    // ---------- Export (CSV opens directly in Excel & Google Sheets) ----------
-    function csvCell(v) {
-      if (typeof v === "number") return String(v);
-      let s = String(v ?? "");
-      if (/^[=+\-@]/.test(s)) s = "'" + s;
-      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    }
-
-    function downloadCSV(kind) {
-      if (!isAdmin()) return;
-      let rows;
-      if (kind === "stock") {
-        buildSheetRows();
-        rows = [["Material Name", "Unit", "Fresh Qty", "Used Qty"]].concat(sheetRows.map(r => [r.name, r.unit, r.fresh, r.used]));
-      } else {
-        rows = [["Time", "Type", "Material", "Qty", "Unit", "From Site", "Site / Note", "Person", "Entered By", "Status"]]
-          .concat(cachedLogs.map(l => [fmtTime(l.time), l.type, l.name, Number(l.qty) || 0, l.unit, l.fromSite || "", l.site || "", l.person || "", l.by || "", l.voided === "yes" ? "Undone" : ""]));
-      }
-      const csv = "\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n");
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-      a.download = `interior-stock-${kind}-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }
-
-    // ---------- Staff approval (Max 3 Staff) ----------
-    function staffRowHtml(s, kind) {
-      const label = kind === "pending" ? "Requested" : "Joined";
-      const when = kind === "pending" ? s.requestedAt : s.approvedAt;
-      const id = escapeHtml(s.id);
-      const buttons = kind === "pending"
-        ? `<button type="button" class="mini-btn mini-ok" onclick="approveStaff('${id}')">Approve</button><button type="button" class="mini-btn mini-no" onclick="removeStaff('${id}', true)">Reject</button>`
-        : `<button type="button" class="mini-btn mini-no" onclick="removeStaff('${id}', false)">Remove</button>`;
-      return `<div class="stock-row"><div><strong>${escapeHtml(s.name)}</strong><div class="muted">${label}: ${escapeHtml(fmtTime(when))}</div></div><div style="display:flex; gap:6px;">${buttons}</div></div>`;
-    }
-
-    async function loadStaffList() {
-      if (!isAdmin() || !currentUser) return;
-      try {
-        const list = await fsList(`saas_companies/${currentUser.companyId}/staff`);
-        cachedStaff = list;
-        const active = list.filter(s => s.status === "active").sort((a, b) => String(a.name).localeCompare(String(b.name)));
-        const pending = list.filter(s => s.status === "pending").sort((a, b) => (a.requestedAt || 0) - (b.requestedAt || 0));
-        document.getElementById("staffManageList").innerHTML =
-          `<div class="muted" style="margin-bottom:6px;">Active: <b>${active.length}/${MAX_STAFF}</b> • Pending: <b>${pending.length}</b></div>` +
-          `<h4 style="margin:8px 0 2px;">⏳ Pending requests</h4>` + (pending.length ? pending.map(s => staffRowHtml(s, "pending")).join("") : '<p class="muted">No pending requests.</p>') +
-          `<h4 style="margin:10px 0 2px;">✅ Active staff (Max ${MAX_STAFF})</h4>` + (active.length ? active.map(s => staffRowHtml(s, "active")).join("") : '<p class="muted">No active staff yet.</p>');
-        document.getElementById("staffTabBtn").innerText = pending.length ? `👥 Staff (${pending.length})` : "👥 Staff";
-      } catch (e) {
-        document.getElementById("staffManageList").innerHTML = `<p class="muted" style="color:#dc2626;">Could not load staff: ${escapeHtml(e.message)}</p>`;
-      }
-    }
-
-    async function approveStaff(id) {
-      if (!isAdmin()) return;
-      try {
-        const path = `saas_companies/${currentUser.companyId}/staff`;
-        const list = await fsList(path);
-        if (list.filter(s => s.status === "active").length >= MAX_STAFF) {
-          return alert(`সর্বোচ্চ ${MAX_STAFF} জন স্টাফের সীমা পূর্ণ হয়ে গেছে! নতুন কাউকে অ্যাপ্রুভ করতে হলে আগে নিচের Active staff থেকে কাউকে Remove করুন।`);
-        }
-        const s = list.find(x => x.id === id);
-        if (!s) { alert("This request no longer exists."); return loadStaffList(); }
-        await fsPatch(`${path}/${id}`, { status: "active", approvedAt: Date.now() });
-        showToast("✓ " + s.name + " approved");
-        loadStaffList();
-      } catch (e) {
-        alert("Error: " + e.message);
-      }
-    }
-
-    async function removeStaff(id, isReject) {
-      if (!isAdmin()) return;
-      const s = cachedStaff.find(x => x.id === id);
-      const nm = s ? s.name : "this staff member";
-      const msg = isReject ? `Reject the request from ${nm}?` : `Remove ${nm}? They will lose access immediately.`;
-      if (!confirm(msg)) return;
-      try {
-        await fsDelete(`saas_companies/${currentUser.companyId}/staff/${id}`);
-        showToast(isReject ? "Request rejected" : "Staff removed");
-        loadStaffList();
-      } catch (e) {
-        alert("Error: " + e.message);
-      }
-    }
-
-    // ---------- CCTV AI ----------
-    function askPresetAi(q) {
-      document.getElementById("aiQueryInput").value = q;
-      runSmartAi();
-    }
-
-    function showAi(html) {
-      const box = document.getElementById("aiResponseBox");
-      box.innerHTML = html;
-      box.style.display = "block";
-    }
-
-    function section(title, itemsHtml, emptyText) {
-      return `<h4>${title}</h4>` + (itemsHtml.length ? `<ul>${itemsHtml.map(i => `<li>${i}</li>`).join("")}</ul>` : `<div class="muted">✅ ${emptyText}</div>`);
-    }
-
-    const lc = set => new Set(Array.from(set).map(norm));
-    const nfc = s => String(s).normalize("NFC");
-
-    const AI_INTENTS = {
-      audit: [
-        "duplicate", "duplicates", "double", "twice", "repeat", "repeated", "audit", "fraud", "fake", "wrong",
-        "mistake", "mistakes", "suspicious", "problem", "issue", "issues", "cctv", "scan", "theft",
-        "gorbor", "gorbod", "golmal", "duibar", "dubar", "dobar", "somossa", "dhoka", "churi",
-        "gadbad", "gadbadi", "galat", "galti", "dobara", "dobaara", "dhokha", "chori", "ghotala", "samasya",
-        "গড়বড়", "গোলমাল", "দুইবার", "দুবার", "ডুপ্লিকেট", "অডিট", "সমস্যা", "জালিয়াতি", "প্রতারণা", "চুরি",
-        "गड़बड़", "गड़बड़ी", "गलत", "गलती", "दोबारा", "डुप्लिकेट", "धोखा", "चोरी", "घोटाला", "समस्या", "ऑडिट"
-      ],
-      pending: [
-        "pending", "return", "returns", "returned", "unreturned", "missing", "forgot", "forgotten", "outstanding", "due",
-        "ferot", "ferat", "fert", "pherot", "pherat", "baki", "bhule", "bhulgaya", "baaki",
-        "wapas", "vapas", "wapis", "vapis", "bhool", "bhoolgaya", "lautana", "lautaya", "lautao",
-        "ফেরত", "পেন্ডিং", "বাকি", "বাকী", "ভুলে",
-        "वापस", "पेंडिंग", "बाकी", "भूल", "लौटाना", "लौटाया", "लौटाओ"
-      ],
-      lowstock: [
-        "low", "shortage", "finished", "empty", "exhausted", "outofstock", "reorder", "short",
-        "shesh", "kom", "kam", "ghatati", "khatam", "khalas", "khali",
-        "শেষ", "কম", "ঘাটতি", "খালি", "ফুরিয়ে",
-        "खत्म", "ख़त्म", "कम", "कमी", "खाली", "खलास"
-      ],
-      staff: [
-        "staff", "person", "people", "who", "worker", "workers", "employee", "employees", "supervisor", "took", "taken", "issued", "whom", "member",
-        "ke", "kake", "kar", "niyeche", "niyese", "niyechhe", "nise", "nilo", "kormi", "lok",
-        "kaun", "kisne", "kiske", "kisko", "liya", "karmchari", "banda", "aadmi",
-        "কে", "কাকে", "কার", "নিয়েছে", "নিয়েছেন", "নিলো", "নিল", "স্টাফ", "কর্মী", "লোক", "সুপারভাইজার",
-        "कौन", "किसने", "किसके", "किसको", "लिया", "कर्मचारी", "स्टाफ", "बंदा", "आदमी"
-      ],
-      site: [
-        "site", "sites", "location", "locations", "place", "project", "where", "destination",
-        "kothay", "kothai", "jayga", "jaygay", "jaiga", "shite", "kahan", "kaha", "kidhar", "jagah", "jagha",
-        "সাইট", "কোথায়", "জায়গা", "প্রজেক্ট", "লোকেশন",
-        "साइट", "कहाँ", "कहां", "जगह", "प्रोजेक्ट", "लोकेशन"
-      ]
-    };
-    const AI_INTENT_ORDER = ["audit", "pending", "lowstock", "staff", "site"];
-    const AI_INTENTS_N = {};
-    Object.keys(AI_INTENTS).forEach(k => { AI_INTENTS_N[k] = AI_INTENTS[k].map(nfc); });
-
-    const AI_STOP_N = new Set([
-      "the", "for", "and", "all", "show", "tell", "give", "how", "much", "many", "what", "which", "list", "with", "from",
-      "have", "has", "did", "was", "are", "this", "that", "please", "material", "materials", "stock", "item", "items",
-      "report", "entered", "entry", "entries",
-      "koto", "kitna", "kitne", "mal", "maal", "saman", "samaan", "dekhao", "dikhao", "bolo", "batao", "bata", "hai", "hain",
-      "ache", "achhe", "ki", "kya", "kon", "kono", "ei", "ye", "yeh", "hoyeche", "hua", "gaya", "gese", "geche",
-      "দেখাও", "বলো", "কত", "কি", "কী", "কোন", "আছে", "মাল", "মেটেরিয়াল", "স্টক", "সব", "এন্ট্রি", "হয়েছে", "গেছে",
-      "कितना", "कितने", "माल", "दिखाओ", "बताओ", "है", "हैं", "क्या", "सामान", "स्टॉक", "सब", "एंट्री", "हुआ", "गया"
-    ].map(nfc));
-
-    function tokenize(text) {
-      return nfc(String(text || "").toLowerCase()).split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
-    }
-
-    function tokenMatchesWord(tok, w) {
-      if (tok === w) return true;
-      const latin = /^[a-z]+$/;
-      if (latin.test(tok) && latin.test(w)) {
-        if (w.length < 5 || tok.length < 5) return false;
-        const maxD = w.length >= 8 ? 2 : 1;
-        return Math.abs(tok.length - w.length) <= maxD && lev(tok, w) <= maxD;
-      }
-      return w.length >= 3 && !latin.test(w) && tok.startsWith(w);
-    }
-
-    function detectIntent(tokens) {
-      const intentTokens = new Set();
-      let best = null, bestScore = 0;
-      AI_INTENT_ORDER.forEach(intent => {
-        const hit = tokens.filter(t => AI_INTENTS_N[intent].some(w => tokenMatchesWord(t, w)));
-        hit.forEach(t => intentTokens.add(t));
-        const score = new Set(hit).size;
-        if (score > bestScore) { best = intent; bestScore = score; }
-      });
-      return { intent: best, intentTokens };
-    }
-
-    function findEntities(entityTokens) {
-      const allSites = knownSites();
-      const allPeople = uniqSorted(liveLogs().flatMap(l => [l.by, l.person]));
-      const allItems = uniqSorted([...liveLogs().map(l => l.name), ...cachedStocks.map(s => s.name), ...cachedUsed.map(s => s.name)]);
-      const sites = new Set(), people = new Set(), items = new Set();
-      entityTokens.forEach(t => {
-        allSites.forEach(s => { if (isFuzzyMatch(s, t)) sites.add(s); });
-        allPeople.forEach(p => { if (isFuzzyMatch(p, t)) people.add(p); });
-        allItems.forEach(i => { if (isFuzzyMatch(i, t)) items.add(i); });
-      });
-      return { sites, people, items, any: (sites.size + people.size + items.size) > 0 };
-    }
-
-    function computePendingReturns() {
-      const map = {};
-      const add = (site, l, delta) => {
-        const s = String(site || "").trim();
-        if (!s) return;
-        const k = norm(s) + "|" + norm(l.name) + "|" + norm(l.unit);
-        if (!map[k]) map[k] = { site: s, name: l.name, unit: l.unit, qty: 0, who: new Set() };
-        map[k].qty += delta;
-        const w = l.person || l.by;
-        if (w) map[k].who.add(w);
-      };
-      liveLogs().forEach(l => {
-        const q = Number(l.qty) || 0;
-        if (l.type === "OUT") add(l.site, l, q);
-        else if (l.type === "RETURN") add(l.site, l, -q);
-        else if (l.type === "TRANSFER") { add(l.fromSite, l, -q); add(l.site, l, q); }
-      });
-      return Object.values(map).filter(x => round2(x.qty) > 0).sort((a, b) => b.qty - a.qty);
-    }
-
-    function pendingHtml(list) {
-      return list.slice(0, 15).map(p =>
-        `<strong>${escapeHtml(p.site)}</strong>: ${escapeHtml(p.name)} — ${escapeHtml(round2(p.qty))} ${escapeHtml(p.unit)} <span class="muted">(${escapeHtml(Array.from(p.who).join(", "))})</span>`);
-    }
-
-    function pendingReport(ent) {
-      const sL = lc(ent.sites), pL = lc(ent.people), iL = lc(ent.items);
-      const list = computePendingReturns().filter(p =>
-        (!sL.size || sL.has(norm(p.site))) &&
-        (!iL.size || iL.has(norm(p.name))) &&
-        (!pL.size || Array.from(p.who).some(w => pL.has(norm(w))))
-      );
-      return section("⏳ Sent to site, not yet returned", pendingHtml(list), "Nothing pending — everything matches");
-    }
-
-    function lowStockReport(ent) {
-      const iL = lc(ent.items);
-      const low = cachedStocks
-        .filter(s => Number(s.qty) <= LOW_STOCK_LIMIT && (!iL.size || iL.has(norm(s.name))))
-        .map(s => `<strong>${escapeHtml(s.name)}</strong> — ${escapeHtml(s.qty)} ${escapeHtml(s.unit || "")}${Number(s.qty) <= 0 ? " (out of stock)" : ""}`);
-      return section(`⚠️ Low stock (${LOW_STOCK_LIMIT} or less)`, low, "No low-stock items");
-    }
-
-    function auditReport() {
-      const logs = [...liveLogs()].sort((a, b) => (a.time || 0) - (b.time || 0));
-      const dups = [];
-      for (let i = 1; i < logs.length; i++) {
-        for (let j = i - 1; j >= 0 && (logs[i].time - logs[j].time) <= DUPLICATE_WINDOW_MS; j--) {
-          const a = logs[i], b = logs[j];
-          if (a.type !== "ADJUSTMENT" && a.by === b.by && a.type === b.type && a.name === b.name && a.unit === b.unit &&
-              a.qty === b.qty && a.site === b.site && a.fromSite === b.fromSite) {
-            dups.push(`<strong>${escapeHtml(a.by)}</strong> — ${escapeHtml(a.type)} ${escapeHtml(a.name)} ${escapeHtml(a.qty)} ${escapeHtml(a.unit)} (${escapeHtml(a.site || "General")}) <span class="muted">${escapeHtml(fmtTime(b.time))} and ${escapeHtml(fmtTime(a.time))}</span>`);
-            break;
-          }
-        }
-      }
-
-      const groups = {};
-      logs.filter(l => l.type === "OUT").forEach(l => {
-        const k = norm(l.name) + "|" + norm(l.unit);
-        (groups[k] = groups[k] || []).push(l);
-      });
-      const big = [];
-      Object.values(groups).forEach(arr => {
-        if (arr.length < 4) return;
-        const avg = arr.reduce((s, l) => s + Number(l.qty || 0), 0) / arr.length;
-        arr.forEach(l => {
-          if (Number(l.qty) > avg * 3) {
-            big.push(`<strong>${escapeHtml(l.by)}</strong> — ${escapeHtml(l.name)} ${escapeHtml(l.qty)} ${escapeHtml(l.unit)} → ${escapeHtml(l.site || "General")} <span class="muted">(average ${escapeHtml(round2(avg))})</span>`);
-          }
-        });
-      });
-
-      const pending = pendingHtml(computePendingReturns());
-      const low = cachedStocks.filter(s => Number(s.qty) <= LOW_STOCK_LIMIT)
-        .map(s => `<strong>${escapeHtml(s.name)}</strong> — ${escapeHtml(s.qty)} ${escapeHtml(s.unit || "")}`);
-
-      const issues = dups.length + big.length;
-      const verdict = issues === 0
-        ? "✅ No duplicate or unusual entries found."
-        : `🚨 ${issues} suspicious entr${issues === 1 ? "y" : "ies"} found — see below.`;
-
-      return `<div><strong>${verdict}</strong></div>` +
-        section(`🔁 Duplicate entries (same entry repeated within ${DUPLICATE_WINDOW_MS / 1000} seconds)`, dups.slice(0, 10), "No duplicates") +
-        section("📈 Unusually large OUT quantities", big.slice(0, 8), "Nothing unusual") +
-        section("⏳ Sent to site, not yet returned", pending, "Everything matches") +
-        section("⚠️ Low stock", low.slice(0, 10), "All stock levels are fine");
-    }
-
-    function staffReport() {
-      const people = {};
-      liveLogs().forEach(l => {
-        const p = l.person || l.by || "Unknown";
-        if (!people[p]) people[p] = { counts: {}, items: {} };
-        people[p].counts[l.type] = (people[p].counts[l.type] || 0) + 1;
-        if (l.type === "OUT" || l.type === "USED") {
-          const k = l.name + "|" + l.unit;
-          people[p].items[k] = round2((people[p].items[k] || 0) + Number(l.qty || 0));
-        }
-      });
-      const total = n => Object.values(people[n].counts).reduce((s, c) => s + c, 0);
-      const names = Object.keys(people).sort((a, b) => total(b) - total(a));
-      const rows = names.map(n => {
-        const c = Object.entries(people[n].counts).map(([t, v]) => `${t} ${v}`).join(", ");
-        const top = Object.entries(people[n].items).sort((a, b) => b[1] - a[1]).slice(0, 3)
-          .map(([k, v]) => { const [nm, u] = k.split("|"); return `${escapeHtml(nm)} ${escapeHtml(v)} ${escapeHtml(u)}`; }).join("; ");
-        return `<strong>${escapeHtml(n)}</strong>: ${escapeHtml(c)}${top ? `<div class="muted">Took: ${top}</div>` : ""}`;
-      });
-      return section("👷 Staff summary", rows, "No transactions yet");
-    }
-
-    function siteReport() {
-      const sites = {};
-      liveLogs().forEach(l => {
-        if (l.type !== "OUT" && l.type !== "TRANSFER") return;
-        const target = l.site;
-        if (!target || !String(target).trim()) return;
-        const key = norm(target);
-        if (!sites[key]) sites[key] = { name: String(target).trim(), items: {}, entries: 0 };
-        sites[key].entries++;
-        const k = l.name + "|" + l.unit;
-        sites[key].items[k] = round2((sites[key].items[k] || 0) + Number(l.qty || 0));
-      });
-      const rows = Object.values(sites).sort((a, b) => b.entries - a.entries).slice(0, 15).map(s => {
-        const items = Object.entries(s.items).sort((a, b) => b[1] - a[1]).slice(0, 5)
-          .map(([k, v]) => { const [nm, u] = k.split("|"); return `${escapeHtml(nm)} ${escapeHtml(v)} ${escapeHtml(u)}`; }).join("; ");
-        return `<strong>${escapeHtml(s.name)}</strong> (${s.entries} time${s.entries === 1 ? "" : "s"})<div class="muted">${items}</div>`;
-      });
-      return section("📍 Material sent per site (OUT + TRANSFER)", rows, "No material has been sent to any site yet");
-    }
-
-    function entityReport(ent) {
-      const sL = lc(ent.sites), pL = lc(ent.people), iL = lc(ent.items);
-      const rows = liveLogs().filter(l =>
-        (sL.size === 0 || sL.has(norm(l.site)) || sL.has(norm(l.fromSite))) &&
-        (pL.size === 0 || pL.has(norm(l.by)) || pL.has(norm(l.person))) &&
-        (iL.size === 0 || iL.has(norm(l.name)))
-      );
-
-      const matched = [...ent.sites, ...ent.people, ...ent.items].map(escapeHtml).join(", ");
-      let html = `<h4>🔎 Matched: ${matched}</h4>`;
-
-      if (ent.items.size) {
-        const stockLines = Array.from(iL).map(n => {
-          const f = cachedStocks.find(s => norm(s.name) === n);
-          const u = cachedUsed.find(s => norm(s.name) === n);
-          const nm = (f || u || {}).name || n;
-          return `<strong>${escapeHtml(nm)}</strong>: Fresh ${f ? escapeHtml(f.qty) : 0}, Used ${u ? escapeHtml(u.qty) : 0}`;
-        });
-        html += section("📦 Current stock", stockLines, "—");
-      }
-
-      if (rows.length === 0) return html + '<div class="muted">No transactions found.</div>';
-
-      const totals = {};
-      rows.forEach(l => {
-        const k = l.type + "|" + l.name + "|" + l.unit;
-        totals[k] = round2((totals[k] || 0) + Number(l.qty || 0));
-      });
-      const totalLines = Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => {
-        const [t, n, u] = k.split("|");
-        return `<span class="badge ${badgeClass(t)}">${escapeHtml(t)}</span> ${escapeHtml(n)} — ${escapeHtml(v)} ${escapeHtml(u)}`;
-      });
-      html += section(`📊 Totals (${rows.length} entries)`, totalLines, "—");
-      html += `<h4>🕒 Recent entries</h4>` + renderLogRows(rows.slice(0, 8));
-      return html;
-    }
-
-    async function runSmartAi() {
-      if (!isAdmin()) return alert("CCTV AI is available to Admin only.");
-      const query = document.getElementById("aiQueryInput").value.trim();
-      if (!query) return alert("Type something, for example: Emami site, Akash, duplicate, ply");
-      if (!dataLoaded) await loadData();
-      if (!dataLoaded || (liveLogs().length === 0 && cachedStocks.length === 0)) {
-        showAi('<div class="muted">There are no stock or transactions yet, so there is nothing to scan.</div>');
+      if (pendingChatDraft) {
+        showToast("Please Save or Undo the pending entry above first!");
         return;
       }
 
-      const tokens = tokenize(query);
-      const { intent, intentTokens } = detectIntent(tokens);
-      const entityTokens = tokens.filter(t => t.length >= 3 && !intentTokens.has(t) && !AI_STOP_N.has(t));
-      const ent = findEntities(entityTokens);
+      const parsed = parseOrderedChat(text);
+      if (parsed.error) {
+        addChatBubble("❌ " + escapeHtml(parsed.error), false);
+        return;
+      }
 
-      if (intent === "audit") return showAi(auditReport());
-      if (intent === "pending") return showAi(pendingReport(ent));
-      if (intent === "lowstock") return showAi(lowStockReport(ent));
-      if (ent.any) return showAi(entityReport(ent));
-      if (intent === "staff") return showAi(staffReport());
-      if (intent === "site") return showAi(siteReport());
+      inp.value = "";
+      pendingChatDraft = parsed;
 
-      showAi('<div class="muted">Nothing matched. Type a site, staff or material name, or tap one of the buttons above.</div>');
+      const confirmHtml = `
+        <div><b>Confirm Entry Preview:</b></div>
+        <div class="confirm-card" id="activeConfirmBox">
+          <div><b>Stock Bucket &amp; Action:</b> <span class="badge ${badgeClass(parsed.action)}">${parsed.action}</span></div>
+          <div><b>1. Material:</b> ${escapeHtml(parsed.matName)}</div>
+          <div><b>2. Qty &amp; Unit:</b> ${parsed.qty} ${escapeHtml(parsed.unit)} (${escapeHtml(parsed.weightCol)})</div>
+          <div><b>3. Site Name:</b> ${escapeHtml(parsed.siteName)}</div>
+          <div><b>4. Person:</b> ${escapeHtml(parsed.personName)}</div>
+          <div><b>Date:</b> ${parsed.date}</div>
+          <div class="confirm-actions">
+            <button type="button" style="background:#16a34a; color:#fff;" onclick="confirmSaveChatEntry()">✅ Save Entry</button>
+            <button type="button" style="background:#d97706; color:#fff;" onclick="undoEditChatEntry()">✏️ Undo / Edit</button>
+          </div>
+        </div>
+      `;
+      addChatBubble(confirmHtml, true);
     }
 
-    function quickAi(q) {
-      document.getElementById("aiQueryInput").value = q;
-      runSmartAi();
+    function undoEditChatEntry() {
+      if (!pendingChatDraft) return;
+      const inp = document.getElementById("chatInput");
+      inp.value = pendingChatDraft.rawText;
+      const box = document.getElementById("activeConfirmBox");
+      if (box && box.parentElement) box.parentElement.remove();
+      pendingChatDraft = null;
+      inp.focus();
+      showToast("Restored to chat box for editing");
     }
 
-    // ---------- Tabs ----------
-    function switchTab(tabId, btn, skipLoad) {
+    // Bug 4 Fixed: Separate Fresh Stock (C1) and Used Stock (D1) — NO RETURN
+    async function confirmSaveChatEntry() {
+      if (!pendingChatDraft) return;
+      const p = pendingChatDraft;
+      const box = document.getElementById("activeConfirmBox");
+      if (box) box.innerHTML = `<span class="muted">Saving...</span>`;
+
+      try {
+        const base = `saas_companies/${currentUser.companyId}`;
+        const key = makeKey(flat(p.matName) + "|" + norm(p.unit));
+        const now = Date.now();
+
+        const existingFresh = await fsGet(`${base}/stock/${key}`);
+        const existingUsed = await fsGet(`${base}/used_stock/${key}`);
+
+        let freshQty = existingFresh ? Number(existingFresh.qty) || 0 : 0;
+        let usedQty = existingUsed ? Number(existingUsed.qty) || 0 : 0;
+        let siteBalances = {};
+        try { siteBalances = existingFresh && existingFresh.siteMap ? JSON.parse(existingFresh.siteMap) : {}; } catch (e) {}
+
+        if (p.action === "FRESH IN") {
+          freshQty = round3(freshQty + p.qty);
+          siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
+        } else if (p.action === "FRESH OUT") {
+          if (p.qty > freshQty) {
+            if (box) box.innerHTML = `<span style="color:#dc2626;">❌ Insufficient Fresh Stock (Available: ${freshQty} ${p.unit})</span>`;
+            pendingChatDraft = null;
+            return;
+          }
+          freshQty = round3(freshQty - p.qty);
+          siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
+        } else if (p.action === "USED IN") {
+          usedQty = round3(usedQty + p.qty);
+        } else if (p.action === "USED OUT") {
+          if (p.qty > usedQty) {
+            if (box) box.innerHTML = `<span style="color:#dc2626;">❌ Insufficient Used Stock (Available: ${usedQty} ${p.unit})</span>`;
+            pendingChatDraft = null;
+            return;
+          }
+          usedQty = round3(usedQty - p.qty);
+          siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
+        }
+
+        // Bug 3 Fixed: Preserve site-wise balance map alongside row details
+        await fsSet(`${base}/stock/${key}`, {
+          name: p.matName,
+          unit: p.unit,
+          qty: freshQty,
+          weight: p.weightCol,
+          lastSite: p.siteName,
+          lastPerson: p.personName,
+          lastDate: p.date,
+          siteMap: JSON.stringify(siteBalances),
+          updatedAt: now
+        });
+
+        await fsSet(`${base}/used_stock/${key}`, {
+          name: p.matName,
+          unit: p.unit,
+          qty: usedQty,
+          updatedAt: now
+        });
+
+        await fsSet(`${base}/logs/${now}_${uid()}`, {
+          type: p.action,
+          name: p.matName,
+          qty: p.qty,
+          unit: p.unit,
+          weight: p.weightCol,
+          site: p.siteName,
+          person: p.personName,
+          date: p.date,
+          freshAfter: freshQty,
+          usedAfter: usedQty,
+          by: currentUser.userName,
+          time: now
+        });
+
+        if (box) {
+          box.style.background = "#dcfce7";
+          box.style.borderColor = "#16a34a";
+          box.innerHTML = `✅ <b>Saved (${p.action})!</b> ${escapeHtml(p.matName)} (${p.qty} ${escapeHtml(p.unit)}) • Site: ${escapeHtml(p.siteName)} • Date: ${p.date}<br><span class="muted">Balance ➔ Fresh: ${freshQty} | Used: ${usedQty}</span>`;
+        }
+        pendingChatDraft = null;
+        await loadData();
+      } catch (e) {
+        alert("Save failed: " + e.message);
+        pendingChatDraft = null;
+      }
+    }
+
+    // ---------- 2. A1–H1 EDITABLE SPREADSHEET + STRICT VALIDATION + UNDO ----------
+    function renderEditableSheet(filterText) {
+      if (!isAdmin()) return;
+      if (filterText === undefined) filterText = document.getElementById("sheetSearchInput").value;
+      const q = flat(filterText);
+
+      const map = new Map();
+      cachedStocks.forEach(s => {
+        const k = flat(s.name) + "|" + norm(s.unit);
+        map.set(k, {
+          id: s.id,
+          name: s.name,
+          unit: s.unit || "Pcs",
+          fresh: Number(s.qty) || 0,
+          used: 0,
+          weight: s.weight || "-",
+          site: s.lastSite || "General",
+          person: s.lastPerson || "-",
+          date: s.lastDate || todayStr(),
+          siteMap: s.siteMap || "{}"
+        });
+      });
+
+      cachedUsed.forEach(u => {
+        const k = flat(u.name) + "|" + norm(u.unit);
+        if (map.has(k)) {
+          map.get(k).used = Number(u.qty) || 0;
+        } else {
+          map.set(k, {
+            id: u.id,
+            name: u.name,
+            unit: u.unit || "Pcs",
+            fresh: 0,
+            used: Number(u.qty) || 0,
+            weight: "-",
+            site: "General",
+            person: "-",
+            date: todayStr(),
+            siteMap: "{}"
+          });
+        }
+      });
+
+      sheetRows = Array.from(map.values()).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      const filtered = sheetRows.filter(r =>
+        !q || flat(r.name).includes(q) || flat(r.site).includes(q) || flat(r.person).includes(q) || flat(r.date).includes(q)
+      );
+
+      document.getElementById("sheetCountBadge").innerText = `${sheetRows.length} Rows`;
+      const tbody = document.getElementById("sheetTableBody");
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:16px;" class="muted">No items found. Use Chat Entry or Import Sheet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, i) => `
+        <tr class="${r.fresh <= LOW_STOCK_LIMIT ? 'low-row' : ''}">
+          <td><b>${escapeHtml(r.name)}</b></td>
+          <td><input type="text" class="cell-inp" id="sh_u_${i}" value="${escapeHtml(r.unit)}" style="width:55px;"></td>
+          <td><input type="number" step="any" min="0" class="cell-inp cell-num" id="sh_f_${i}" value="${r.fresh}"></td>
+          <td><input type="number" step="any" min="0" class="cell-inp cell-num" id="sh_us_${i}" value="${r.used}"></td>
+          <td><input type="text" class="cell-inp" id="sh_w_${i}" value="${escapeHtml(r.weight)}" style="width:68px;"></td>
+          <td><input type="text" class="cell-inp" id="sh_s_${i}" value="${escapeHtml(r.site)}" style="width:85px;"></td>
+          <td><input type="text" class="cell-inp" id="sh_p_${i}" value="${escapeHtml(r.person)}" style="width:80px;"></td>
+          <td><input type="text" class="cell-inp" id="sh_d_${i}" value="${escapeHtml(r.date)}" style="width:82px;"></td>
+          <td><button type="button" class="mini-btn mini-ok" onclick="saveSheetRow('${escapeHtml(r.name).replace(/'/g, "\\'")}', ${i})">Save</button></td>
+        </tr>
+      `).join("");
+    }
+
+    // Bug 5 Fixed: Rejects negative/NaN quantities, preserves siteMap, creates reliable before/after audit log
+    async function saveSheetRow(name, idx) {
+      const oldRow = sheetRows.find(r => r.name === name);
+      if (!oldRow) return;
+
+      const unit = document.getElementById(`sh_u_${idx}`).value.trim() || "Pcs";
+      const rawFresh = document.getElementById(`sh_f_${idx}`).value.trim();
+      const rawUsed = document.getElementById(`sh_us_${idx}`).value.trim();
+
+      if (rawFresh === "" || rawUsed === "" || isNaN(Number(rawFresh)) || isNaN(Number(rawUsed))) {
+        return alert("Invalid quantity! Please enter a valid number (0 or greater).");
+      }
+      const fresh = round3(Number(rawFresh));
+      const used = round3(Number(rawUsed));
+      if (fresh < 0 || used < 0) {
+        return alert("Negative quantity is not allowed!");
+      }
+
+      const weight = document.getElementById(`sh_w_${idx}`).value.trim() || "-";
+      const site = document.getElementById(`sh_s_${idx}`).value.trim() || "General";
+      const person = document.getElementById(`sh_p_${idx}`).value.trim() || currentUser.userName;
+      const date = document.getElementById(`sh_d_${idx}`).value.trim() || todayStr();
+
+      lastSheetUndo = { ...oldRow };
+
+      const base = `saas_companies/${currentUser.companyId}`;
+      const key = makeKey(flat(name) + "|" + norm(unit));
+      const now = Date.now();
+
+      await fsSet(`${base}/stock/${key}`, {
+        name, unit, qty: fresh, weight, lastSite: site, lastPerson: person, lastDate: date, siteMap: oldRow.siteMap || "{}", updatedAt: now
+      });
+      await fsSet(`${base}/used_stock/${key}`, {
+        name, unit, qty: used, updatedAt: now
+      });
+
+      await fsSet(`${base}/logs/${now}_${uid()}`, {
+        type: "ADJUSTMENT",
+        name,
+        qty: fresh,
+        unit,
+        weight,
+        site: `${site} [Fresh: ${oldRow.fresh} → ${fresh} | Used: ${oldRow.used} → ${used}]`,
+        person,
+        date,
+        freshAfter: fresh,
+        usedAfter: used,
+        by: currentUser.userName,
+        time: now
+      });
+
+      showToast(`✓ Saved ${name}`);
+      await loadData();
+    }
+
+    // Bug 5 Fixed: Undo also logs an audit entry in App History
+    async function undoLastSheetEdit() {
+      if (!lastSheetUndo) return showToast("Nothing to undo in sheet.");
+      const r = lastSheetUndo;
+      const base = `saas_companies/${currentUser.companyId}`;
+      const key = makeKey(flat(r.name) + "|" + norm(r.unit));
+      const now = Date.now();
+
+      await fsSet(`${base}/stock/${key}`, {
+        name: r.name, unit: r.unit, qty: r.fresh, weight: r.weight, lastSite: r.site, lastPerson: r.person, lastDate: r.date, siteMap: r.siteMap || "{}", updatedAt: now
+      });
+      await fsSet(`${base}/used_stock/${key}`, {
+        name: r.name, unit: r.unit, qty: r.used, updatedAt: now
+      });
+
+      await fsSet(`${base}/logs/${now}_${uid()}`, {
+        type: "ADJUSTMENT",
+        name: r.name,
+        qty: r.fresh,
+        unit: r.unit,
+        weight: r.weight,
+        site: `${r.site} [UNDO Edit ➔ Reverted to Fresh: ${r.fresh}, Used: ${r.used}]`,
+        person: r.person,
+        date: todayStr(),
+        by: currentUser.userName,
+        time: now
+      });
+
+      lastSheetUndo = null;
+      showToast(`↩️ Reverted ${r.name} & logged in History`);
+      await loadData();
+    }
+
+    async function addNewRowPrompt() {
+      const name = prompt("1. Material Name:");
+      if (!name || !name.trim()) return;
+      const unit = prompt("2. Unit (Pcs / Set / Coil / Kg):", "Pcs") || "Pcs";
+      const rawQty = prompt("3. Current Fresh Quantity:", "0");
+      if (rawQty === null || isNaN(Number(rawQty)) || Number(rawQty) < 0) return alert("Invalid quantity.");
+      const qty = round3(Number(rawQty));
+
+      const rawUsed = prompt("4. Current Used Quantity:", "0");
+      if (rawUsed === null || isNaN(Number(rawUsed)) || Number(rawUsed) < 0) return alert("Invalid used quantity.");
+      const used = round3(Number(rawUsed));
+
+      const site = prompt("5. Site Name:", "Godown") || "Godown";
+      const person = prompt("6. Person Name:", currentUser.userName) || currentUser.userName;
+
+      const base = `saas_companies/${currentUser.companyId}`;
+      const key = makeKey(flat(name) + "|" + norm(unit));
+      const now = Date.now();
+      const date = todayStr();
+
+      await fsSet(`${base}/stock/${key}`, {
+        name: name.trim(), unit: unit.trim(), qty, weight: "-", lastSite: site.trim(), lastPerson: person.trim(), lastDate: date, siteMap: JSON.stringify({ [site.trim()]: qty }), updatedAt: now
+      });
+      await fsSet(`${base}/used_stock/${key}`, {
+        name: name.trim(), unit: unit.trim(), qty: used, updatedAt: now
+      });
+      await fsSet(`${base}/logs/${now}_${uid()}`, {
+        type: "FRESH IN", name: name.trim(), qty, unit: unit.trim(), weight: "-", site: site.trim(), person: person.trim(), date, by: currentUser.userName, time: now
+      });
+      showToast("✓ New row added");
+      await loadData();
+    }
+
+    // ---------- 6. BULK IMPORT (BUG 1 & 6 FIXED: PROPER CSV PARSER, NO OVERWRITE LOSS, LOGS HISTORY) ----------
+    function openImportModal() { document.getElementById("importModal").style.display = "flex"; }
+    function closeImportModal() { document.getElementById("importModal").style.display = "none"; }
+
+    function handleCsvFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => { document.getElementById("pasteSheetArea").value = ev.target.result; };
+      reader.readAsText(file);
+    }
+
+    // Proper RFC-compliant CSV/TSV line splitter handling quoted commas
+    function parseDelimitedLine(line, delimiter) {
+      if (delimiter === "\t") return line.split("\t").map(c => c.trim());
+      const result = [];
+      let cur = "", inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          result.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    async function processBulkImport() {
+      const raw = document.getElementById("pasteSheetArea").value.trim();
+      if (!raw) return alert("Please paste rows or upload a CSV file first.");
+
+      const lines = raw.split(/\r?\n/).filter(l => l.trim());
+      const base = `saas_companies/${currentUser.companyId}`;
+      const now = Date.now();
+      let imported = 0;
+
+      for (const line of lines) {
+        const delimiter = line.includes("\t") ? "\t" : ",";
+        const cols = parseDelimitedLine(line, delimiter);
+        const name = (cols[0] || "").trim();
+        if (!name || norm(name) === "material name" || norm(name) === "a: material name") continue;
+
+        const unit = (cols[1] || "Pcs").trim() || "Pcs";
+        const fresh = Math.max(0, round3(parseFloat(cols[2]) || 0));
+        const used = Math.max(0, round3(parseFloat(cols[3]) || 0));
+        const weight = (cols[4] || "-").trim() || "-";
+        const site = (cols[5] || "Godown").trim() || "Godown";
+        const person = (cols[6] || currentUser.userName).trim() || currentUser.userName;
+        const date = (cols[7] || todayStr()).trim() || todayStr();
+
+        const key = makeKey(flat(name) + "|" + norm(unit));
+        await fsSet(`${base}/stock/${key}`, { name, unit, qty: fresh, weight, lastSite: site, lastPerson: person, lastDate: date, siteMap: JSON.stringify({ [site]: fresh }), updatedAt: now });
+        // Always update used_stock even if 0 so stale used values are cleared properly
+        await fsSet(`${base}/used_stock/${key}`, { name, unit, qty: used, updatedAt: now });
+
+        await fsSet(`${base}/logs/${now}_${uid()}`, {
+          type: "IMPORT", name, qty: fresh, unit, weight, site: `${site} (Imported Fresh: ${fresh}, Used: ${used})`, person, date, by: currentUser.userName, time: now
+        });
+        imported++;
+      }
+
+      closeImportModal();
+      document.getElementById("pasteSheetArea").value = "";
+      showToast(`✅ Imported ${imported} items & logged in History!`);
+      await loadData();
+    }
+
+    // Bug 1 Fixed: Clean CSV Export with proper escaping
+    function downloadCSV(kind) {
+      let rows = [];
+      if (kind === "stock") {
+        rows.push(["Material Name", "Unit", "Current Qty (Fresh)", "Used Qty", "Kg / Gram", "Site Name", "Person Name", "Date"]);
+        sheetRows.forEach(r => {
+          rows.push([r.name, r.unit, r.fresh, r.used, r.weight, r.site, r.person, r.date]);
+        });
+      } else {
+        rows.push(["Date", "Time", "Action", "Material Name", "Qty", "Unit", "Kg / Gram", "Site Name", "Person Name", "Entered By"]);
+        cachedLogs.forEach(l => {
+          rows.push([l.date || todayStr(), fmtTime(l.time), l.type, l.name, l.qty, l.unit, l.weight || "-", l.site || "-", l.person || "-", l.by || "-"]);
+        });
+      }
+      const csvBody = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const blob = new Blob(["\uFEFF" + csvBody], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `InteriorStock_${kind}_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    // ---------- 3. APP HISTORY TAB (WITH TODAY-ONLY DELETE & STOCK REVERSAL) ----------
+    function isLogFromToday(l) {
+      const today = todayStr();
+      if (l.date && String(l.date).trim() === today) return true;
+      if (l.time) {
+        const d = new Date(Number(l.time));
+        const dStr = String(d.getDate()).padStart(2, '0') + "/" + String(d.getMonth() + 1).padStart(2, '0') + "/" + d.getFullYear();
+        if (dStr === today) return true;
+      }
+      return false;
+    }
+
+    function renderHistoryTab() {
+      if (!isAdmin()) return;
+      const tFilter = document.getElementById("histTypeFilter").value;
+      const q = flat(document.getElementById("histSearchInput").value);
+      const list = cachedLogs.filter(l =>
+        (!tFilter || l.type === tFilter) &&
+        (!q || flat(l.name).includes(q) || flat(l.site).includes(q) || flat(l.person).includes(q) || flat(l.date).includes(q))
+      );
+
+      const box = document.getElementById("fullHistoryList");
+      if (!list.length) {
+        box.innerHTML = `<p class="muted">No history records found.</p>`;
+        return;
+      }
+      box.innerHTML = list.slice(0, 150).map(l => {
+        const canDelete = isLogFromToday(l);
+        const delBtn = canDelete
+          ? `<button type="button" class="mini-btn mini-no" style="margin-top:4px; padding:4px 8px; font-size:10px;" onclick="deleteTodayLog('${escapeHtml(l.id)}')">🗑️ Delete</button>`
+          : `<div class="muted" style="font-size:10px; margin-top:2px;">🔒 Locked (Past Date)</div>`;
+        return `
+        <div class="stock-row">
+          <div>
+            <span class="badge ${badgeClass(l.type)}">${escapeHtml(l.type)}</span> <b>${escapeHtml(l.name)}</b>
+            <div class="muted">📍 Site: <b>${escapeHtml(l.site || "-")}</b> • 👷 Person: <b>${escapeHtml(l.person || "-")}</b> • 📅 ${escapeHtml(l.date || fmtTime(l.time))}</div>
+          </div>
+          <div style="text-align:right;">
+            <b>${l.qty} ${escapeHtml(l.unit)}</b>
+            <div class="muted">${escapeHtml(l.weight || "")}</div>
+            ${delBtn}
+          </div>
+        </div>
+      `;
+      }).join("");
+    }
+
+    async function deleteTodayLog(logId) {
+      if (!isAdmin()) return;
+      const log = cachedLogs.find(x => x.id === logId);
+      if (!log) return;
+
+      if (!isLogFromToday(log)) {
+        return alert("Security Rule: Only today's (" + todayStr() + ") transactions can be deleted.");
+      }
+
+      if (!confirm(`Delete this transaction from today?
+
+${log.type}: ${log.name} (${log.qty} ${log.unit})
+
+Note: Stock balance will be adjusted back automatically.`)) {
+        return;
+      }
+
+      try {
+        const base = `saas_companies/${currentUser.companyId}`;
+        const key = makeKey(flat(log.name) + "|" + norm(log.unit));
+        const qty = round3(Number(log.qty) || 0);
+        const now = Date.now();
+
+        // Reverse stock balance if it was a stock movement
+        if (log.type === "FRESH IN" || log.type === "FRESH OUT") {
+          const curDoc = await fsGet(`${base}/stock/${key}`);
+          if (curDoc) {
+            const curQty = Number(curDoc.qty) || 0;
+            const nextQty = round3(log.type === "FRESH IN" ? Math.max(0, curQty - qty) : curQty + qty);
+            await fsSet(`${base}/stock/${key}`, { ...curDoc, qty: nextQty, updatedAt: now });
+          }
+        } else if (log.type === "USED IN" || log.type === "USED OUT") {
+          const curDoc = await fsGet(`${base}/used_stock/${key}`);
+          if (curDoc) {
+            const curQty = Number(curDoc.qty) || 0;
+            const nextQty = round3(log.type === "USED IN" ? Math.max(0, curQty - qty) : curQty + qty);
+            await fsSet(`${base}/used_stock/${key}`, { ...curDoc, qty: nextQty, updatedAt: now });
+          }
+        }
+
+        await fsDelete(`${base}/logs/${logId}`);
+        showToast("🗑️ Today's transaction deleted & stock reverted");
+        await loadData();
+      } catch (e) {
+        alert("Delete failed: " + e.message);
+      }
+    }
+
+    // ---------- 7. AI STOCK MANAGER (4 EXACT QUERIES ONLY) ----------
+    function promptAiFilter(mode) {
+      const label = mode === "PERSON" ? "Enter Person Name:" : mode === "SITE" ? "Enter Site Name:" : "Enter Material Name:";
+      const val = prompt(label);
+      if (val && val.trim()) {
+        document.getElementById("aiQueryInput").value = val.trim();
+        runSpecificAi(mode);
+      }
+    }
+
+    function runSpecificAi(mode) {
+      const box = document.getElementById("aiResponseBox");
+      const query = flat(document.getElementById("aiQueryInput").value);
+
+      if (mode === "DUPLICATE") {
+        const sorted = [...cachedLogs].filter(l => l.type !== "ADJUSTMENT" && l.type !== "IMPORT").sort((a, b) => (a.time || 0) - (b.time || 0));
+        const dups = [];
+        for (let i = 1; i < sorted.length; i++) {
+          const prev = sorted[i - 1];
+          const curr = sorted[i];
+          if (flat(prev.name) === flat(curr.name) && prev.qty === curr.qty && prev.type === curr.type && (curr.time - prev.time) <= DUPLICATE_WINDOW_MS) {
+            dups.push(`<b>${escapeHtml(curr.name)}</b> — ${curr.qty} ${escapeHtml(curr.unit)} (${curr.type}) • Site: ${escapeHtml(curr.site)} • Person: ${escapeHtml(curr.person)} <br><span class="muted">Entered twice at ${fmtTime(prev.time)} and ${fmtTime(curr.time)}</span>`);
+          }
+        }
+        box.innerHTML = `<h4>1. 🔁 Back-to-Back Duplicate Entries Check</h4>` +
+          (dups.length ? `<ul>${dups.map(d => `<li>${d}</li>`).join("")}</ul>` : `<p class="muted">✅ No back-to-back duplicate entries found.</p>`);
+        box.style.display = "block";
+        return;
+      }
+
+      if (!query) return alert("Please type a Person, Site, or Material name in the search box.");
+
+      let matches = [];
+      let title = "";
+
+      if (mode === "PERSON") {
+        title = `2. 👷 Complete History for Person: "${escapeHtml(query)}"`;
+        matches = cachedLogs.filter(l => flat(l.person).includes(query) || flat(l.by).includes(query));
+      } else if (mode === "SITE") {
+        title = `3. 📍 Complete History for Site: "${escapeHtml(query)}"`;
+        matches = cachedLogs.filter(l => flat(l.site).includes(query));
+      } else if (mode === "MATERIAL") {
+        title = `4. 📦 Complete History for Material: "${escapeHtml(query)}"`;
+        matches = cachedLogs.filter(l => flat(l.name).includes(query));
+      } else {
+        title = `🔎 Complete History Matching: "${escapeHtml(query)}"`;
+        matches = cachedLogs.filter(l => flat(l.name).includes(query) || flat(l.site).includes(query) || flat(l.person).includes(query));
+      }
+
+      if (!matches.length) {
+        box.innerHTML = `<h4>${title}</h4><p class="muted">No history records found for "${escapeHtml(query)}".</p>`;
+        box.style.display = "block";
+        return;
+      }
+
+      const totals = {};
+      matches.forEach(m => {
+        const k = `${m.type} (${m.unit})`;
+        totals[k] = round3((totals[k] || 0) + Number(m.qty || 0));
+      });
+      const summaryStr = Object.entries(totals).map(([k, v]) => `<b>${k}:</b> ${v}`).join(" | ");
+
+      box.innerHTML = `
+        <h4>${title} (${matches.length} Records)</h4>
+        <div style="background:#e0e7ff; padding:7px 10px; border-radius:6px; margin-bottom:8px; font-size:12px;">${summaryStr}</div>
+        <ul>
+          ${matches.map(m => `
+            <li style="margin-bottom:5px;">
+              <span class="badge ${badgeClass(m.type)}">${escapeHtml(m.type)}</span> <b>${escapeHtml(m.name)}</b> — ${m.qty} ${escapeHtml(m.unit)}
+              <div class="muted">Site: ${escapeHtml(m.site || "-")} • Person: ${escapeHtml(m.person || "-")} • Date: ${escapeHtml(m.date || fmtTime(m.time))}</div>
+            </li>
+          `).join("")}
+        </ul>
+      `;
+      box.style.display = "block";
+    }
+
+    // ---------- Staff Approval (Max 3 Staff) ----------
+    async function loadStaffList() {
+      if (!isAdmin()) return;
+      const list = await fsList(`saas_companies/${currentUser.companyId}/staff`);
+      cachedStaff = list;
+      const active = list.filter(s => s.status === "active");
+      const pending = list.filter(s => s.status === "pending");
+
+      document.getElementById("staffTabBtn").innerText = pending.length ? `👥 Staff (${pending.length})` : `👥 Staff (${active.length}/${MAX_STAFF})`;
+      const box = document.getElementById("staffManageList");
+
+      box.innerHTML = `
+        <div class="muted" style="margin-bottom:8px;">Active Staff: <b>${active.length} / ${MAX_STAFF}</b></div>
+        ${pending.map(s => `
+          <div class="stock-row">
+            <div><b>${escapeHtml(s.name)}</b> <span class="badge badge-used-out">Pending</span></div>
+            <div>
+              <button class="mini-btn mini-ok" onclick="approveStaff('${s.id}')">Approve</button>
+              <button class="mini-btn mini-no" onclick="removeStaff('${s.id}')">Reject</button>
+            </div>
+          </div>
+        `).join("")}
+        ${active.map(s => `
+          <div class="stock-row">
+            <div><b>${escapeHtml(s.name)}</b> <span class="badge badge-in">Active</span></div>
+            <button class="mini-btn mini-no" onclick="removeStaff('${s.id}')">Remove</button>
+          </div>
+        `).join("")}
+        ${!list.length ? '<p class="muted">No staff requests yet.</p>' : ''}
+      `;
+    }
+
+    async function approveStaff(id) {
+      const activeCount = cachedStaff.filter(s => s.status === "active").length;
+      if (activeCount >= MAX_STAFF) return alert(`Maximum ${MAX_STAFF} active staff allowed. Remove an existing member first.`);
+      await fsPatch(`saas_companies/${currentUser.companyId}/staff/${id}`, { status: "active", approvedAt: Date.now() });
+      showToast("✓ Staff Approved");
+      loadStaffList();
+    }
+
+    async function removeStaff(id) {
+      if (!confirm("Remove this staff member?")) return;
+      await fsDelete(`saas_companies/${currentUser.companyId}/staff/${id}`);
+      showToast("Staff Removed");
+      loadStaffList();
+    }
+
+    // ---------- Tabs & Events ----------
+    function switchTab(tabId, btn) {
       if (tabId !== "chatTab" && !isAdmin()) return;
       ["chatTab", "sheetTab", "historyTab", "aiTab", "staffTab"].forEach(id => {
         document.getElementById(id).style.display = (id === tabId) ? "block" : "none";
@@ -1556,22 +1316,13 @@
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
       hideAc();
-      if (skipLoad || !currentUser) return;
-      if (tabId === "staffTab") { loadStaffList(); return; }
-      if (tabId === "sheetTab" || tabId === "historyTab") {
-        (dataLoaded ? Promise.resolve() : loadData()).then(() => {
-          if (tabId === "sheetTab") renderEditableSheet(); else renderHistoryTab();
-        });
-      }
+      if (tabId === "sheetTab") renderEditableSheet();
+      if (tabId === "historyTab") renderHistoryTab();
+      if (tabId === "staffTab") loadStaffList();
     }
 
-    // ---------- Start ----------
-    document.getElementById("chatInput").addEventListener("keydown", e => { if (e.key === "Enter") processChatInput(); });
-    document.getElementById("aiQueryInput").addEventListener("keydown", e => { if (e.key === "Enter") runSmartAi(); });
-
-    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
-    }
+    document.getElementById("chatInput").addEventListener("keydown", e => { if (e.key === "Enter") prepareChatEntry(); });
+    document.getElementById("aiQueryInput").addEventListener("keydown", e => { if (e.key === "Enter") runSpecificAi("SEARCH"); });
 
     if (currentUser) initWorkspace();
   </script>
