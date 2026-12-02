@@ -1,285 +1,251 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Interior Stock">
-  <title>Interior Stock Manager</title>
+  <title>Interior Stock Manager Pro</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     html, body { overscroll-behavior-y: contain; }
-    body { background: #f1f5f9; color: #0f172a; padding-bottom: 70px; -webkit-tap-highlight-color: transparent; }
-    .topbar { background: #0f172a; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; }
-    .topbar h1 { font-size: 18px; font-weight: 700; color: #38bdf8; }
+    body { background: #f1f5f9; color: #0f172a; padding-bottom: 75px; -webkit-tap-highlight-color: transparent; }
+    .topbar { background: #0f172a; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; }
+    .topbar h1 { font-size: 17px; font-weight: 700; color: #38bdf8; }
     .topbar small { font-size: 11px; color: #94a3b8; display: block; }
-    .container { padding: 14px; max-width: 600px; margin: 0 auto; }
-    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
-    .card h2 { font-size: 15px; margin-bottom: 12px; color: #1e293b; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; }
-    input, select { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
-    .btn { width: 100%; padding: 13px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .container { padding: 12px; max-width: 680px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+    .card h2 { font-size: 15px; margin-bottom: 10px; color: #1e293b; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    input, select { width: 100%; padding: 11px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn:disabled { opacity: 0.6; }
     .btn-primary { background: #0284c7; color: #fff; }
-    .btn-success { background: #16a34a; color: #fff; }
     .btn-ai { background: linear-gradient(135deg, #4f46e5, #0284c7); color: #fff; }
-    .btn-outline { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; font-weight: 600; }
-    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .q-btn { padding: 15px 12px; border-radius: 12px; border: none; color: #fff; text-align: left; cursor: pointer; touch-action: manipulation; box-shadow: 0 2px 4px rgba(0,0,0,0.12); }
-    .q-btn strong { display: block; font-size: 14px; margin-bottom: 3px; }
-    .q-btn span { font-size: 11px; opacity: 0.92; display: block; }
-    .bg-in { background: #16a34a; }
-    .bg-out { background: #dc2626; }
-    .bg-ret { background: #d97706; }
-    .bg-used { background: #7c3aed; }
-    .bg-trans { background: #0284c7; grid-column: span 2; display: flex; justify-content: space-between; align-items: center; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .stat-box { background: #fff; padding: 12px; border-radius: 10px; border: 1px solid #e2e8f0; text-align: center; }
-    .stat-box h3 { font-size: 20px; color: #0284c7; }
-    .stat-box p { font-size: 12px; color: #64748b; }
-    .stock-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 8px; border-bottom: 1px solid #f1f5f9; border-radius: 6px; }
-    .stock-row:last-child { border-bottom: none; }
-    .low-stock-row { background: #fef2f2; border: 1px solid #fecaca; margin-bottom: 6px; }
-    .low-stock-text { color: #dc2626 !important; font-weight: 800; }
-    .alert-red-box { background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
-    .alert-red-box h3 { font-size: 14px; color: #dc2626; margin-bottom: 6px; }
-    .badge { padding: 3px 8px; border-radius: 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .btn-outline { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; font-weight: 600; padding: 8px 12px; font-size: 12px; }
+    .mini-btn { border: none; border-radius: 8px; padding: 8px 11px; font-size: 12px; font-weight: 700; cursor: pointer; color: #fff; touch-action: manipulation; }
+    .mini-ok { background: #16a34a; }
+    .mini-no { background: #dc2626; }
+    .banner-warn { background: #fef3c7; color: #92400e; padding: 9px 14px; font-size: 12px; font-weight: 600; text-align: center; }
+
+    /* Navigation Tabs */
+    .tabs { display: flex; gap: 4px; margin-bottom: 12px; overflow-x: auto; background: #e2e8f0; padding: 4px; border-radius: 10px; }
+    .tab-btn { flex: 1; padding: 9px 6px; border-radius: 7px; border: none; background: transparent; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap; }
+    .tab-btn.active { background: #0f172a; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+
+    /* 1. Chat Entry System */
+    .chat-window { background: #e5ddd5; border-radius: 12px; padding: 12px; height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; border: 1px solid #cbd5e1; }
+    .msg { max-width: 85%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; position: relative; word-wrap: break-word; }
+    .msg-user { align-self: flex-end; background: #dcf8c6; color: #0f172a; border-bottom-right-radius: 2px; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
+    .msg-bot { align-self: flex-start; background: #fff; color: #1e293b; border-bottom-left-radius: 2px; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
+    .msg-time { font-size: 10px; color: #64748b; text-align: right; margin-top: 3px; }
+    .chat-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+    .c-chip { padding: 5px 10px; border-radius: 15px; border: 1px solid #cbd5e1; background: #fff; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .chat-input-box { display: flex; gap: 6px; position: relative; }
+    .chat-input-box input { margin-bottom: 0; flex: 1; border-radius: 20px; padding: 11px 15px; border: 1.5px solid #0284c7; }
+    .chat-send-btn { width: 46px; height: 44px; border-radius: 50%; border: none; background: #0284c7; color: #fff; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+
+    /* Autocomplete popup above chat input */
+    .ac-popup { position: absolute; bottom: 50px; left: 0; right: 52px; background: #fff; border: 1px solid #94a3b8; border-radius: 10px; max-height: 170px; overflow-y: auto; z-index: 120; box-shadow: 0 -4px 12px rgba(0,0,0,0.15); display: none; }
+    .ac-row { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; cursor: pointer; }
+    .ac-row:hover { background: #e0f2fe; }
+
+    /* 2. Editable Spreadsheet Table */
+    .sheet-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .sheet-table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; max-height: 440px; }
+    table.live-sheet { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+    table.live-sheet th { background: #0f172a; color: #fff; padding: 9px 8px; text-align: left; position: sticky; top: 0; font-size: 12px; }
+    table.live-sheet td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; }
+    table.live-sheet tr.low-row { background: #fef2f2; }
+    .cell-input { width: 68px; padding: 5px; margin: 0; border: 1px solid #94a3b8; border-radius: 5px; font-size: 13px; font-weight: 700; text-align: right; }
+    .save-cell-btn { background: #16a34a; color: #fff; border: none; padding: 5px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+    /* Badges & Rows */
+    .stock-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 6px; border-bottom: 1px solid #f1f5f9; }
+    .badge { padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
     .badge-in { background: #dcfce7; color: #166534; }
     .badge-out { background: #fee2e2; color: #991b1b; }
     .badge-ret { background: #fef3c7; color: #92400e; }
     .badge-used { background: #ede9fe; color: #5b21b6; }
     .badge-trans { background: #e0f2fe; color: #075985; }
-    .tabs { display: flex; gap: 5px; margin-bottom: 14px; overflow-x: auto; }
-    .tab-btn { flex: 1; padding: 10px 6px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-    .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
-    .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .overlay-box { background: #fff; border-radius: 14px; padding: 20px; max-width: 420px; width: 100%; max-height: 100%; overflow-y: auto; }
-    .utr-wrap { position: relative; }
-    .utr-tick { position: absolute; right: 12px; top: 12px; color: #16a34a; font-weight: 700; font-size: 14px; display: none; }
-    .banner-warn { background: #fef3c7; color: #92400e; padding: 10px 14px; font-size: 12px; font-weight: 600; text-align: center; }
-    .muted { color: #64748b; font-size: 12px; line-height: 1.5; }
-    .ai-reply-box { background: #f8fafc; border-left: 4px solid #4f46e5; padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 13px; line-height: 1.65; color: #1e293b; }
-    .ai-reply-box h4 { font-size: 13px; margin: 10px 0 4px; color: #3730a3; }
-    .ai-reply-box h4:first-child { margin-top: 0; }
+    .badge-adj { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
+    .muted { color: #64748b; font-size: 12px; }
+    .ai-reply-box { background: #f8fafc; border-left: 4px solid #4f46e5; padding: 12px; border-radius: 8px; margin-top: 10px; font-size: 13px; line-height: 1.6; }
+    .ai-reply-box h4 { color: #3730a3; margin: 8px 0 4px; }
     .ai-reply-box ul { margin-left: 18px; }
-    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .chip { background: #e0e7ff; color: #3730a3; border: none; padding: 6px 10px; border-radius: 16px; font-size: 11px; font-weight: 600; cursor: pointer; }
-    .mini-btn { border: none; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; color: #fff; touch-action: manipulation; }
-    .mini-ok { background: #16a34a; }
-    .mini-no { background: #dc2626; }
+    .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .overlay-box { background: #fff; border-radius: 14px; padding: 20px; max-width: 420px; width: 100%; }
+    .toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 200; max-width: 90%; text-align: center; }
     body.is-supervisor .admin-only { display: none !important; }
-    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; z-index: 200; }
-    #statusMsg { margin-top: 10px; font-size: 13px; font-weight: 600; color: #0284c7; text-align: center; }
   </style>
 </head>
 <body>
 
   <div class="topbar">
     <div>
-      <h1 id="brandTitle">Interior Stock Manager</h1>
-      <small id="subTitle">Site & Inventory Management</small>
+      <h1 id="brandTitle">Interior Stock Pro</h1>
+      <small id="subTitle">Chat + Live Spreadsheet + CCTV AI</small>
     </div>
-    <button id="logoutBtn" class="btn-outline" style="width:auto; padding:6px 10px; font-size:12px; display:none;" onclick="logoutUser()">Logout</button>
+    <button id="logoutBtn" class="btn-outline" style="display:none;" onclick="logoutUser()">Logout</button>
   </div>
 
   <div id="expiryBanner" class="banner-warn" style="display:none;"></div>
 
-  <!-- 1. Login Screen -->
-  <div id="authScreen" class="container" style="margin-top:24px;">
+  <!-- Login Screen -->
+  <div id="authScreen" class="container" style="margin-top:20px;">
     <div class="card">
       <h2>🏢 Company / Staff Login</h2>
-      <p class="muted" style="margin-bottom:12px;">Admin: enter your Gmail to open or register your workspace. Staff: use your name, the Admin's Gmail and a PIN you create. The Admin must approve your request before you can enter.</p>
-      <input type="text" id="companyNameInput" placeholder="Company Name (e.g., Studio Space)">
+      <input type="text" id="companyNameInput" placeholder="Company Name (e.g., Interiorhubs)">
       <input type="text" id="userNameInput" placeholder="Your Name (Admin / Supervisor)">
       <input type="email" id="companyEmailInput" placeholder="Company Admin Gmail ID">
-      <select id="userRoleInput" onchange="togglePinBox()">
+      <select id="userRoleInput">
         <option value="admin">Role: Company Owner / Admin</option>
         <option value="supervisor">Role: Site Supervisor</option>
       </select>
-      <input type="password" id="adminPinInput" maxlength="6" inputmode="numeric" placeholder="Admin Security PIN (4-6 digits)">
+      <input type="password" id="adminPinInput" maxlength="6" inputmode="numeric" placeholder="Security PIN (4-6 digits)">
       <button type="button" id="loginBtn" class="btn btn-primary" onclick="handleLogin()">Continue to Workspace</button>
-      <div id="statusMsg"></div>
+      <div id="statusMsg" class="muted" style="margin-top:8px; text-align:center;"></div>
+      <p class="muted" style="margin-top:8px;">Staff: choose Site Supervisor, enter your name, the Admin's Gmail and a PIN you create. The Admin must approve you before you can enter (Max 3 Staff).</p>
     </div>
   </div>
 
-  <!-- 2. Pending / Expired Lock Screen -->
+  <!-- Lock Screen -->
   <div id="lockScreen" class="overlay" style="display:none;">
     <div class="overlay-box">
-      <h2 id="lockTitle" style="margin-bottom:8px; color:#dc2626;">⏳ Approval Pending</h2>
-      <p id="lockDesc" class="muted" style="margin-bottom:14px;">Your registration request has been sent to the Master Owner.</p>
-      <button type="button" class="btn btn-primary" style="margin-bottom:10px;" onclick="checkStatusNow()">🔄 Check Approval Status</button>
-
-      <div id="renewalSection" style="display:none; border-top:1px solid #e2e8f0; padding-top:12px;">
-        <p style="font-size:13px; font-weight:600; margin-bottom:6px;">Instant Renewal (Zero Data Loss)</p>
-        <p class="muted" style="margin-bottom:8px;">Pay via UPI to: <b id="displayUpi">Contact Owner</b></p>
-        <select id="planSelect">
-          <option value="1 Month Plan">1 Month Subscription</option>
-          <option value="6 Months Plan">6 Months Subscription</option>
-          <option value="1 Year Plan">1 Year Subscription</option>
-        </select>
-        <div class="utr-wrap">
-          <input type="number" id="utrInput" placeholder="Enter 12-Digit UPI UTR Number" oninput="validateUtrLive()">
-          <span id="utrGreenTick" class="utr-tick">✓ Valid UTR</span>
-        </div>
-        <button type="button" class="btn btn-success" onclick="submitRenewalUtr()">Verify UTR & Unlock Instantly</button>
-      </div>
-      <button type="button" class="btn btn-outline" style="margin-top:10px; padding:13px; width:100%;" onclick="logoutUser()">Switch Account</button>
+      <h2 id="lockTitle" style="color:#dc2626; margin-bottom:8px;">⏳ Approval Pending</h2>
+      <p id="lockDesc" class="muted" style="margin-bottom:12px;">Waiting for approval.</p>
+      <button type="button" class="btn btn-primary" onclick="checkStatusNow()">🔄 Check Status</button>
+      <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="logoutUser()">Switch Account</button>
     </div>
   </div>
 
-  <!-- 3. Quick Entry Modal -->
-  <div id="entryModal" class="overlay" style="display:none;">
-    <div class="overlay-box">
-      <h2 id="modalTitle" style="margin-bottom:12px;">+ STOCK IN</h2>
-      <input type="hidden" id="entryType">
-      <input type="text" id="itemNameInput" list="materialSuggestions" placeholder="Material Name (e.g., 18mm Marine Ply / 1.5mm Wire)">
-      <datalist id="materialSuggestions"></datalist>
-      <input type="number" id="itemQtyInput" placeholder="Quantity" inputmode="decimal" step="any">
-      <input type="text" id="itemUnitInput" placeholder="Unit (e.g., Sheets, Coil, Pcs, Box)">
-      <input type="text" id="fromSiteInput" placeholder="From Site (e.g., Site A)" style="display:none;">
-      <input type="text" id="siteNameInput" placeholder="Site Name / Remarks">
-      <button type="button" id="saveEntryBtn" class="btn btn-primary" onclick="submitStockEntry()">Save Transaction</button>
-      <button type="button" class="btn btn-outline" style="margin-top:8px; padding:13px; width:100%;" onclick="closeEntryModal()">Cancel</button>
-    </div>
-  </div>
-
-  <!-- 4. Main Workspace App -->
+  <!-- Main Workspace -->
   <div id="appScreen" class="container" style="display:none;">
-    <div class="tabs admin-only">
-      <button type="button" class="tab-btn active" onclick="switchTab('stockTab', this)">⚡ Entry</button>
-      <button type="button" class="tab-btn" onclick="switchTab('invTab', this)">📦 Stock</button>
-      <button type="button" class="tab-btn" id="aiTabBtn" onclick="switchTab('aiTab', this)">📹 CCTV AI</button>
-      <button type="button" class="tab-btn" onclick="switchTab('logsTab', this)">📋 Logs</button>
-      <button type="button" class="tab-btn" id="staffTabBtn" onclick="switchTab('staffTab', this)">👥 Staff</button>
-      <button type="button" class="tab-btn" id="adminTabBtn" onclick="switchTab('settingsTab', this)">⚙️ Sheet</button>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" onclick="switchTab('chatTab', this)">💬 Chat Entry</button>
+      <button type="button" class="tab-btn admin-only" onclick="switchTab('sheetTab', this)">📊 Live Sheet</button>
+      <button type="button" class="tab-btn admin-only" onclick="switchTab('historyTab', this)">📋 History</button>
+      <button type="button" class="tab-btn admin-only" onclick="switchTab('aiTab', this)">🤖 CCTV AI</button>
+      <button type="button" class="tab-btn admin-only" id="staffTabBtn" onclick="switchTab('staffTab', this)">👥 Staff</button>
     </div>
 
-    <!-- Tab 1: Quick Action Buttons + Low Stock Red Alert -->
-    <div id="stockTab">
-      <div id="lowStockAlertBox" class="alert-red-box admin-only" style="display:none;"></div>
-
-      <div class="quick-grid">
-        <button type="button" class="q-btn bg-in" onclick="openEntryModal('IN', '+ STOCK IN')">
-          <strong>+ STOCK IN</strong>
-          <span>New Purchase / Direct Site</span>
-        </button>
-        <button type="button" class="q-btn bg-out" onclick="openEntryModal('OUT', '- STOCK OUT')">
-          <strong>- STOCK OUT</strong>
-          <span>Send to Site / Vendor Ret.</span>
-        </button>
-        <button type="button" class="q-btn bg-ret" onclick="openEntryModal('RETURN', '↺ RETURN')">
-          <strong>↺ RETURN</strong>
-          <span>Site Leftover to Used Stock</span>
-        </button>
-        <button type="button" class="q-btn bg-used" onclick="openEntryModal('USED', '⚡ USED ITEM')">
-          <strong>⚡ USED ITEM</strong>
-          <span>Issue Open Wire / Used Mat.</span>
-        </button>
-        <button type="button" class="q-btn bg-trans" onclick="openEntryModal('TRANSFER', '⇄ SITE TRANSFER')">
-          <div>
-            <strong>⇄ SITE TRANSFER</strong>
-            <span>Direct Site-to-Site Material Transfer</span>
-          </div>
-          <span style="font-size:18px; font-weight:700;">→</span>
-        </button>
-      </div>
-
-      <div class="card admin-only">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h2 style="border:none; margin:0; padding:0;">Recent Entries (Live)</h2>
-          <button type="button" id="syncBtn" class="btn-outline" style="width:auto; padding:5px 10px; font-size:12px;" onclick="syncTwoWaySheet()">🔄 Sync</button>
+    <!-- 1. CHAT BASED AUTOMATIC ENTRY -->
+    <div id="chatTab">
+      <div class="card" style="padding:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:12px; font-weight:700; color:#0f172a;">💬 Smart Stock Chat</span>
+          <button type="button" class="btn-outline" style="padding:3px 8px; font-size:11px; color:#dc2626;" onclick="undoLastEntry()">↩️ Undo Last</button>
         </div>
-        <div id="recentPreviewList"><p class="muted">No transactions recorded yet.</p></div>
+
+        <div id="chatWindow" class="chat-window">
+          <div class="msg msg-bot">
+            👋 <b>হ্যালো!</b> যেকোনো এন্ট্রি এক লাইনে লিখুন:<br><br>
+            • <b>কেনা (IN):</b> <code>Astro light 10 in</code><br>
+            • <b>সাইটে পাঠানো (OUT):</b> <code>Emami Akash 2 set Hettic 20 channel out</code><br>
+            • <b>ফেরত (RETURN):</b> <code>Emami 0.015 kg wire return</code><br>
+            • <b>পুরনো ব্যবহার (USED):</b> <code>Rajarhat 0.5 set hinges used</code><br>
+            • <b>সাইট ট্রান্সফার:</b> <code>Emami 5 pcs cement transfer to Rajarhat</code>
+            <span class="admin-only"><br>• <b>স্টক চেক:</b> <code>stock wire</code></span>
+          </div>
+        </div>
+
+        <div class="chat-chips">
+          <button type="button" class="c-chip" style="color:#16a34a;" onclick="insertTemplate(' in')">+ IN</button>
+          <button type="button" class="c-chip" style="color:#dc2626;" onclick="insertTemplate(' out')">- OUT</button>
+          <button type="button" class="c-chip" style="color:#d97706;" onclick="insertTemplate(' return')">↺ RETURN</button>
+          <button type="button" class="c-chip" style="color:#7c3aed;" onclick="insertTemplate(' used')">⚡ USED</button>
+          <button type="button" class="c-chip" style="color:#0284c7;" onclick="insertTemplate(' transfer to ')">⇄ TRANSFER</button>
+        </div>
+
+        <div class="chat-input-box">
+          <div id="chatAcPopup" class="ac-popup"></div>
+          <input type="text" id="chatInput" autocomplete="off" placeholder="লিখুন: যেমন Emami 2 set Hettic out..." oninput="handleChatTyping(this.value)">
+          <button type="button" class="chat-send-btn" onclick="processChatInput()">➤</button>
+        </div>
       </div>
     </div>
 
-    <!-- Tab 2: Live Inventory -->
-    <div id="invTab" style="display:none;">
-      <div class="grid-2">
-        <div class="stat-box"><h3 id="totalItemsCount">0</h3><p>Total Materials</p></div>
-        <div class="stat-box"><h3 id="lowStockCount" style="color:#dc2626;">0</h3><p>Low Stock (Red)</p></div>
-      </div>
+    <!-- 2. LIVE EDITABLE SPREADSHEET + EXCEL / GOOGLE SHEETS EXPORT -->
+    <div id="sheetTab" style="display:none;">
       <div class="card">
-        <h2>📦 Fresh Godown Stock</h2>
-        <div id="stockList"><p class="muted">No fresh stock items yet.</p></div>
-      </div>
-      <div class="card">
-        <h2>⚡ Used / Leftover Stock</h2>
-        <div id="usedStockList"><p class="muted">No returned/used items yet.</p></div>
+        <h2>
+          <span>📊 My Live Spreadsheet</span>
+          <span id="sheetCountBadge" class="badge badge-trans">0 Items</span>
+        </h2>
+        <div class="sheet-toolbar">
+          <button type="button" class="btn-outline" style="background:#dcfce7; color:#166534; border-color:#86efac;" onclick="downloadCSV('stock')">📥 Download Stock (Excel / Sheets)</button>
+          <button type="button" class="btn-outline" style="background:#e0f2fe; color:#075985; border-color:#7dd3fc;" onclick="downloadCSV('history')">📥 Download History (Excel / Sheets)</button>
+          <button type="button" class="btn-outline" onclick="addNewRowPrompt()">+ Add Item</button>
+        </div>
+        <input type="text" id="sheetSearchInput" placeholder="🔍 Filter material in sheet..." oninput="renderEditableSheet(this.value)">
+        <p class="muted" style="margin-bottom:8px;">* সংখ্যা পরিবর্তন করে পাশের <b>Save</b> চাপলে অ্যাপের স্টক অটোমেটিক আপডেট হবে এবং হিস্ট্রিতে রেকর্ড থাকবে।</p>
+
+        <div class="sheet-table-wrap">
+          <table class="live-sheet">
+            <thead>
+              <tr>
+                <th>Material Name</th>
+                <th>Unit</th>
+                <th>Fresh Qty</th>
+                <th>Used Qty</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="sheetTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
-    <!-- Tab 3: CCTV AI & Manual Search -->
+    <!-- 3. SEPARATE APP HISTORY -->
+    <div id="historyTab" style="display:none;">
+      <div class="card">
+        <h2>
+          <span>📋 Complete App History</span>
+          <button type="button" class="btn-outline" onclick="downloadCSV('history')">📥 Export</button>
+        </h2>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+          <select id="histTypeFilter" onchange="renderHistoryTab()" style="margin:0;">
+            <option value="">All Types</option>
+            <option value="IN">IN (Purchase)</option>
+            <option value="OUT">OUT (Site)</option>
+            <option value="RETURN">RETURN</option>
+            <option value="USED">USED</option>
+            <option value="TRANSFER">TRANSFER</option>
+            <option value="ADJUSTMENT">ADJUSTMENT (Manual)</option>
+          </select>
+          <input type="text" id="histSearchInput" placeholder="Search site, person, item..." oninput="renderHistoryTab()" style="margin:0;">
+        </div>
+        <div id="fullHistoryList"></div>
+      </div>
+    </div>
+
+    <!-- 4. AI STOCK MANAGER (CCTV AI) -->
     <div id="aiTab" style="display:none;">
       <div class="card">
-        <h2>📹 App CCTV AI (Smart Audit & Search)</h2>
-        <p class="muted" style="margin-bottom:8px;">Ask in any language: English, Bengali, Hindi, or Banglish / Hinglish typed in English letters. Spelling mistakes are fine.</p>
-        <div class="chip-wrap">
-          <button type="button" class="chip" onclick="askPresetAi('Find duplicate entries and mistakes')">🚨 Full CCTV Audit</button>
-          <button type="button" class="chip" onclick="askPresetAi('Who took how much material?')">👷 Staff Summary</button>
-          <button type="button" class="chip" onclick="askPresetAi('Which site received how much material?')">📍 Site Report</button>
-          <button type="button" class="chip" onclick="askPresetAi('Who forgot to return material?')">⏳ Pending Returns</button>
+        <h2>🤖 AI Stock Manager (CCTV Audit)</h2>
+        <p class="muted" style="margin-bottom:8px;">সমস্ত হিস্ট্রি ও স্টক বিশ্লেষণ করে প্রশ্ন করুন (বাংলা, English, বা Banglish):</p>
+        <div class="chat-chips">
+          <button type="button" class="c-chip" onclick="quickAi('Full audit duplicate and mistakes')">🚨 Full Audit</button>
+          <button type="button" class="c-chip" onclick="quickAi('Who took how much material?')">👷 কে কত মাল নিয়েছে</button>
+          <button type="button" class="c-chip" onclick="quickAi('Site wise report')">📍 সাইট রিপোর্ট</button>
+          <button type="button" class="c-chip" onclick="quickAi('Low stock items')">⚠️ কম স্টক</button>
         </div>
-        <input type="text" id="aiQueryInput" placeholder="Ask CCTV AI (e.g., Emami site, Akash kitna maal liya, ferot baki, duplicate)">
-        <button type="button" class="btn btn-ai" onclick="runSmartAi()">Scan CCTV & Answer</button>
+        <input type="text" id="aiQueryInput" placeholder="প্রশ্ন লিখুন (যেমন: Emami site হিসাব, Akash, duplicate)">
+        <button type="button" class="btn btn-ai" onclick="runSmartAi()">Scan History & Answer</button>
         <div id="aiResponseBox" class="ai-reply-box" style="display:none;"></div>
       </div>
-
-      <div class="card">
-        <h2>🔍 Manual List Filter</h2>
-        <select id="filterSiteSelect" onchange="runManualFilter()">
-          <option value="">-- All Sites --</option>
-        </select>
-        <select id="filterPersonSelect" onchange="runManualFilter()">
-          <option value="">-- All Staff / Persons --</option>
-        </select>
-        <select id="filterItemSelect" onchange="runManualFilter()">
-          <option value="">-- All Materials --</option>
-        </select>
-        <div id="manualFilterSummary" style="background:#f1f5f9; padding:10px; border-radius:8px; margin-bottom:10px; font-size:13px; font-weight:600; color:#0f172a;"></div>
-        <div id="manualFilterResults"></div>
-      </div>
     </div>
 
-    <!-- Tab 4: All Logs -->
-    <div id="logsTab" style="display:none;">
-      <div class="card">
-        <h2>📋 All Movements (<span id="totalLogsCount">0</span>)</h2>
-        <div id="logsList"><p class="muted">No transactions recorded.</p></div>
-      </div>
-    </div>
-
-    <!-- Staff Access Control (Admin only) -->
+    <!-- 5. STAFF ACCESS (MAX 3 STAFF) -->
     <div id="staffTab" style="display:none;">
-      <div class="grid-2">
-        <div class="stat-box"><h3 id="staffActiveCount">0/10</h3><p>Active Staff (max 10)</p></div>
-        <div class="stat-box"><h3 id="staffPendingCount" style="color:#d97706;">0</h3><p>Pending Requests</p></div>
-      </div>
       <div class="card">
-        <h2>⏳ Pending Requests</h2>
-        <div id="pendingStaffList"><p class="muted">No pending requests.</p></div>
-      </div>
-      <div class="card">
-        <h2>✅ Active Staff</h2>
-        <div id="activeStaffList"><p class="muted">No active staff yet.</p></div>
-      </div>
-      <div class="card">
-        <p class="muted">Staff join by choosing the Supervisor role on the login screen, entering their name, your Gmail and a PIN. They appear here as a pending request until you approve them. A removed staff member loses access the next time they save an entry or open the app.</p>
-      </div>
-    </div>
-
-    <!-- Tab 5: Two-Way Google Sheet & Admin Settings -->
-    <div id="settingsTab" style="display:none;">
-      <div class="card">
-        <h2>🔗 Two-Way Google Sheet Sync</h2>
-        <p class="muted" style="margin-bottom:10px;">Paste your old stock into the <b>Live_Stock</b> tab (Material Name | Unit | Current Qty) and tap Sync.</p>
-        <input type="url" id="clientSheetUrlInput" placeholder="Paste your Google Apps Script URL">
-        <button type="button" class="btn btn-primary" onclick="saveClientSheetUrl()">Save & Sync My Sheet</button>
+        <h2>👥 Staff Access Control (Max 3 Staff)</h2>
+        <p class="muted" style="margin-bottom:8px;">সর্বোচ্চ ৩ জন স্টাফকে Approve করতে পারবেন। নতুন স্টাফ যোগ করতে হলে আগে পুরনো কাউকে Remove করুন।</p>
+        <div id="staffManageList"><p class="muted">Loading staff...</p></div>
       </div>
     </div>
   </div>
@@ -289,38 +255,34 @@
     const BASE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
     const DEFAULT_SCRIPT = "https://script.google.com/macros/s/AKfycbxNpcZCMiSAUZupBmKZYt_eAIX2q7hVQx-b31Cib7PYwnF-MzI2lwQdZCQFUqKmINylyg/exec";
     const LOW_STOCK_LIMIT = 5;
-    const DUPLICATE_WINDOW_MS = 60000; // 1 minute
+    const MAX_STAFF = 3;
+    const DUPLICATE_WINDOW_MS = 60000;
 
     let currentUser = null;
-    try { currentUser = JSON.parse(localStorage.getItem("is_user") || "null"); } catch (e) { currentUser = null; }
-    let masterConfig = {};
+    try { currentUser = JSON.parse(localStorage.getItem("is_user") || "null"); } catch (e) {}
     let companyData = {};
     let cachedStocks = [];
     let cachedUsed = [];
     let cachedLogs = [];
+    let cachedStaff = [];
+    let lastCreatedLog = null;
     let dataLoaded = false;
+    let sheetRows = [];
+    let acState = null;
 
-    // ---------- Small helpers ----------
     function isAdmin() { return !!currentUser && currentUser.role === "admin"; }
-
-    function togglePinBox() {
-      const role = document.getElementById("userRoleInput").value;
-      const pinEl = document.getElementById("adminPinInput");
-      pinEl.style.display = "block";
-      pinEl.placeholder = role === "admin" ? "Admin Security PIN (4-6 digits)" : "Your Staff PIN (4-6 digits; create one if you are new)";
-    }
-
-    function escapeHtml(s) {
-      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-
+    function round3(n) { return Math.round(n * 1000) / 1000; }
+    function round2(n) { return Math.round(n * 100) / 100; }
+    function norm(s) { return String(s ?? "").trim().toLowerCase(); }
+    function flat(s) { return norm(s).replace(/\s+/g, " "); }
+    function fmtTime(t) { return t ? new Date(t).toLocaleString("en-IN") : ""; }
+    function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
     function makeKey(text) {
       const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
       let h = 5381;
       for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
       return (slug || "item") + "_" + h.toString(36);
     }
-
     function cyrb53(str, seed = 0) {
       let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
       for (let i = 0, ch; i < str.length; i++) {
@@ -332,18 +294,35 @@
       h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
       return String(4294967296 * (2097151 & h2) + (h1 >>> 0));
     }
-
     function pinHash(companyId, pin) { return cyrb53("is_pin_v1|" + companyId + "|" + pin); }
-
-    function round2(n) { return Math.round(n * 100) / 100; }
-    function norm(s) { return String(s ?? "").trim().toLowerCase(); }
-    function fmtTime(t) { return t ? new Date(t).toLocaleString("en-IN") : ""; }
-
+    function toAsciiDigits(s) {
+      return String(s)
+        .replace(/[\u09E6-\u09EF]/g, d => String(d.charCodeAt(0) - 0x09E6))
+        .replace(/[\u0966-\u096F]/g, d => String(d.charCodeAt(0) - 0x0966));
+    }
+    function uniqSorted(values) {
+      const map = new Map();
+      values.forEach(v => {
+        const s = String(v ?? "").trim();
+        if (s && !map.has(s.toLowerCase())) map.set(s.toLowerCase(), s);
+      });
+      return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+    }
     function badgeClass(type) {
-      return { IN: "badge-in", OUT: "badge-out", RETURN: "badge-ret", USED: "badge-used", TRANSFER: "badge-trans" }[type] || "badge-in";
+      return { IN: "badge-in", OUT: "badge-out", RETURN: "badge-ret", USED: "badge-used", TRANSFER: "badge-trans", ADJUSTMENT: "badge-adj" }[type] || "badge-in";
+    }
+    function liveLogs() { return cachedLogs.filter(l => l.voided !== "yes"); }
+    function knownSites() {
+      return uniqSorted(liveLogs().filter(l => l.type !== "ADJUSTMENT").flatMap(l => [l.site, l.fromSite]));
+    }
+    function showToast(msg, ms) {
+      const t = document.createElement("div");
+      t.className = "toast";
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), ms || 2200);
     }
 
-    // Levenshtein distance (no recursion)
     function lev(a, b) {
       const m = a.length, n = b.length;
       const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
@@ -358,8 +337,6 @@
       }
       return dp[m][n];
     }
-
-    // Fuzzy spelling matcher for CCTV AI
     function isFuzzyMatch(target, query) {
       const t = norm(target), q = norm(query);
       if (!t || !q) return false;
@@ -372,7 +349,7 @@
       return t.split(/[\s\-_/,.]+/).some(w => w.length >= 3 && Math.abs(w.length - q.length) <= maxD && lev(w, q) <= maxD);
     }
 
-    // ---------- Firestore REST Helpers ----------
+    // ---------- Firestore REST helpers ----------
     function toFsFields(obj) {
       const fields = {};
       for (const [k, v] of Object.entries(obj)) {
@@ -381,7 +358,6 @@
       }
       return { fields };
     }
-
     function fromFsDoc(doc) {
       if (!doc || !doc.fields) return null;
       const obj = {};
@@ -392,35 +368,43 @@
       }
       return obj;
     }
-
     async function fsGet(path) {
       const res = await fetch(`${BASE_URL}/${path}`);
       if (res.status === 404) return null;
       if (!res.ok) throw new Error("Server error (" + res.status + ")");
       return fromFsDoc(await res.json());
     }
-
     async function fsSet(path, data) {
       const res = await fetch(`${BASE_URL}/${path}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(toFsFields(data))
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(toFsFields(data))
       });
       if (!res.ok) throw new Error("Save failed (" + res.status + ")");
       return fromFsDoc(await res.json());
     }
-
-    async function fsList(path) {
-      const res = await fetch(`${BASE_URL}/${path}?pageSize=300`);
-      if (res.status === 404) return [];
-      if (!res.ok) throw new Error("Server error (" + res.status + ")");
-      const data = await res.json();
-      return (data.documents || []).map(d => ({ id: d.name.split("/").pop(), ...fromFsDoc(d) }));
+    async function fsPatch(path, data) {
+      const mask = Object.keys(data).map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
+      const res = await fetch(`${BASE_URL}/${path}?${mask}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(toFsFields(data))
+      });
+      if (!res.ok) throw new Error("Save failed (" + res.status + ")");
+      return fromFsDoc(await res.json());
     }
-
     async function fsDelete(path) {
       const res = await fetch(`${BASE_URL}/${path}`, { method: "DELETE" });
       if (!res.ok && res.status !== 404) throw new Error("Delete failed (" + res.status + ")");
+    }
+    async function fsList(path) {
+      let all = [], pageToken = "";
+      do {
+        const url = `${BASE_URL}/${path}?pageSize=300` + (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "");
+        const res = await fetch(url);
+        if (res.status === 404) return all;
+        if (!res.ok) throw new Error("Server error (" + res.status + ")");
+        const data = await res.json();
+        (data.documents || []).forEach(d => all.push({ id: d.name.split("/").pop(), ...fromFsDoc(d) }));
+        pageToken = data.nextPageToken || "";
+      } while (pageToken);
+      return all;
     }
 
     // ---------- Login ----------
@@ -440,16 +424,8 @@
         statusEl.innerText = msg;
       };
 
-      if (!email || !userName) {
-        statusEl.style.color = "#dc2626";
-        statusEl.innerText = "Please enter Your Name and Company Email.";
-        return;
-      }
-      if (!/^\d{4,6}$/.test(pin)) {
-        statusEl.style.color = "#dc2626";
-        statusEl.innerText = (role === "admin" ? "Admin PIN" : "Staff PIN") + " must be 4-6 digits.";
-        return;
-      }
+      if (!email || !userName) return fail("Please enter Your Name and Company Email.");
+      if (!/^\d{4,6}$/.test(pin)) return fail((role === "admin" ? "Admin PIN" : "Staff PIN") + " must be 4-6 digits.");
 
       btn.disabled = true;
       btn.innerText = "Connecting...";
@@ -481,26 +457,17 @@
             if (mCfg && mCfg.masterEmailScript) scriptUrl = mCfg.masterEmailScript;
           } catch (e) {}
           fetch(scriptUrl, {
-            method: "POST",
-            mode: "no-cors",
-            body: JSON.stringify({
-              action: "NEW_COMPANY_REQUEST",
-              companyName: companyName,
-              adminName: userName,
-              adminEmail: email,
-              verificationCode: vCode
-            })
+            method: "POST", mode: "no-cors",
+            body: JSON.stringify({ action: "NEW_COMPANY_REQUEST", companyName: companyName, adminName: userName, adminEmail: email, verificationCode: vCode })
           }).catch(() => {});
         } else if (role === "admin") {
           if (existing.adminPinHash) {
             if (existing.adminPinHash !== pinHash(companyId, pin)) return fail("Wrong Admin PIN.");
           } else {
-            // Older company without a PIN: this login sets it
-            existing = await fsSet(`saas_companies/${companyId}`, { ...existing, adminPinHash: pinHash(companyId, pin) });
+            await fsPatch(`saas_companies/${companyId}`, { adminPinHash: pinHash(companyId, pin) });
           }
         }
 
-        // Staff: first login creates a pending request; later logins must match the same name + PIN
         let staffKey = "";
         let finalName = userName;
         if (role !== "admin") {
@@ -538,11 +505,9 @@
       if (!currentUser) return;
       document.getElementById("authScreen").style.display = "none";
       document.getElementById("logoutBtn").style.display = "block";
-      document.getElementById("brandTitle").innerText = currentUser.companyName || "Interior Stock Manager";
+      document.getElementById("brandTitle").innerText = currentUser.companyName || "Interior Stock Pro";
       document.getElementById("subTitle").innerText = `${currentUser.userName} (${currentUser.role.toUpperCase()})`;
       document.body.classList.toggle("is-supervisor", !isAdmin());
-      document.getElementById("adminTabBtn").style.display = isAdmin() ? "" : "none";
-      document.getElementById("aiTabBtn").style.display = isAdmin() ? "" : "none";
       await checkStatusNow();
     }
 
@@ -550,504 +515,732 @@
       localStorage.removeItem("is_user");
       currentUser = null;
       companyData = {};
-      cachedStocks = []; cachedUsed = []; cachedLogs = []; dataLoaded = false;
+      cachedStocks = []; cachedUsed = []; cachedLogs = []; cachedStaff = []; sheetRows = [];
+      dataLoaded = false; lastCreatedLog = null;
       document.getElementById("authScreen").style.display = "block";
       document.getElementById("appScreen").style.display = "none";
       document.getElementById("lockScreen").style.display = "none";
-      document.getElementById("entryModal").style.display = "none";
       document.getElementById("logoutBtn").style.display = "none";
       document.getElementById("expiryBanner").style.display = "none";
       document.getElementById("aiResponseBox").style.display = "none";
-      document.getElementById("brandTitle").innerText = "Interior Stock Manager";
-      document.getElementById("subTitle").innerText = "Site & Inventory Management";
+      document.getElementById("brandTitle").innerText = "Interior Stock Pro";
+      document.getElementById("subTitle").innerText = "Chat + Live Spreadsheet + CCTV AI";
       document.getElementById("statusMsg").innerText = "";
       document.getElementById("adminPinInput").value = "";
+      document.getElementById("chatAcPopup").style.display = "none";
       const btn = document.getElementById("loginBtn");
       btn.disabled = false;
       btn.innerText = "Continue to Workspace";
-      document.getElementById("adminTabBtn").style.display = "";
-      document.getElementById("aiTabBtn").style.display = "";
       document.body.classList.remove("is-supervisor");
-      togglePinBox();
       const firstTab = document.querySelector(".tabs .tab-btn");
-      if (firstTab) switchTab("stockTab", firstTab, true);
+      if (firstTab) switchTab("chatTab", firstTab, true);
+    }
+
+    function showLock(title, desc) {
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("lockScreen").style.display = "flex";
+      document.getElementById("lockTitle").innerText = title;
+      document.getElementById("lockDesc").innerText = desc;
     }
 
     async function checkStatusNow() {
       try {
-        masterConfig = (await fsGet("saas_config/master")) || {};
         companyData = await fsGet(`saas_companies/${currentUser.companyId}`);
-        if (!companyData) return logoutUser();
+        if (!companyData) { alert("This company no longer exists."); return logoutUser(); }
 
         const now = Date.now();
-        const isExpired = companyData.expiryTime && now > companyData.expiryTime;
+        const expired = companyData.expiryTime && now > companyData.expiryTime;
+        const banner = document.getElementById("expiryBanner");
+        banner.style.display = "none";
 
         if (companyData.status === "pending") {
-          document.getElementById("appScreen").style.display = "none";
-          document.getElementById("lockScreen").style.display = "flex";
-          document.getElementById("lockTitle").innerText = "⏳ Approval Pending";
-          document.getElementById("lockDesc").innerText = `Request sent to Master Owner for ${companyData.companyName}. Tap "Check Approval Status" after approval.`;
-          document.getElementById("renewalSection").style.display = "none";
-        } else if (companyData.status === "locked" || isExpired) {
-          document.getElementById("appScreen").style.display = "none";
-          document.getElementById("lockScreen").style.display = "flex";
-          document.getElementById("lockTitle").innerText = "🔒 Subscription Expired";
-          document.getElementById("lockDesc").innerText = isAdmin()
-            ? "Enter your 12-digit UPI UTR number below to unlock instantly without losing any data."
-            : "This workspace's subscription has expired. Please contact your Admin.";
-          document.getElementById("renewalSection").style.display = isAdmin() ? "block" : "none";
-          document.getElementById("displayUpi").innerText = masterConfig.upiId || "Ask Owner for UPI ID";
-        } else {
-          if (!isAdmin()) {
-            if (!currentUser.staffKey) { alert("Please log in again."); return logoutUser(); }
-            const st = await fsGet(`saas_companies/${currentUser.companyId}/staff/${currentUser.staffKey}`);
-            if (!st) {
-              alert("Your access was removed by the Admin. You can send a new request from the login screen.");
-              return logoutUser();
-            }
-            if (st.status !== "active") {
-              document.getElementById("appScreen").style.display = "none";
-              document.getElementById("lockScreen").style.display = "flex";
-              document.getElementById("lockTitle").innerText = "⏳ Waiting for Admin Approval";
-              document.getElementById("lockDesc").innerText = `Your request to join ${companyData.companyName} was sent to the Admin. After the Admin approves you in Staff Access, tap "Check Approval Status".`;
-              document.getElementById("renewalSection").style.display = "none";
-              return;
-            }
-          }
-          document.getElementById("lockScreen").style.display = "none";
-          document.getElementById("appScreen").style.display = "block";
-          if (companyData.sheetUrl) document.getElementById("clientSheetUrlInput").value = companyData.sheetUrl;
-
-          const banner = document.getElementById("expiryBanner");
-          banner.style.display = "none";
-          if (companyData.expiryTime) {
-            const daysLeft = Math.ceil((companyData.expiryTime - now) / (1000 * 60 * 60 * 24));
-            if (daysLeft <= 5 && daysLeft > 0) {
-              banner.style.display = "block";
-              banner.innerText = `⚠️ Plan expires in ${daysLeft} day(s). Renew soon to avoid interruption.`;
-            }
-          }
-          loadCompanyData();
+          return showLock("⏳ Approval Pending", `The request for ${companyData.companyName} was sent to the Owner. Tap "Check Status" after approval.`);
         }
+        if (companyData.status === "locked" || expired) {
+          return showLock("🔒 Subscription Expired", "This workspace is locked. Please contact the Owner to renew. No data was lost.");
+        }
+
+        if (!isAdmin()) {
+          if (!currentUser.staffKey) { alert("Please log in again."); return logoutUser(); }
+          const st = await fsGet(`saas_companies/${currentUser.companyId}/staff/${currentUser.staffKey}`);
+          if (!st) {
+            alert("Your access was removed by the Admin. You can send a new request from the login screen.");
+            return logoutUser();
+          }
+          if (st.status !== "active") {
+            return showLock("⏳ Waiting for Admin Approval", `Your request to join ${companyData.companyName} was sent to the Admin. After the Admin approves you in Staff tab, tap "Check Status".`);
+          }
+        }
+
+        document.getElementById("lockScreen").style.display = "none";
+        document.getElementById("appScreen").style.display = "block";
+
+        if (companyData.expiryTime) {
+          const daysLeft = Math.ceil((companyData.expiryTime - now) / (1000 * 60 * 60 * 24));
+          if (daysLeft <= 5 && daysLeft > 0) {
+            banner.style.display = "block";
+            banner.innerText = `⚠️ Plan expires in ${daysLeft} day(s). Please contact the Owner to renew.`;
+          }
+        }
+        await loadData();
+        if (isAdmin()) loadStaffList();
       } catch (e) {
         alert("Connection error: " + e.message);
       }
     }
 
-    function validateUtrLive() {
-      const val = document.getElementById("utrInput").value.trim();
-      document.getElementById("utrGreenTick").style.display = /^\d{12}$/.test(val) ? "inline" : "none";
+    // ---------- Data ----------
+    async function loadData() {
+      if (!currentUser) return false;
+      try {
+        const base = `saas_companies/${currentUser.companyId}`;
+        const [stocks, used, logs] = await Promise.all([
+          fsList(`${base}/stock`), fsList(`${base}/used_stock`), fsList(`${base}/logs`)
+        ]);
+        cachedStocks = stocks;
+        cachedUsed = used;
+        cachedLogs = logs.sort((a, b) => (b.time || 0) - (a.time || 0));
+        dataLoaded = true;
+        if (isAdmin()) refreshVisibleTab();
+        return true;
+      } catch (e) {
+        showToast("Could not load data: " + e.message, 4000);
+        return false;
+      }
     }
 
-    async function submitRenewalUtr() {
-      const utr = document.getElementById("utrInput").value.trim();
-      const plan = document.getElementById("planSelect").value;
-      if (!/^\d{12}$/.test(utr)) return alert("Enter a valid 12-digit numeric UTR.");
+    function refreshVisibleTab() {
+      const visible = ["sheetTab", "historyTab"].find(id => document.getElementById(id).style.display !== "none");
+      if (visible === "sheetTab") renderEditableSheet();
+      if (visible === "historyTab") renderHistoryTab();
+    }
+
+    function upsertCache(collection, id, name, unit, qty) {
+      const arr = collection === "stock" ? cachedStocks : cachedUsed;
+      const i = arr.findIndex(x => x.id === id);
+      if (i >= 0) { arr[i].qty = qty; arr[i].name = name; arr[i].unit = unit; }
+      else arr.push({ id: id, name: name, unit: unit, qty: qty });
+    }
+
+    function resolveKey(collection, name, unit) {
+      const arr = collection === "stock" ? cachedStocks : cachedUsed;
+      const hit = arr.find(x => flat(x.name) === flat(name) && norm(x.unit) === norm(unit));
+      return hit ? hit.id : makeKey(flat(name) + "|" + norm(unit));
+    }
+
+    async function ensureStaffActive() {
+      if (isAdmin()) return;
+      const st = await fsGet(`saas_companies/${currentUser.companyId}/staff/${currentUser.staffKey}`);
+      if (!st || st.status !== "active") {
+        alert("Your access was removed or is not approved. Please contact the Admin.");
+        logoutUser();
+        throw new Error("ACCESS_REMOVED");
+      }
+    }
+
+    // ---------- Chat: language of entries ----------
+    const ACTION_WORDS = {
+      IN: ["in", "purchase", "buy", "bought", "received", "receive", "stockin", "kena", "kinlam", "কেনা", "ক্রয়"],
+      OUT: ["out", "issue", "issued", "send", "sent", "stockout", "pathano", "pathalam", "dilam", "পাঠানো", "পাঠালাম"],
+      RETURN: ["return", "returned", "ferot", "ferat", "wapas", "vapas", "ফেরত"],
+      USED: ["used", "use", "consumed", "khoroch", "ব্যবহার"],
+      TRANSFER: ["transfer", "shift", "move", "ট্রান্সফার"]
+    };
+    const KNOWN_UNITS = new Set(["set", "sets", "pcs", "pc", "piece", "pieces", "nos", "no", "number", "kg", "kgs", "gm", "gms", "gram", "grams", "g",
+      "ltr", "ltrs", "litre", "liter", "l", "ml", "mtr", "mtrs", "meter", "meters", "metre", "m", "ft", "feet", "foot", "sqft", "rft",
+      "box", "boxes", "bag", "bags", "sheet", "sheets", "coil", "coils", "roll", "rolls", "pair", "pairs", "pkt", "packet", "packets", "pack",
+      "bundle", "bundles", "can", "cans", "tin", "tins", "tube", "tubes", "drum", "bucket", "carton", "dozen", "length", "lengths"]);
+    const GLUED_UNITS = new Set(["set", "sets", "pcs", "pc", "nos", "kg", "kgs", "gm", "gms", "g", "ltr", "ltrs", "l", "ml", "mtr", "m", "box", "bag", "bags",
+      "sheet", "sheets", "coil", "roll", "pair", "pkt", "packet", "bundle", "can", "tin"]);
+
+    function dynamicUnits() {
+      const s = new Set();
+      [...cachedStocks, ...cachedUsed].forEach(x => { if (x.unit) s.add(norm(x.unit)); });
+      return s;
+    }
+    function isUnitToken(tok) {
+      const t = norm(tok);
+      return KNOWN_UNITS.has(t) || dynamicUnits().has(t);
+    }
+    function actionOf(word) {
+      for (const a of Object.keys(ACTION_WORDS)) if (ACTION_WORDS[a].includes(word)) return a;
+      return null;
+    }
+    function canonicalUnit(u) {
+      const t = String(u).trim();
+      const known = [...cachedStocks, ...cachedUsed].find(x => norm(x.unit) === norm(t));
+      if (known) return known.unit;
+      return /[A-Z]/.test(t) ? t : t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    function normalizeSite(s) {
+      const t = String(s || "").trim();
+      if (!t) return "";
+      const sites = knownSites();
+      const exact = sites.find(x => flat(x) === flat(t));
+      if (exact) return exact;
+      if (t.length >= 4) {
+        const near = sites.filter(x => lev(flat(x), flat(t)) <= 1);
+        if (near.length === 1) return near[0];
+      }
+      return t;
+    }
+
+    function parseEntry(text) {
+      const tokens = toAsciiDigits(text).trim().split(/\s+/).filter(Boolean);
+      if (tokens.length < 2) return { error: "Please write a full entry, for example: Emami 2 set Hettic 20 channel out" };
+      const lower = tokens.map(t => t.toLowerCase());
+
+      let action = null, aIdx = -1;
+      const tIdx = lower.findIndex(w => actionOf(w) === "TRANSFER");
+      if (tIdx >= 0) { action = "TRANSFER"; aIdx = tIdx; }
+      else {
+        for (const i of [lower.length - 1, 0]) {
+          if (actionOf(lower[i])) { action = actionOf(lower[i]); aIdx = i; break; }
+        }
+        if (!action) {
+          for (let i = lower.length - 2; i > 0; i--) {
+            if (actionOf(lower[i])) { action = actionOf(lower[i]); aIdx = i; break; }
+          }
+        }
+      }
+      if (!action) return { error: "I could not find IN / OUT / RETURN / USED / TRANSFER. Add it at the end, for example: Emami 2 set Hettic out" };
+
+      let toSite = "";
+      let body;
+      if (action === "TRANSFER") {
+        body = tokens.slice(0, aIdx);
+        let rest = tokens.slice(aIdx + 1);
+        if (rest.length && ["to", "->", "→"].includes(rest[0].toLowerCase())) rest = rest.slice(1);
+        toSite = rest.join(" ").trim();
+        if (!toSite) return { error: "Add the destination site, for example: Emami 5 pcs cement transfer to Rajarhat" };
+      } else {
+        body = tokens.filter((_, i) => i !== aIdx);
+      }
+
+      const numRe = /^\d+(?:\.\d+)?$/;
+      const gluedRe = /^(\d+(?:\.\d+)?)([a-z]+)$/i;
+      const cands = [];
+      body.forEach((t, i) => {
+        if (numRe.test(t)) cands.push({ i: i, qty: parseFloat(t), unit: null });
+        else {
+          const m = t.match(gluedRe);
+          if (m && GLUED_UNITS.has(m[2].toLowerCase())) cands.push({ i: i, qty: parseFloat(m[1]), unit: m[2] });
+        }
+      });
+      if (!cands.length) return { error: "I could not find a quantity (a number). Example: Emami 2 set Hettic 20 channel out" };
+      const pick = cands.find(c => c.unit || (body[c.i + 1] && isUnitToken(body[c.i + 1]))) || cands[0];
+      const qty = pick.qty;
+      if (!(qty > 0)) return { error: "Quantity must be more than 0." };
+
+      const prefix = body.slice(0, pick.i);
+      const after = body.slice(pick.i + 1);
+      let unit = pick.unit;
+      if (!unit && after.length && isUnitToken(after[0])) unit = after.shift();
+
+      let materialTokens, siteTokens;
+      if (after.length) { materialTokens = after; siteTokens = prefix; }
+      else { materialTokens = prefix; siteTokens = []; }
+      if (!after.length) {
+        const sites = knownSites();
+        for (let n = prefix.length - 1; n >= 1; n--) {
+          const hit = sites.find(x => flat(x) === flat(prefix.slice(0, n).join(" ")));
+          if (hit) { siteTokens = prefix.slice(0, n); materialTokens = prefix.slice(n); break; }
+        }
+      }
+      const materialText = materialTokens.join(" ").trim();
+      if (!materialText) return { error: "Material name is missing. Example: Emami 2 set Hettic 20 channel out" };
+
+      let site = "", person = "";
+      if (siteTokens.length) {
+        const sites = knownSites();
+        let matched = 0, matchedName = "";
+        for (let n = siteTokens.length; n >= 1; n--) {
+          const cand = siteTokens.slice(0, n).join(" ");
+          const hit = sites.find(s => flat(s) === flat(cand));
+          if (hit) { matched = n; matchedName = hit; break; }
+        }
+        if (matched) { site = matchedName; person = siteTokens.slice(matched).join(" "); }
+        else { site = normalizeSite(siteTokens[0]); person = siteTokens.slice(1).join(" "); }
+      }
+
+      return {
+        action: action, qty: qty, unitTyped: unit, materialText: materialText,
+        site: action === "TRANSFER" ? normalizeSite(toSite) : site,
+        fromSite: action === "TRANSFER" ? site : "",
+        person: person
+      };
+    }
+
+    function resolveMaterial(text, unitTyped, type) {
+      const all = [...cachedStocks, ...cachedUsed];
+      const nt = flat(text);
+      const names = uniqSorted(all.map(x => x.name));
+      let name = names.find(n => flat(n) === nt);
+      const notes = [];
+
+      if (!name) {
+        const cands = names.filter(n => {
+          const f = flat(n);
+          return (nt.length >= 3 && f.includes(nt)) || (f.length >= 3 && nt.includes(f)) || lev(f, nt) <= (nt.length <= 5 ? 1 : 2);
+        });
+        if (cands.length === 1) {
+          if (confirm(`Use the existing material "${cands[0]}" for "${text}"?`)) { name = cands[0]; notes.push(`matched to "${name}"`); }
+        } else if (cands.length > 1) {
+          return { error: `"${text}" matches several materials: ${cands.slice(0, 6).join(", ")}. Please type the full name.` };
+        }
+      }
+
+      const mustExist = type === "OUT" || type === "USED";
+      if (!name) {
+        if (mustExist) return { error: `"${text}" is not in stock. Check the spelling (the Admin can search with: stock ${text.split(" ")[0]}).` };
+        name = text.trim();
+      }
+
+      const docsForName = all.filter(x => flat(x.name) === flat(name));
+      let unit;
+      if (unitTyped) unit = canonicalUnit(unitTyped);
+      else if (docsForName.length) {
+        const pref = (type === "RETURN" || type === "USED") ? cachedUsed : cachedStocks;
+        const inPref = docsForName.find(x => pref.includes(x));
+        unit = (inPref || docsForName[0]).unit;
+      } else unit = "Pcs";
+
+      if (mustExist) {
+        const coll = type === "OUT" ? cachedStocks : cachedUsed;
+        const have = coll.filter(x => flat(x.name) === flat(name));
+        if (!have.length) {
+          return { error: type === "OUT"
+            ? `No fresh stock of "${name}".`
+            : `No used stock of "${name}". Leftover material must be returned (RETURN) before it can be used.` };
+        }
+        if (!have.some(x => norm(x.unit) === norm(unit))) {
+          if (!unitTyped) unit = have[0].unit;
+          else return { error: `"${name}" is not stocked in ${unit}. Available: ${have.map(x => x.qty + " " + x.unit).join(", ")}` };
+        }
+      }
+      return { name: name, unit: unit, notes: notes };
+    }
+
+    // ---------- Chat UI ----------
+    function addMsg(role, html) {
+      const win = document.getElementById("chatWindow");
+      const d = document.createElement("div");
+      d.className = "msg " + (role === "user" ? "msg-user" : "msg-bot");
+      d.innerHTML = html + `<div class="msg-time">${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>`;
+      win.appendChild(d);
+      while (win.children.length > 80) win.removeChild(win.firstChild);
+      win.scrollTop = win.scrollHeight;
+    }
+
+    function insertTemplate(suffix) {
+      const input = document.getElementById("chatInput");
+      input.value = input.value.replace(/\s+$/, "") + suffix;
+      input.focus();
+      hideAc();
+    }
+
+    function hideAc() {
+      acState = null;
+      document.getElementById("chatAcPopup").style.display = "none";
+    }
+
+    function handleChatTyping(value) {
+      const pop = document.getElementById("chatAcPopup");
+      const v = toAsciiDigits(value);
+      if (!v.trim() || /\s$/.test(v)) return hideAc();
+      const tokens = v.split(/\s+/);
+      if (actionOf(tokens[tokens.length - 1].toLowerCase())) return hideAc();
+
+      const isNum = t => /^\d+(?:\.\d+)?$/.test(t);
+      let numIdx = -1;
+      for (let i = tokens.length - 1; i >= 0; i--) { if (isNum(tokens[i])) { numIdx = i; break; } }
+
+      let items = [];
+      if (numIdx >= 0) {
+        let start = numIdx + 1;
+        let unitText = "";
+        if (start < tokens.length - 1 && isUnitToken(tokens[start])) { unitText = tokens[start]; start++; }
+        const tail = tokens.slice(start).join(" ");
+        if (!tail || (start === numIdx + 1 && tokens.length === numIdx + 1)) return hideAc();
+        const q = flat(tail);
+        const seen = new Set();
+        items = [...cachedStocks, ...cachedUsed].filter(x => {
+          const k = flat(x.name) + "|" + norm(x.unit);
+          if (seen.has(k) || !flat(x.name).includes(q)) return false;
+          seen.add(k); return true;
+        }).slice(0, 6).map(x => ({
+          label: x.name, right: isAdmin() ? `${x.qty} ${x.unit}` : x.unit,
+          value: tokens.slice(0, numIdx + 1).concat(unitText ? [unitText] : [x.unit.toLowerCase()]).join(" ") + " " + x.name + " "
+        }));
+      } else if (tokens.length <= 2) {
+        const last = tokens[tokens.length - 1];
+        if (last.length >= 2) {
+          items = knownSites().filter(s => norm(s).startsWith(norm(last)) && norm(s) !== norm(last)).slice(0, 6)
+            .map(s => ({ label: s, right: "site", value: tokens.slice(0, -1).concat([s]).join(" ") + " " }));
+        }
+      }
+      if (!items.length) return hideAc();
+      acState = items;
+      pop.innerHTML = items.map((it, i) => `<div class="ac-row" onclick="pickSuggestion(${i})"><span>${escapeHtml(it.label)}</span><span class="muted">${escapeHtml(it.right)}</span></div>`).join("");
+      pop.style.display = "block";
+    }
+
+    function pickSuggestion(i) {
+      if (!acState || !acState[i]) return;
+      const input = document.getElementById("chatInput");
+      input.value = acState[i].value;
+      hideAc();
+      input.focus();
+    }
+
+    function showStockQuery(term) {
+      if (!isAdmin()) return addMsg("bot", "🔒 Stock check is available to the Admin only.");
+      const q = term.trim();
+      if (!q) {
+        const low = cachedStocks.filter(s => Number(s.qty) <= LOW_STOCK_LIMIT);
+        if (!low.length) return addMsg("bot", "✅ No low-stock items.");
+        return addMsg("bot", "<b>⚠️ Low stock</b><br>" + low.slice(0, 15).map(s => `${escapeHtml(s.name)} — ${escapeHtml(s.qty)} ${escapeHtml(s.unit)}`).join("<br>"));
+      }
+      const map = new Map();
+      [...cachedStocks.map(x => ({ ...x, kind: "fresh" })), ...cachedUsed.map(x => ({ ...x, kind: "used" }))].forEach(x => {
+        if (!(flat(x.name).includes(flat(q)) || isFuzzyMatch(x.name, q))) return;
+        const k = flat(x.name) + "|" + norm(x.unit);
+        if (!map.has(k)) map.set(k, { name: x.name, unit: x.unit, fresh: 0, used: 0 });
+        map.get(k)[x.kind] = Number(x.qty) || 0;
+      });
+      const rows = Array.from(map.values()).slice(0, 12);
+      if (!rows.length) return addMsg("bot", `No material found for "${escapeHtml(q)}".`);
+      addMsg("bot", rows.map(r => `<b>${escapeHtml(r.name)}</b>: Fresh ${r.fresh} ${escapeHtml(r.unit)}, Used ${r.used} ${escapeHtml(r.unit)}`).join("<br>"));
+    }
+
+    async function processChatInput() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      hideAc();
+      addMsg("user", escapeHtml(text));
+      input.value = "";
+      if (!dataLoaded) await loadData();
+
+      const sq = text.match(/^(stock|check|balance|স্টক)(?:\s+(.*))?$/i);
+      if (sq) {
+        const lastWord = text.split(/\s+/).pop().toLowerCase();
+        if (!actionOf(lastWord)) return showStockQuery(sq[2] || "");
+      }
+
+      const parsed = parseEntry(text);
+      if (parsed.error) return addMsg("bot", "❌ " + escapeHtml(parsed.error));
+      try {
+        await executeEntry(parsed);
+      } catch (e) {
+        if (e && e.message === "ACCESS_REMOVED") return;
+        addMsg("bot", "❌ " + escapeHtml(e.message || "Something went wrong. Nothing was saved."));
+      }
+    }
+
+    async function executeEntry(p) {
+      await ensureStaffActive();
+      const type = p.action;
+
+      if ((type === "OUT" || type === "RETURN") && !p.site) {
+        return addMsg("bot", "❌ Which site? Put the site name first, for example: Emami 2 set Hettic out");
+      }
+      if (type === "TRANSFER" && !p.fromSite) {
+        return addMsg("bot", "❌ Which site is it coming from? Example: Emami 5 pcs cement transfer to Rajarhat");
+      }
+
+      const mat = resolveMaterial(p.materialText, p.unitTyped, type);
+      if (mat.error) return addMsg("bot", "❌ " + escapeHtml(mat.error));
+      const name = mat.name, unit = mat.unit;
+
+      const base = `saas_companies/${currentUser.companyId}`;
+      const now = Date.now();
+      const collection = (type === "IN" || type === "OUT") ? "stock" : (type === "RETURN" || type === "USED") ? "used_stock" : null;
+      const decreases = type === "OUT" || type === "USED";
+      let key = null, before = null, after = null;
+
+      if (collection) {
+        key = resolveKey(collection, name, unit);
+        const cur = await fsGet(`${base}/${collection}/${key}`);
+        before = cur ? Number(cur.qty) || 0 : 0;
+        if (decreases && p.qty > before) {
+          return addMsg("bot", `❌ Not enough ${collection === "stock" ? "fresh" : "used"} stock. Available: ${before} ${escapeHtml(unit)}`);
+        }
+        after = round3(decreases ? before - p.qty : before + p.qty);
+        await fsSet(`${base}/${collection}/${key}`, { name: name, unit: unit, qty: after, updatedAt: now });
+        upsertCache(collection, key, name, unit, after);
+      }
+
+      const logId = `${now}_${Math.floor(Math.random() * 1000)}`;
+      const log = {
+        type: type, name: name, qty: p.qty, unit: unit,
+        site: p.site, fromSite: p.fromSite, person: p.person,
+        by: currentUser.userName, time: now,
+        collection: collection || "", key: key || ""
+      };
+      if (before !== null) { log.before = before; log.after = after; }
+      await fsSet(`${base}/logs/${logId}`, log);
+      cachedLogs.unshift({ id: logId, ...log });
+      lastCreatedLog = { id: logId, ...log };
+
+      const route = type === "TRANSFER"
+        ? `${escapeHtml(p.fromSite)} → ${escapeHtml(p.site)}`
+        : (p.site ? `${type === "IN" ? "at" : "→"} ${escapeHtml(p.site)}` : "");
+      let msg = `✅ <b>${type}</b> saved: ${escapeHtml(name)} — ${p.qty} ${escapeHtml(unit)} ${route}${p.person ? " (" + escapeHtml(p.person) + ")" : ""}`;
+      if (mat.notes.length) msg += `<br><span class="muted">${escapeHtml(mat.notes.join(", "))}</span>`;
+      if (isAdmin() && after !== null) msg += `<br><span class="muted">Balance: ${after} ${escapeHtml(unit)} (${collection === "stock" ? "fresh" : "used"})</span>`;
+      if (collection === "stock" && after <= LOW_STOCK_LIMIT && isAdmin()) msg += `<br>⚠️ Low stock: only ${after} ${escapeHtml(unit)} left`;
+      addMsg("bot", msg);
+
+      if (isAdmin()) loadStaffList();
+      loadData();
+    }
+
+    async function undoLastEntry() {
+      if (!lastCreatedLog) return addMsg("bot", "Nothing to undo.");
+      const L = lastCreatedLog;
+      if (!confirm(`Undo the last entry?\n${L.type}: ${L.name} — ${L.qty} ${L.unit}`)) return;
+      try {
+        await ensureStaffActive();
+        const base = `saas_companies/${currentUser.companyId}`;
+        let newQty = null;
+        if (L.collection) {
+          const cur = await fsGet(`${base}/${L.collection}/${L.key}`);
+          const current = cur ? Number(cur.qty) || 0 : 0;
+          const signed = (L.type === "OUT" || L.type === "USED") ? -L.qty : L.qty;
+          newQty = round3(current - signed);
+          if (newQty < 0) return addMsg("bot", "❌ Cannot undo: this material has already been used or sent, so the stock would go below zero.");
+          await fsSet(`${base}/${L.collection}/${L.key}`, { name: L.name, unit: L.unit, qty: newQty, updatedAt: Date.now() });
+          upsertCache(L.collection, L.key, L.name, L.unit, newQty);
+        }
+        await fsPatch(`${base}/logs/${L.id}`, { voided: "yes", voidedAt: Date.now() });
+        const cached = cachedLogs.find(x => x.id === L.id);
+        if (cached) cached.voided = "yes";
+        lastCreatedLog = null;
+        addMsg("bot", `↩️ Undone: ${escapeHtml(L.type)} ${escapeHtml(L.name)} — ${L.qty} ${escapeHtml(L.unit)}`);
+        loadData();
+      } catch (e) {
+        if (e && e.message === "ACCESS_REMOVED") return;
+        addMsg("bot", "❌ Undo failed: " + escapeHtml(e.message));
+      }
+    }
+
+    // ---------- Live editable sheet ----------
+    function buildSheetRows() {
+      const map = new Map();
+      cachedStocks.forEach(s => {
+        map.set(flat(s.name) + "|" + norm(s.unit), { name: s.name, unit: s.unit, fresh: Number(s.qty) || 0, used: 0, freshId: s.id, usedId: null });
+      });
+      cachedUsed.forEach(s => {
+        const k = flat(s.name) + "|" + norm(s.unit);
+        if (map.has(k)) { const r = map.get(k); r.used = Number(s.qty) || 0; r.usedId = s.id; }
+        else map.set(k, { name: s.name, unit: s.unit, fresh: 0, used: Number(s.qty) || 0, freshId: null, usedId: s.id });
+      });
+      sheetRows = Array.from(map.values()).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      sheetRows.forEach((r, i) => { r.idx = i; });
+    }
+
+    function renderEditableSheet(filterText) {
+      if (!isAdmin()) return;
+      if (filterText === undefined) filterText = document.getElementById("sheetSearchInput").value;
+      buildSheetRows();
+      const q = flat(filterText);
+      const rows = sheetRows.filter(r => !q || flat(r.name).includes(q) || (q.length >= 4 && isFuzzyMatch(r.name, q)));
+      document.getElementById("sheetCountBadge").innerText = `${sheetRows.length} Items`;
+      document.getElementById("sheetTableBody").innerHTML = rows.length ? rows.map(r => `
+        <tr class="${r.freshId && r.fresh <= LOW_STOCK_LIMIT ? "low-row" : ""}">
+          <td><strong>${escapeHtml(r.name)}</strong></td>
+          <td>${escapeHtml(r.unit)}</td>
+          <td><input type="number" step="any" min="0" class="cell-input" id="fq_${r.idx}" value="${r.fresh}"></td>
+          <td><input type="number" step="any" min="0" class="cell-input" id="uq_${r.idx}" value="${r.used}"></td>
+          <td><button type="button" class="save-cell-btn" onclick="saveSheetRow(${r.idx})">Save</button></td>
+        </tr>`).join("") : `<tr><td colspan="5" class="muted">No materials found.</td></tr>`;
+    }
+
+    async function writeAdjustment(c, name, unit, note) {
+      const base = `saas_companies/${currentUser.companyId}`;
+      const now = Date.now();
+      await fsSet(`${base}/${c.collection}/${c.key}`, { name: name, unit: unit, qty: c.after, updatedAt: now });
+      upsertCache(c.collection, c.key, name, unit, c.after);
+      const diff = Math.abs(round3(c.after - c.before));
+      if (diff > 0) {
+        await fsSet(`${base}/logs/${now}_${Math.floor(Math.random() * 1000)}`, {
+          type: "ADJUSTMENT", name: name, qty: diff, unit: unit,
+          site: `${note} (${c.target}): ${c.before} → ${c.after}`, fromSite: "", person: "",
+          by: currentUser.userName, time: now, collection: c.collection, key: c.key, before: c.before, after: c.after
+        });
+      }
+    }
+
+    async function saveSheetRow(idx) {
+      if (!isAdmin()) return;
+      const r = sheetRows[idx];
+      if (!r) return;
+      const fresh = parseFloat(document.getElementById("fq_" + idx).value);
+      const used = parseFloat(document.getElementById("uq_" + idx).value);
+      if (isNaN(fresh) || fresh < 0 || isNaN(used) || used < 0) return alert("Quantities must be 0 or more.");
+
+      const changes = [];
+      if (round3(fresh) !== round3(r.fresh)) {
+        changes.push({ collection: "stock", target: "fresh", key: r.freshId || makeKey(flat(r.name) + "|" + norm(r.unit)), before: r.fresh, after: round3(fresh) });
+      }
+      if (round3(used) !== round3(r.used)) {
+        changes.push({ collection: "used_stock", target: "used", key: r.usedId || makeKey(flat(r.name) + "|" + norm(r.unit)), before: r.used, after: round3(used) });
+      }
+      if (!changes.length) return showToast("No change");
 
       try {
-        const existingUtr = await fsGet(`used_utrs/${utr}`);
-        if (existingUtr) return alert("This UTR number has already been used!");
+        for (const c of changes) await writeAdjustment(c, r.name, r.unit, "Manual edit");
+        showToast("✓ Saved & Updated");
+        await loadData();
+        renderEditableSheet();
+      } catch (e) {
+        alert("Save error: " + e.message);
+      }
+    }
 
-        let days = 30;
-        if (plan.includes("6 Months")) days = 180;
-        if (plan.includes("1 Year")) days = 365;
+    async function addNewRowPrompt() {
+      if (!isAdmin()) return;
+      const name = (prompt("Material name:") || "").trim();
+      if (!name) return;
+      const unitRaw = (prompt("Unit (for example Pcs, Sheets, Kg):", "Pcs") || "").trim() || "Pcs";
+      const unit = canonicalUnit(unitRaw);
+      const qty = parseFloat(prompt("Opening fresh quantity:", "0"));
+      if (isNaN(qty) || qty < 0) return alert("Quantity must be 0 or more.");
+      if (cachedStocks.some(x => flat(x.name) === flat(name) && norm(x.unit) === norm(unit))) return alert("This material already exists in the sheet.");
+      try {
+        const key = makeKey(flat(name) + "|" + norm(unit));
+        await writeAdjustment({ collection: "stock", target: "fresh", key: key, before: 0, after: round3(qty) }, name, unit, "New item");
+        showToast("✓ Item added");
+        await loadData();
+        renderEditableSheet();
+      } catch (e) {
+        alert("Save error: " + e.message);
+      }
+    }
 
-        const newExpiry = Date.now() + (days * 24 * 60 * 60 * 1000);
-        await fsSet(`used_utrs/${utr}`, { companyId: currentUser.companyId, usedAt: Date.now() });
-        await fsSet(`saas_companies/${currentUser.companyId}`, {
-          ...companyData,
-          status: "active",
-          expiryTime: newExpiry,
-          lastUtr: utr,
-          lastPlan: plan
-        });
+    // ---------- History ----------
+    function logRowHtml(l) {
+      const route = l.type === "TRANSFER"
+        ? `${escapeHtml(l.fromSite || "?")} → ${escapeHtml(l.site || "?")}`
+        : escapeHtml(l.site || "General");
+      const who = escapeHtml(l.by) + (l.person ? ` • ${escapeHtml(l.person)}` : "");
+      const voided = l.voided === "yes";
+      return `
+      <div class="stock-row" style="${voided ? "opacity:0.55;" : ""}">
+        <div style="${voided ? "text-decoration:line-through;" : ""}">
+          <span class="badge ${badgeClass(l.type)}">${escapeHtml(l.type)}</span> <strong>${escapeHtml(l.name)}</strong>
+          <div class="muted">${route} • ${who}${l.time ? " • " + escapeHtml(fmtTime(l.time)) : ""}</div>
+        </div>
+        <div style="text-align:right;"><strong>${escapeHtml(l.qty)} ${escapeHtml(l.unit)}</strong>${voided ? '<div class="muted">↩ undone</div>' : ""}</div>
+      </div>`;
+    }
+    function renderLogRows(logs) { return logs.map(logRowHtml).join(""); }
 
-        const scriptUrl = masterConfig.masterEmailScript || DEFAULT_SCRIPT;
-        fetch(scriptUrl, {
-          method: "POST",
-          mode: "no-cors",
-          body: JSON.stringify({
-            action: "RENEWAL_PAYMENT_ALERT",
-            companyName: companyData.companyName,
-            adminEmail: companyData.adminEmail,
-            planName: plan,
-            utr: utr,
-            newExpiry: new Date(newExpiry).toLocaleDateString("en-IN")
-          })
-        }).catch(() => {});
-        alert("UTR Verified! Unlocked instantly.");
-        document.getElementById("utrInput").value = "";
-        validateUtrLive();
-        checkStatusNow();
+    function renderHistoryTab() {
+      if (!isAdmin()) return;
+      const type = document.getElementById("histTypeFilter").value;
+      const q = flat(document.getElementById("histSearchInput").value);
+      const rows = cachedLogs.filter(l =>
+        (!type || l.type === type) &&
+        (!q || [l.name, l.site, l.fromSite, l.by, l.person, l.type].some(v => flat(v).includes(q)))
+      );
+      document.getElementById("fullHistoryList").innerHTML = rows.length
+        ? rows.slice(0, 150).map(logRowHtml).join("") + (rows.length > 150 ? `<p class="muted" style="padding:8px;">Showing the latest 150 of ${rows.length}. Use Export for everything.</p>` : "")
+        : '<p class="muted">No transactions found.</p>';
+    }
+
+    // ---------- Export (CSV opens directly in Excel & Google Sheets) ----------
+    function csvCell(v) {
+      if (typeof v === "number") return String(v);
+      let s = String(v ?? "");
+      if (/^[=+\-@]/.test(s)) s = "'" + s;
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+
+    function downloadCSV(kind) {
+      if (!isAdmin()) return;
+      let rows;
+      if (kind === "stock") {
+        buildSheetRows();
+        rows = [["Material Name", "Unit", "Fresh Qty", "Used Qty"]].concat(sheetRows.map(r => [r.name, r.unit, r.fresh, r.used]));
+      } else {
+        rows = [["Time", "Type", "Material", "Qty", "Unit", "From Site", "Site / Note", "Person", "Entered By", "Status"]]
+          .concat(cachedLogs.map(l => [fmtTime(l.time), l.type, l.name, Number(l.qty) || 0, l.unit, l.fromSite || "", l.site || "", l.person || "", l.by || "", l.voided === "yes" ? "Undone" : ""]));
+      }
+      const csv = "\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      a.download = `interior-stock-${kind}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+
+    // ---------- Staff approval (Max 3 Staff) ----------
+    function staffRowHtml(s, kind) {
+      const label = kind === "pending" ? "Requested" : "Joined";
+      const when = kind === "pending" ? s.requestedAt : s.approvedAt;
+      const id = escapeHtml(s.id);
+      const buttons = kind === "pending"
+        ? `<button type="button" class="mini-btn mini-ok" onclick="approveStaff('${id}')">Approve</button><button type="button" class="mini-btn mini-no" onclick="removeStaff('${id}', true)">Reject</button>`
+        : `<button type="button" class="mini-btn mini-no" onclick="removeStaff('${id}', false)">Remove</button>`;
+      return `<div class="stock-row"><div><strong>${escapeHtml(s.name)}</strong><div class="muted">${label}: ${escapeHtml(fmtTime(when))}</div></div><div style="display:flex; gap:6px;">${buttons}</div></div>`;
+    }
+
+    async function loadStaffList() {
+      if (!isAdmin() || !currentUser) return;
+      try {
+        const list = await fsList(`saas_companies/${currentUser.companyId}/staff`);
+        cachedStaff = list;
+        const active = list.filter(s => s.status === "active").sort((a, b) => String(a.name).localeCompare(String(b.name)));
+        const pending = list.filter(s => s.status === "pending").sort((a, b) => (a.requestedAt || 0) - (b.requestedAt || 0));
+        document.getElementById("staffManageList").innerHTML =
+          `<div class="muted" style="margin-bottom:6px;">Active: <b>${active.length}/${MAX_STAFF}</b> • Pending: <b>${pending.length}</b></div>` +
+          `<h4 style="margin:8px 0 2px;">⏳ Pending requests</h4>` + (pending.length ? pending.map(s => staffRowHtml(s, "pending")).join("") : '<p class="muted">No pending requests.</p>') +
+          `<h4 style="margin:10px 0 2px;">✅ Active staff (Max ${MAX_STAFF})</h4>` + (active.length ? active.map(s => staffRowHtml(s, "active")).join("") : '<p class="muted">No active staff yet.</p>');
+        document.getElementById("staffTabBtn").innerText = pending.length ? `👥 Staff (${pending.length})` : "👥 Staff";
+      } catch (e) {
+        document.getElementById("staffManageList").innerHTML = `<p class="muted" style="color:#dc2626;">Could not load staff: ${escapeHtml(e.message)}</p>`;
+      }
+    }
+
+    async function approveStaff(id) {
+      if (!isAdmin()) return;
+      try {
+        const path = `saas_companies/${currentUser.companyId}/staff`;
+        const list = await fsList(path);
+        if (list.filter(s => s.status === "active").length >= MAX_STAFF) {
+          return alert(`সর্বোচ্চ ${MAX_STAFF} জন স্টাফের সীমা পূর্ণ হয়ে গেছে! নতুন কাউকে অ্যাপ্রুভ করতে হলে আগে নিচের Active staff থেকে কাউকে Remove করুন।`);
+        }
+        const s = list.find(x => x.id === id);
+        if (!s) { alert("This request no longer exists."); return loadStaffList(); }
+        await fsPatch(`${path}/${id}`, { status: "active", approvedAt: Date.now() });
+        showToast("✓ " + s.name + " approved");
+        loadStaffList();
       } catch (e) {
         alert("Error: " + e.message);
       }
     }
 
-    // ---------- Rendering ----------
-    function renderStockRows(items, emptyMsg, markLow) {
-      if (items.length === 0) return `<p class="muted">${emptyMsg}</p>`;
-      return items.map(item => {
-        const low = markLow && Number(item.qty) <= LOW_STOCK_LIMIT;
-        return `
-        <div class="stock-row ${low ? "low-stock-row" : ""}">
-          <div><strong>${low ? "⚠️ " : ""}${escapeHtml(item.name)}</strong><div class="muted">Unit: ${escapeHtml(item.unit || "Pcs")}</div></div>
-          <div class="${low ? "low-stock-text" : ""}" style="font-size:16px; font-weight:700; color:#0284c7;">${escapeHtml(item.qty)}</div>
-        </div>`;
-      }).join("");
-    }
-
-    function renderLogRows(logs) {
-      return logs.map(l => {
-        const route = l.type === "TRANSFER"
-          ? `${escapeHtml(l.fromSite || "?")} → ${escapeHtml(l.site || "?")}`
-          : escapeHtml(l.site || "General");
-        return `
-        <div class="stock-row">
-          <div>
-            <span class="badge ${badgeClass(l.type)}">${escapeHtml(l.type)}</span> <strong>${escapeHtml(l.name)}</strong>
-            <div class="muted">${route} • By ${escapeHtml(l.by)}${l.time ? " • " + escapeHtml(fmtTime(l.time)) : ""}</div>
-          </div>
-          <strong>${escapeHtml(l.qty)} ${escapeHtml(l.unit)}</strong>
-        </div>`;
-      }).join("");
-    }
-
-    function uniqSorted(values) {
-      const map = new Map();
-      values.forEach(v => {
-        const s = String(v ?? "").trim();
-        if (s && !map.has(s.toLowerCase())) map.set(s.toLowerCase(), s);
-      });
-      return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
-    }
-
-    function fillSelect(id, values) {
-      const sel = document.getElementById(id);
-      const prev = sel.value;
-      const first = sel.options[0].outerHTML;
-      sel.innerHTML = first + values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
-      if (values.some(v => v === prev)) sel.value = prev;
-    }
-
-    function refreshFilterOptions() {
-      const sites = [];
-      cachedLogs.forEach(l => { sites.push(l.site); sites.push(l.fromSite); });
-      fillSelect("filterSiteSelect", uniqSorted(sites));
-      fillSelect("filterPersonSelect", uniqSorted(cachedLogs.map(l => l.by)));
-      fillSelect("filterItemSelect", uniqSorted([...cachedLogs.map(l => l.name), ...cachedStocks.map(s => s.name), ...cachedUsed.map(s => s.name)]));
-      runManualFilter();
-    }
-
-    function refreshSuggestions() {
-      const names = uniqSorted([...cachedStocks.map(s => s.name), ...cachedUsed.map(s => s.name)]);
-      document.getElementById("materialSuggestions").innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join("");
-    }
-
-    async function loadCompanyData() {
-      if (!currentUser) return null;
-      try {
-        const base = `saas_companies/${currentUser.companyId}`;
-        const [stocks, used, logs] = await Promise.all([
-          fsList(`${base}/stock`),
-          fsList(`${base}/used_stock`),
-          fsList(`${base}/logs`)
-        ]);
-        const byName = (a, b) => String(a.name || "").localeCompare(String(b.name || ""));
-        stocks.sort(byName);
-        used.sort(byName);
-        logs.sort((a, b) => (b.time || 0) - (a.time || 0));
-
-        cachedStocks = stocks;
-        cachedUsed = used.filter(s => Number(s.qty) !== 0);
-        cachedLogs = logs;
-        dataLoaded = true;
-
-        const lowItems = stocks.filter(s => Number(s.qty) <= LOW_STOCK_LIMIT);
-
-        document.getElementById("totalItemsCount").innerText = stocks.length;
-        document.getElementById("lowStockCount").innerText = lowItems.length;
-        document.getElementById("totalLogsCount").innerText = logs.length;
-        document.getElementById("stockList").innerHTML = renderStockRows(stocks, "No fresh stock items yet.", true);
-        document.getElementById("usedStockList").innerHTML = renderStockRows(cachedUsed, "No returned/used items yet.", false);
-
-        const alertBox = document.getElementById("lowStockAlertBox");
-        if (lowItems.length > 0) {
-          alertBox.style.display = "block";
-          alertBox.innerHTML = `<h3>🚨 Low Stock Alert (${lowItems.length})</h3>` +
-            lowItems.slice(0, 8).map(s => `<div style="font-size:13px; padding:2px 0;"><strong>${escapeHtml(s.name)}</strong> — ${escapeHtml(s.qty)} ${escapeHtml(s.unit || "")}${Number(s.qty) <= 0 ? " (out of stock)" : ""}</div>`).join("") +
-            (lowItems.length > 8 ? `<div class="muted">+ ${lowItems.length - 8} more in Stock tab</div>` : "");
-        } else {
-          alertBox.style.display = "none";
-        }
-
-        document.getElementById("recentPreviewList").innerHTML =
-          logs.length ? renderLogRows(logs.slice(0, 5)) : '<p class="muted">No transactions recorded yet.</p>';
-        document.getElementById("logsList").innerHTML =
-          logs.length ? renderLogRows(logs.slice(0, 50)) : '<p class="muted">No transactions recorded.</p>';
-
-        refreshSuggestions();
-        refreshFilterOptions();
-
-        if (isAdmin()) loadStaffList();
-        return { stocks: cachedStocks, used: cachedUsed, logs: cachedLogs };
-      } catch (e) {
-        alert("Could not load data: " + e.message);
-        return null;
-      }
-    }
-
-    // ---------- Entry modal ----------
-    function openEntryModal(type, title) {
-      document.getElementById("entryType").value = type;
-      document.getElementById("modalTitle").innerText = title;
-      const isTransfer = type === "TRANSFER";
-      document.getElementById("fromSiteInput").style.display = isTransfer ? "block" : "none";
-      document.getElementById("siteNameInput").placeholder = isTransfer ? "To Site (e.g., Site B)" : "Site Name / Remarks";
-      document.getElementById("entryModal").style.display = "flex";
-    }
-
-    function closeEntryModal() {
-      document.getElementById("entryModal").style.display = "none";
-      ["itemNameInput", "itemQtyInput", "itemUnitInput", "fromSiteInput", "siteNameInput"].forEach(id => {
-        document.getElementById(id).value = "";
-      });
-    }
-
-    // Auto-fill unit when an existing material is picked
-    document.getElementById("itemNameInput").addEventListener("input", function () {
-      const unitEl = document.getElementById("itemUnitInput");
-      if (unitEl.value.trim()) return;
-      const match = [...cachedStocks, ...cachedUsed].find(s => norm(s.name) === norm(this.value));
-      if (match && match.unit) unitEl.value = match.unit;
-    });
-
-    function showToast(msg) {
-      const t = document.createElement("div");
-      t.className = "toast";
-      t.textContent = msg;
-      document.body.appendChild(t);
-      setTimeout(() => t.remove(), 2200);
-    }
-
-    function pushToSheet(payload) {
-      if (!companyData || !companyData.sheetUrl) return;
-      fetch(companyData.sheetUrl, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify(payload)
-      }).catch(() => {});
-    }
-
-    async function submitStockEntry() {
-      const type = document.getElementById("entryType").value;
-      const name = document.getElementById("itemNameInput").value.trim();
-      const qtyRaw = parseFloat(document.getElementById("itemQtyInput").value);
-      const unit = document.getElementById("itemUnitInput").value.trim() || "Pcs";
-      const fromSite = document.getElementById("fromSiteInput").value.trim();
-      const site = document.getElementById("siteNameInput").value.trim();
-
-      if (!name) return alert("Please enter the material name.");
-      if (!qtyRaw || qtyRaw <= 0) return alert("Please enter a valid quantity.");
-      if (type === "TRANSFER" && (!fromSite || !site)) return alert("Please enter both From Site and To Site.");
-      const qty = round2(qtyRaw);
-
-      const btn = document.getElementById("saveEntryBtn");
-      btn.disabled = true;
-      btn.innerText = "Saving...";
-
-      try {
-        if (!isAdmin()) {
-          const st = await fsGet(`saas_companies/${currentUser.companyId}/staff/${currentUser.staffKey}`);
-          if (!st || st.status !== "active") {
-            alert("Your access was removed or is not approved. Please contact the Admin.");
-            logoutUser();
-            return;
-          }
-        }
-        const base = `saas_companies/${currentUser.companyId}`;
-        const key = makeKey(name + "|" + unit);
-        const now = Date.now();
-
-        // IN / OUT -> fresh godown stock. RETURN / USED -> used (leftover) stock.
-        // TRANSFER only records the movement; godown stock does not change.
-        const collection = (type === "IN" || type === "OUT") ? "stock"
-                         : (type === "RETURN" || type === "USED") ? "used_stock" : null;
-        const decreases = (type === "OUT" || type === "USED");
-        let newQty = null;
-
-        if (collection) {
-          const existing = await fsGet(`${base}/${collection}/${key}`);
-          const current = existing ? Number(existing.qty) || 0 : 0;
-          if (decreases && qty > current) {
-            alert(`Not enough ${collection === "stock" ? "fresh" : "used"} stock. Available: ${current} ${unit}`);
-            return;
-          }
-          newQty = round2(decreases ? current - qty : current + qty);
-          await fsSet(`${base}/${collection}/${key}`, { name: name, unit: unit, qty: newQty, updatedAt: now });
-        }
-
-        await fsSet(`${base}/logs/${now}_${Math.floor(Math.random() * 1000)}`, {
-          type: type,
-          name: name,
-          qty: qty,
-          unit: unit,
-          site: site,
-          fromSite: fromSite,
-          by: currentUser.userName,
-          time: now
-        });
-
-        pushToSheet({
-          action: "STOCK_ENTRY",
-          type: type,
-          name: name,
-          qty: qty,
-          unit: unit,
-          fromSite: fromSite,
-          site: site,
-          by: currentUser.userName,
-          balance: newQty,
-          time: new Date(now).toLocaleString("en-IN")
-        });
-
-        closeEntryModal();
-        showToast("✓ Saved");
-        await loadCompanyData();
-      } catch (e) {
-        alert("Save error: " + e.message);
-      } finally {
-        btn.disabled = false;
-        btn.innerText = "Save Transaction";
-      }
-    }
-
-    // ---------- Google Sheet ----------
-    async function saveClientSheetUrl() {
-      if (!isAdmin()) return alert("Only the Admin can change the Sheet settings.");
-      const url = document.getElementById("clientSheetUrlInput").value.trim();
-      if (!/^https:\/\/script\.google\.com\/.+/.test(url)) {
-        return alert("Please paste a valid Google Apps Script URL (starts with https://script.google.com/).");
-      }
-      try {
-        await fsSet(`saas_companies/${currentUser.companyId}`, { ...companyData, sheetUrl: url });
-        companyData.sheetUrl = url;
-        alert("Sheet URL saved.");
-        syncTwoWaySheet();
-      } catch (e) {
-        alert("Save error: " + e.message);
-      }
-    }
-
-    // Expected sheet reply to GET <sheetUrl>?action=GET_STOCK :
-    //   { "stock": [ {"name":"...","unit":"...","qty":10} ], "used": [ ... ] }
-    async function syncTwoWaySheet() {
+    async function removeStaff(id, isReject) {
       if (!isAdmin()) return;
-      const btn = document.getElementById("syncBtn");
-      btn.disabled = true;
-      btn.innerText = "Syncing...";
+      const s = cachedStaff.find(x => x.id === id);
+      const nm = s ? s.name : "this staff member";
+      const msg = isReject ? `Reject the request from ${nm}?` : `Remove ${nm}? They will lose access immediately.`;
+      if (!confirm(msg)) return;
       try {
-        if (!companyData.sheetUrl) {
-          await loadCompanyData();
-          return;
-        }
-        if (!dataLoaded) await loadCompanyData();
-
-        let data = null;
-        try {
-          const url = companyData.sheetUrl + (companyData.sheetUrl.includes("?") ? "&" : "?") + "action=GET_STOCK";
-          const res = await fetch(url);
-          data = await res.json();
-        } catch (e) { data = null; }
-
-        const hasData = data && (Array.isArray(data.stock) || Array.isArray(data.used));
-        if (hasData) {
-          const base = `saas_companies/${currentUser.companyId}`;
-          const plan = [];
-          const collect = (rows, collection, cache) => {
-            (rows || []).forEach(r => {
-              const name = String(r.name || "").trim();
-              const qty = parseFloat(r.qty);
-              if (!name || isNaN(qty)) return;
-              const unit = String(r.unit || "Pcs").trim() || "Pcs";
-              const key = makeKey(name + "|" + unit);
-              const cur = cache.find(s => s.id === key);
-              if (!cur || round2(Number(cur.qty)) !== round2(qty)) plan.push({ collection, key, name, unit, qty: round2(qty) });
-            });
-          };
-          collect(data.stock, "stock", cachedStocks);
-          collect(data.used, "used_stock", cachedUsed);
-
-          if (plan.length === 0) {
-            alert("Sheet and app stock already match.");
-          } else if (confirm(`${plan.length} item(s) in the Sheet have a different quantity than the app.\nReplace the app stock with the Sheet quantities?`)) {
-            for (const p of plan) {
-              await fsSet(`${base}/${p.collection}/${p.key}`, { name: p.name, unit: p.unit, qty: p.qty, updatedAt: Date.now() });
-            }
-          }
-          await loadCompanyData();
-        } else {
-          const snap = await loadCompanyData();
-          if (snap) {
-            pushToSheet({
-              action: "SYNC_ALL",
-              stock: snap.stocks.map(s => ({ name: s.name, unit: s.unit, qty: s.qty })),
-              used: snap.used.map(s => ({ name: s.name, unit: s.unit, qty: s.qty }))
-            });
-            alert("Could not read stock from the Sheet, so the app's current stock was sent to the Sheet.");
-          }
-        }
+        await fsDelete(`saas_companies/${currentUser.companyId}/staff/${id}`);
+        showToast(isReject ? "Request rejected" : "Staff removed");
+        loadStaffList();
       } catch (e) {
-        alert("Sync error: " + e.message);
-      } finally {
-        btn.disabled = false;
-        btn.innerText = "🔄 Sync";
+        alert("Error: " + e.message);
       }
-    }
-
-    // ---------- Manual filter ----------
-    function runManualFilter() {
-      const site = norm(document.getElementById("filterSiteSelect").value);
-      const person = norm(document.getElementById("filterPersonSelect").value);
-      const item = norm(document.getElementById("filterItemSelect").value);
-
-      const rows = cachedLogs.filter(l =>
-        (!site || norm(l.site) === site || norm(l.fromSite) === site) &&
-        (!person || norm(l.by) === person) &&
-        (!item || norm(l.name) === item)
-      );
-
-      const summary = document.getElementById("manualFilterSummary");
-      const results = document.getElementById("manualFilterResults");
-      if (!dataLoaded || cachedLogs.length === 0) {
-        summary.innerText = "No transactions yet.";
-        results.innerHTML = "";
-        return;
-      }
-
-      const counts = {};
-      rows.forEach(l => { counts[l.type] = (counts[l.type] || 0) + 1; });
-      let text = `${rows.length} entries`;
-      const parts = Object.entries(counts).map(([t, c]) => `${t}: ${c}`);
-      if (parts.length) text += " • " + parts.join(", ");
-
-      if (item) {
-        const totals = {};
-        rows.forEach(l => {
-          const k = l.type + "|" + l.unit;
-          totals[k] = round2((totals[k] || 0) + Number(l.qty || 0));
-        });
-        const tparts = Object.entries(totals).map(([k, v]) => { const [t, u] = k.split("|"); return `${t} ${v} ${u}`; });
-        if (tparts.length) text += "\nTotal: " + tparts.join(", ");
-      }
-      summary.style.whiteSpace = "pre-line";
-      summary.innerText = text;
-      results.innerHTML = rows.length ? renderLogRows(rows.slice(0, 100)) : '<p class="muted">Nothing found.</p>';
     }
 
     // ---------- CCTV AI ----------
-    // Runs on your own data (no external AI service). It understands English, Bengali, Hindi
-    // (native script) and Banglish / Hinglish typed in English letters, including spelling mistakes.
     function askPresetAi(q) {
       document.getElementById("aiQueryInput").value = q;
       runSmartAi();
@@ -1064,11 +1257,8 @@
     }
 
     const lc = set => new Set(Array.from(set).map(norm));
-
-    // ----- Language understanding -----
     const nfc = s => String(s).normalize("NFC");
 
-    // Intent words: English + Bengali + Hindi (native script) + Banglish / Hinglish (English letters)
     const AI_INTENTS = {
       audit: [
         "duplicate", "duplicates", "double", "twice", "repeat", "repeated", "audit", "fraud", "fake", "wrong",
@@ -1109,7 +1299,6 @@
     const AI_INTENTS_N = {};
     Object.keys(AI_INTENTS).forEach(k => { AI_INTENTS_N[k] = AI_INTENTS[k].map(nfc); });
 
-    // Filler words that should never be treated as a site / person / material name
     const AI_STOP_N = new Set([
       "the", "for", "and", "all", "show", "tell", "give", "how", "much", "many", "what", "which", "list", "with", "from",
       "have", "has", "did", "was", "are", "this", "that", "please", "material", "materials", "stock", "item", "items",
@@ -1128,12 +1317,10 @@
       if (tok === w) return true;
       const latin = /^[a-z]+$/;
       if (latin.test(tok) && latin.test(w)) {
-        // English letters: tolerate spelling mistakes in longer words
         if (w.length < 5 || tok.length < 5) return false;
         const maxD = w.length >= 8 ? 2 : 1;
         return Math.abs(tok.length - w.length) <= maxD && lev(tok, w) <= maxD;
       }
-      // Bengali / Hindi: allow suffixes (for example a case ending added to the word)
       return w.length >= 3 && !latin.test(w) && tok.startsWith(w);
     }
 
@@ -1150,9 +1337,9 @@
     }
 
     function findEntities(entityTokens) {
-      const allSites = uniqSorted(cachedLogs.flatMap(l => [l.site, l.fromSite]));
-      const allPeople = uniqSorted(cachedLogs.map(l => l.by));
-      const allItems = uniqSorted([...cachedLogs.map(l => l.name), ...cachedStocks.map(s => s.name), ...cachedUsed.map(s => s.name)]);
+      const allSites = knownSites();
+      const allPeople = uniqSorted(liveLogs().flatMap(l => [l.by, l.person]));
+      const allItems = uniqSorted([...liveLogs().map(l => l.name), ...cachedStocks.map(s => s.name), ...cachedUsed.map(s => s.name)]);
       const sites = new Set(), people = new Set(), items = new Set();
       entityTokens.forEach(t => {
         allSites.forEach(s => { if (isFuzzyMatch(s, t)) sites.add(s); });
@@ -1162,7 +1349,6 @@
       return { sites, people, items, any: (sites.size + people.size + items.size) > 0 };
     }
 
-    // ----- Reports -----
     function computePendingReturns() {
       const map = {};
       const add = (site, l, delta) => {
@@ -1171,9 +1357,10 @@
         const k = norm(s) + "|" + norm(l.name) + "|" + norm(l.unit);
         if (!map[k]) map[k] = { site: s, name: l.name, unit: l.unit, qty: 0, who: new Set() };
         map[k].qty += delta;
-        if (l.by) map[k].who.add(l.by);
+        const w = l.person || l.by;
+        if (w) map[k].who.add(w);
       };
-      cachedLogs.forEach(l => {
+      liveLogs().forEach(l => {
         const q = Number(l.qty) || 0;
         if (l.type === "OUT") add(l.site, l, q);
         else if (l.type === "RETURN") add(l.site, l, -q);
@@ -1187,8 +1374,6 @@
         `<strong>${escapeHtml(p.site)}</strong>: ${escapeHtml(p.name)} — ${escapeHtml(round2(p.qty))} ${escapeHtml(p.unit)} <span class="muted">(${escapeHtml(Array.from(p.who).join(", "))})</span>`);
     }
 
-    const PENDING_NOTE = `<div class="muted" style="margin-top:8px;">Note: text in the Site / Remarks field is treated as a site. Material that was already consumed can still show up here.</div>`;
-
     function pendingReport(ent) {
       const sL = lc(ent.sites), pL = lc(ent.people), iL = lc(ent.items);
       const list = computePendingReturns().filter(p =>
@@ -1196,7 +1381,7 @@
         (!iL.size || iL.has(norm(p.name))) &&
         (!pL.size || Array.from(p.who).some(w => pL.has(norm(w))))
       );
-      return section("⏳ Sent to site, not yet returned", pendingHtml(list), "Nothing pending — everything matches") + PENDING_NOTE;
+      return section("⏳ Sent to site, not yet returned", pendingHtml(list), "Nothing pending — everything matches");
     }
 
     function lowStockReport(ent) {
@@ -1208,14 +1393,12 @@
     }
 
     function auditReport() {
-      const logs = [...cachedLogs].sort((a, b) => (a.time || 0) - (b.time || 0));
-
-      // 1) Duplicate entries inside the duplicate window
+      const logs = [...liveLogs()].sort((a, b) => (a.time || 0) - (b.time || 0));
       const dups = [];
       for (let i = 1; i < logs.length; i++) {
         for (let j = i - 1; j >= 0 && (logs[i].time - logs[j].time) <= DUPLICATE_WINDOW_MS; j--) {
           const a = logs[i], b = logs[j];
-          if (a.by === b.by && a.type === b.type && a.name === b.name && a.unit === b.unit &&
+          if (a.type !== "ADJUSTMENT" && a.by === b.by && a.type === b.type && a.name === b.name && a.unit === b.unit &&
               a.qty === b.qty && a.site === b.site && a.fromSite === b.fromSite) {
             dups.push(`<strong>${escapeHtml(a.by)}</strong> — ${escapeHtml(a.type)} ${escapeHtml(a.name)} ${escapeHtml(a.qty)} ${escapeHtml(a.unit)} (${escapeHtml(a.site || "General")}) <span class="muted">${escapeHtml(fmtTime(b.time))} and ${escapeHtml(fmtTime(a.time))}</span>`);
             break;
@@ -1223,7 +1406,6 @@
         }
       }
 
-      // 2) Unusually large OUT quantities (more than 3x the average for that item)
       const groups = {};
       logs.filter(l => l.type === "OUT").forEach(l => {
         const k = norm(l.name) + "|" + norm(l.unit);
@@ -1240,7 +1422,6 @@
         });
       });
 
-      // 3) Pending returns  4) Low stock
       const pending = pendingHtml(computePendingReturns());
       const low = cachedStocks.filter(s => Number(s.qty) <= LOW_STOCK_LIMIT)
         .map(s => `<strong>${escapeHtml(s.name)}</strong> — ${escapeHtml(s.qty)} ${escapeHtml(s.unit || "")}`);
@@ -1254,14 +1435,13 @@
         section(`🔁 Duplicate entries (same entry repeated within ${DUPLICATE_WINDOW_MS / 1000} seconds)`, dups.slice(0, 10), "No duplicates") +
         section("📈 Unusually large OUT quantities", big.slice(0, 8), "Nothing unusual") +
         section("⏳ Sent to site, not yet returned", pending, "Everything matches") +
-        section("⚠️ Low stock", low.slice(0, 10), "All stock levels are fine") +
-        PENDING_NOTE;
+        section("⚠️ Low stock", low.slice(0, 10), "All stock levels are fine");
     }
 
     function staffReport() {
       const people = {};
-      cachedLogs.forEach(l => {
-        const p = l.by || "Unknown";
+      liveLogs().forEach(l => {
+        const p = l.person || l.by || "Unknown";
         if (!people[p]) people[p] = { counts: {}, items: {} };
         people[p].counts[l.type] = (people[p].counts[l.type] || 0) + 1;
         if (l.type === "OUT" || l.type === "USED") {
@@ -1282,7 +1462,7 @@
 
     function siteReport() {
       const sites = {};
-      cachedLogs.forEach(l => {
+      liveLogs().forEach(l => {
         if (l.type !== "OUT" && l.type !== "TRANSFER") return;
         const target = l.site;
         if (!target || !String(target).trim()) return;
@@ -1302,9 +1482,9 @@
 
     function entityReport(ent) {
       const sL = lc(ent.sites), pL = lc(ent.people), iL = lc(ent.items);
-      const rows = cachedLogs.filter(l =>
+      const rows = liveLogs().filter(l =>
         (sL.size === 0 || sL.has(norm(l.site)) || sL.has(norm(l.fromSite))) &&
-        (pL.size === 0 || pL.has(norm(l.by))) &&
+        (pL.size === 0 || pL.has(norm(l.by)) || pL.has(norm(l.person))) &&
         (iL.size === 0 || iL.has(norm(l.name)))
       );
 
@@ -1341,9 +1521,9 @@
       if (!isAdmin()) return alert("CCTV AI is available to Admin only.");
       const query = document.getElementById("aiQueryInput").value.trim();
       if (!query) return alert("Type something, for example: Emami site, Akash, duplicate, ply");
-      if (!dataLoaded) await loadCompanyData();
-      if (!dataLoaded || cachedLogs.length === 0) {
-        showAi('<div class="muted">There are no transactions yet, so there is nothing to scan.</div>');
+      if (!dataLoaded) await loadData();
+      if (!dataLoaded || (liveLogs().length === 0 && cachedStocks.length === 0)) {
+        showAi('<div class="muted">There are no stock or transactions yet, so there is nothing to scan.</div>');
         return;
       }
 
@@ -1359,98 +1539,40 @@
       if (intent === "staff") return showAi(staffReport());
       if (intent === "site") return showAi(siteReport());
 
-      showAi('<div class="muted">Nothing matched. Type a site, staff or material name, or tap one of the buttons above. You can write in English, Bengali or Hindi, or in Banglish / Hinglish (English letters).</div>');
+      showAi('<div class="muted">Nothing matched. Type a site, staff or material name, or tap one of the buttons above.</div>');
     }
 
-    // ---------- Staff access control (Admin only) ----------
-    const MAX_STAFF = 10;
-    let cachedStaff = [];
-
-    function staffRowHtml(s, kind) {
-      const label = kind === "pending" ? "Requested" : "Joined";
-      const when = kind === "pending" ? s.requestedAt : s.approvedAt;
-      const id = escapeHtml(s.id);
-      const buttons = kind === "pending"
-        ? `<button type="button" class="mini-btn mini-ok" onclick="approveStaff('${id}')">Approve</button><button type="button" class="mini-btn mini-no" onclick="removeStaff('${id}', true)">Reject</button>`
-        : `<button type="button" class="mini-btn mini-no" onclick="removeStaff('${id}', false)">Remove</button>`;
-      return `<div class="stock-row"><div><strong>${escapeHtml(s.name)}</strong><div class="muted">${label}: ${escapeHtml(fmtTime(when))}</div></div><div style="display:flex; gap:6px;">${buttons}</div></div>`;
-    }
-
-    async function loadStaffList() {
-      if (!isAdmin() || !currentUser) return;
-      try {
-        const list = await fsList(`saas_companies/${currentUser.companyId}/staff`);
-        cachedStaff = list;
-        const active = list.filter(s => s.status === "active").sort((a, b) => String(a.name).localeCompare(String(b.name)));
-        const pending = list.filter(s => s.status === "pending").sort((a, b) => (a.requestedAt || 0) - (b.requestedAt || 0));
-
-        document.getElementById("staffActiveCount").innerText = `${active.length}/${MAX_STAFF}`;
-        document.getElementById("staffPendingCount").innerText = pending.length;
-        document.getElementById("pendingStaffList").innerHTML =
-          pending.length ? pending.map(s => staffRowHtml(s, "pending")).join("") : '<p class="muted">No pending requests.</p>';
-        document.getElementById("activeStaffList").innerHTML =
-          active.length ? active.map(s => staffRowHtml(s, "active")).join("") : '<p class="muted">No active staff yet.</p>';
-        document.getElementById("staffTabBtn").innerText = pending.length ? `👥 Staff (${pending.length})` : "👥 Staff";
-      } catch (e) { /* ignore, the Admin can refresh by reopening the tab */ }
-    }
-
-    async function approveStaff(id) {
-      if (!isAdmin()) return;
-      try {
-        const path = `saas_companies/${currentUser.companyId}/staff`;
-        const list = await fsList(path);
-        const activeCount = list.filter(s => s.status === "active").length;
-        if (activeCount >= MAX_STAFF) {
-          return alert(`Staff limit reached (${MAX_STAFF}). Remove an active staff member before approving another.`);
-        }
-        const s = list.find(x => x.id === id);
-        if (!s) { alert("This request no longer exists."); return loadStaffList(); }
-        const { id: _id, ...data } = s;
-        await fsSet(`${path}/${id}`, { ...data, status: "active", approvedAt: Date.now() });
-        showToast("✓ " + s.name + " approved");
-        loadStaffList();
-      } catch (e) {
-        alert("Error: " + e.message);
-      }
-    }
-
-    async function removeStaff(id, isReject) {
-      if (!isAdmin()) return;
-      const s = cachedStaff.find(x => x.id === id);
-      const nm = s ? s.name : "this staff member";
-      const msg = isReject ? `Reject the request from ${nm}?` : `Remove ${nm}? They will lose access the next time they save an entry or open the app.`;
-      if (!confirm(msg)) return;
-      try {
-        await fsDelete(`saas_companies/${currentUser.companyId}/staff/${id}`);
-        showToast(isReject ? "Request rejected" : "Staff removed");
-        loadStaffList();
-      } catch (e) {
-        alert("Error: " + e.message);
-      }
+    function quickAi(q) {
+      document.getElementById("aiQueryInput").value = q;
+      runSmartAi();
     }
 
     // ---------- Tabs ----------
     function switchTab(tabId, btn, skipLoad) {
-      if (tabId !== "stockTab" && !isAdmin()) return;
-      ["stockTab", "invTab", "aiTab", "logsTab", "staffTab", "settingsTab"].forEach(id => {
+      if (tabId !== "chatTab" && !isAdmin()) return;
+      ["chatTab", "sheetTab", "historyTab", "aiTab", "staffTab"].forEach(id => {
         document.getElementById(id).style.display = (id === tabId) ? "block" : "none";
       });
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
-      if (!skipLoad && currentUser) {
-        if (tabId === "staffTab") loadStaffList();
-        else if (tabId !== "settingsTab") loadCompanyData();
+      hideAc();
+      if (skipLoad || !currentUser) return;
+      if (tabId === "staffTab") { loadStaffList(); return; }
+      if (tabId === "sheetTab" || tabId === "historyTab") {
+        (dataLoaded ? Promise.resolve() : loadData()).then(() => {
+          if (tabId === "sheetTab") renderEditableSheet(); else renderHistoryTab();
+        });
       }
     }
 
-    // Offline-ready install support
+    // ---------- Start ----------
+    document.getElementById("chatInput").addEventListener("keydown", e => { if (e.key === "Enter") processChatInput(); });
+    document.getElementById("aiQueryInput").addEventListener("keydown", e => { if (e.key === "Enter") runSmartAi(); });
+
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
     }
 
-    // ---------- Start ----------
-    togglePinBox();
-    document.getElementById("aiQueryInput").addEventListener("keydown", e => { if (e.key === "Enter") runSmartAi(); });
     if (currentUser) initWorkspace();
   </script>
 </body>
