@@ -60,15 +60,15 @@
     .ac-row { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; cursor: pointer; }
     .ac-row:hover { background: #e0f2fe; }
 
-    /* 2. A1-H1 Live Spreadsheet Table */
+    /* 2. A1-E1 Live Spreadsheet Table */
     .sheet-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .sheet-table-wrap { overflow-x: auto; border: 1px solid #94a3b8; border-radius: 8px; max-height: 460px; }
-    table.live-sheet { width: 100%; border-collapse: collapse; font-size: 12px; background: #fff; min-width: 820px; }
+    table.live-sheet { width: 100%; border-collapse: collapse; font-size: 12px; background: #fff; min-width: 560px; }
     table.live-sheet th { background: #0f172a; color: #fff; padding: 8px 6px; text-align: left; position: sticky; top: 0; font-size: 11px; border-right: 1px solid #334155; white-space: nowrap; }
     table.live-sheet td { padding: 5px 6px; border-bottom: 1px solid #cbd5e1; border-right: 1px solid #e2e8f0; vertical-align: middle; }
     table.live-sheet tr.low-row { background: #fef2f2; }
     .cell-inp { width: 100%; min-width: 58px; padding: 5px; margin: 0; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; background: #fff; }
-    .cell-num { width: 68px; text-align: right; font-weight: 700; }
+    .cell-num { width: 72px; text-align: right; font-weight: 700; }
 
     /* Badges & Rows */
     .stock-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 6px; border-bottom: 1px solid #f1f5f9; }
@@ -127,14 +127,14 @@
     </div>
   </div>
 
-  <!-- Bulk Import Modal -->
+  <!-- Bulk Import Modal (5-Column Live Sheet Format) -->
   <div id="importModal" class="overlay" style="display:none;">
     <div class="overlay-box">
       <h2 style="margin-bottom:8px;">📤 Import Live Stock Sheet</h2>
-      <p class="muted" style="margin-bottom:8px;">Upload a CSV file or paste rows copied from Google Sheets / Excel.<br>Columns: <b>Material Name | Unit | Current Qty | Used Qty | Kg/Gram | Site | Person | Date</b></p>
+      <p class="muted" style="margin-bottom:8px;">Upload a CSV file or paste 400+ rows copied from Google Sheets / Excel.<br>Columns: <b>Material Name | Unit | Current Qty (Fresh) | Used Qty | Kg / Gram</b></p>
       <input type="file" id="csvFileInput" accept=".csv,.txt" onchange="handleCsvFileUpload(event)">
-      <textarea id="pasteSheetArea" rows="6" placeholder="Paste rows from Excel or Google Sheets here...&#10;Example:&#10;Astro light, Pcs, 10, 0, -, Godown, Admin, 02/12/2026"></textarea>
-      <button type="button" class="btn btn-primary" onclick="processBulkImport()">Import &amp; Add to Live Sheet</button>
+      <textarea id="pasteSheetArea" rows="6" placeholder="Paste rows from Excel or Google Sheets here...&#10;Example:&#10;Astro light, Pcs, 10, 0, -&#10;1.5mm wire, Kg, 5, 0.5, 5 Kg"></textarea>
+      <button type="button" id="importRunBtn" class="btn btn-primary" onclick="processBulkImport()">Import &amp; Add to Live Sheet</button>
       <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="closeImportModal()">Cancel</button>
     </div>
   </div>
@@ -149,17 +149,18 @@
       <button type="button" class="tab-btn admin-only" id="staffTabBtn" onclick="switchTab('staffTab', this)">👥 Staff (Max 3)</button>
     </div>
 
-    <!-- 1. CHAT BASED AUTOMATIC ENTRY (NO RETURN — SEPARATE FRESH & USED) -->
+    <!-- 1. CHAT BASED AUTOMATIC ENTRY -->
     <div id="chatTab">
       <div class="card" style="padding:10px;">
         <div class="tagline-bar">
-          📌 Entry Order: 1. Material Name &nbsp;➔&nbsp; 2. Qty &amp; Unit (Pcs / Set / Coil / Kg) &nbsp;➔&nbsp; 3. Site Name &nbsp;➔&nbsp; 4. Person Name &nbsp;➔&nbsp; Action (FRESH IN / FRESH OUT / USED IN / USED OUT)
+          📌 Entry Order: 1. Material Name &nbsp;➔&nbsp; 2. Qty &amp; Unit (Pcs / Set / Coil / Kg) &nbsp;➔&nbsp; 3. Site (Optional for FRESH IN) &nbsp;➔&nbsp; 4. Person &nbsp;➔&nbsp; Action (FRESH IN / FRESH OUT / USED IN / USED OUT)
         </div>
 
         <div id="chatWindow" class="chat-window">
           <div class="msg msg-bot">
             👋 <b>Welcome!</b> Fresh Stock and Used Stock are completely separate:<br><br>
-            • <b>Add Good/New Stock:</b> <code>Astro light 10 Pcs Godown Akash FRESH IN</code><br>
+            • <b>Add Fresh Stock (No Site / Vendor):</b> <code>Astro light 10 Pcs Akash FRESH IN</code><br>
+            • <b>Add Fresh Stock (From Site):</b> <code>Astro light 10 Pcs Emami Akash FRESH IN</code><br>
             • <b>Issue Fresh Stock to Site:</b> <code>Hettic 20 channel 2 Set Emami Soumen FRESH OUT</code><br>
             • <b>Add Leftover/Used Stock:</b> <code>1.5mm wire 0.015 Kg Emami Pritam USED IN</code><br>
             • <b>Issue Used Stock to Site:</b> <code>Hinges 0.5 Set Rajarhat Deep USED OUT</code><br>
@@ -184,11 +185,11 @@
       </div>
     </div>
 
-    <!-- 2. LIVE EDITABLE SPREADSHEET (A1 to H1 FORMAT) -->
+    <!-- 2. LIVE EDITABLE SPREADSHEET (A1 to E1 CLEAN BALANCE FORMAT) -->
     <div id="sheetTab" style="display:none;">
       <div class="card">
         <h2>
-          <span>📊 Live Stock Spreadsheet (A1–H1)</span>
+          <span>📊 Live Stock Spreadsheet (A1–E1)</span>
           <span id="sheetCountBadge" class="badge badge-trans">0 Rows</span>
         </h2>
         <div class="sheet-toolbar">
@@ -197,8 +198,8 @@
           <button type="button" class="btn-outline" onclick="addNewRowPrompt()">+ Add Row</button>
           <button type="button" class="btn-outline" style="color:#dc2626;" onclick="undoLastSheetEdit()">↩️ Undo Last Edit</button>
         </div>
-        <input type="text" id="sheetSearchInput" placeholder="🔍 Search Material, Site, Person, or Date..." oninput="renderEditableSheet(this.value)">
-        <p class="muted" style="margin-bottom:8px;">Edit any cell directly and tap <b>Save</b>. Changes update the entire app immediately and log into App History.</p>
+        <input type="text" id="sheetSearchInput" placeholder="🔍 Search Material Name or Unit..." oninput="renderEditableSheet(this.value)">
+        <p class="muted" style="margin-bottom:8px;">Edit any cell directly and tap <b>Save</b>. All Person, Site &amp; Date logs are recorded in <b>App History</b>.</p>
 
         <div class="sheet-table-wrap">
           <table class="live-sheet">
@@ -209,9 +210,6 @@
                 <th>C: Current Qty (Fresh)</th>
                 <th>D: Used Qty</th>
                 <th>E: Kg / Gram</th>
-                <th>F: Site Name</th>
-                <th>G: Person Name</th>
-                <th>H: Date</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -221,7 +219,7 @@
       </div>
     </div>
 
-    <!-- 3. SEPARATE APP HISTORY -->
+    <!-- 3. SEPARATE APP HISTORY (WITH PERSON, SITE, DATE & TODAY-ONLY DELETE) -->
     <div id="historyTab" style="display:none;">
       <div class="card">
         <h2>
@@ -245,7 +243,7 @@
       </div>
     </div>
 
-    <!-- 4. AI STOCK MANAGER (4 EXACT QUERIES) -->
+    <!-- 4. AI STOCK MANAGER -->
     <div id="aiTab" style="display:none;">
       <div class="card">
         <h2>🤖 AI Stock Manager</h2>
@@ -292,6 +290,7 @@
     let pendingChatDraft = null;
     let lastSheetUndo = null;
     let acState = null;
+    let pendingConfirmBox = null;
 
     function isAdmin() { return !!currentUser && currentUser.role === "admin"; }
     function round3(n) { return Math.round(n * 1000) / 1000; }
@@ -303,7 +302,7 @@
     }
     function fmtTime(t) { return t ? new Date(t).toLocaleString("en-IN") : ""; }
     function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-    function uid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + "_" + Math.random().toString(36).slice(2, 9); }
+    function uid() { return (window.crypto && window.crypto.randomUUID) ? crypto.randomUUID() : Date.now() + "_" + Math.random().toString(36).slice(2, 9); }
     function makeKey(text) {
       const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
       let h = 5381;
@@ -507,7 +506,10 @@
         await loadData();
         if (isAdmin()) loadStaffList();
       } catch (e) {
-        alert("Connection error: " + e.message);
+        document.getElementById("appScreen").style.display = "none";
+        document.getElementById("lockScreen").style.display = "flex";
+        document.getElementById("lockTitle").innerText = "⚠️ Connection Problem";
+        document.getElementById("lockDesc").innerText = "Could not reach the server (" + e.message + "). Check your internet and tap Check Status.";
       }
     }
 
@@ -524,7 +526,7 @@
       renderHistoryTab();
     }
 
-    // ---------- 1. CHAT ENTRY (STRICT ACTION DETECTION + SEPARATE FRESH & USED) ----------
+    // ---------- 1. CHAT ENTRY (STRICT ACTION DETECTION + OPTIONAL SITE ON FRESH IN) ----------
     const KNOWN_UNITS = new Set(["pcs", "pc", "set", "sets", "coil", "coils", "kg", "kgs", "gm", "gram", "grams", "sheet", "sheets", "box", "boxes", "bag", "bags", "ltr", "mtr", "ft", "sqft", "roll", "pair", "pkt"]);
 
     function detectExplicitAction(text) {
@@ -581,7 +583,6 @@
       inp.focus();
     }
 
-    // Quantity = the number that is followed by a unit (so "1.5mm wire 0.015 Kg" and "Hettic 20 channel 2 Set" work)
     function parseQtyBlock(tokens) {
       const numRe = /^(\d+(?:\.\d+)?)([a-zA-Z]*)$/;
       let numIdx = -1, gluedUnit = "";
@@ -654,21 +655,41 @@
       const q = parseQtyBlock(tokens);
       if (q.error) return q;
 
-      let siteName = "General";
+      // Optional Site for FRESH IN: if 1 word after qty+unit, treat as Person when FRESH IN, else Site
+      let siteName = "-";
       let personName = currentUser.userName;
-      if (q.afterNum.length === 1) {
-        siteName = q.afterNum[0];
-      } else if (q.afterNum.length >= 2) {
-        personName = q.afterNum[q.afterNum.length - 1];
-        siteName = q.afterNum.slice(0, -1).join(" ");
+      if (actObj.action === "FRESH IN") {
+        if (q.afterNum.length === 0) {
+          siteName = "-";
+        } else if (q.afterNum.length === 1) {
+          // Check if the single word matches a known site from history; otherwise treat as Person & keep site blank "-"
+          const knownSites = new Set(cachedLogs.map(l => flat(l.site)).filter(s => s && s !== "-" && s !== "general"));
+          if (knownSites.has(flat(q.afterNum[0]))) {
+            siteName = q.afterNum[0];
+          } else {
+            personName = q.afterNum[0];
+            siteName = "-";
+          }
+        } else {
+          personName = q.afterNum[q.afterNum.length - 1];
+          siteName = q.afterNum.slice(0, -1).join(" ");
+        }
+      } else {
+        siteName = "General";
+        if (q.afterNum.length === 1) {
+          siteName = q.afterNum[0];
+        } else if (q.afterNum.length >= 2) {
+          personName = q.afterNum[q.afterNum.length - 1];
+          siteName = q.afterNum.slice(0, -1).join(" ");
+        }
       }
+
       return {
         rawText, action: actObj.action, matName: q.matName, qty: q.qty, unit: q.unit,
         weightCol: q.weightCol, siteName, personName, date: todayStr()
       };
     }
 
-    // Same document-key rule the chat entry uses (so Delete/Undo always hit the right document)
     function resolveDocKey(name, unit) {
       const n = flat(name);
       const st = cachedStocks.find(x => flat(x.name) === n);
@@ -688,7 +709,6 @@
       return d;
     }
 
-    // Step 1: Preview with Save & Undo/Edit
     function prepareChatEntry() {
       const inp = document.getElementById("chatInput");
       const text = inp.value.trim();
@@ -711,7 +731,7 @@
 
       const confirmHtml = `
         <div><b>Confirm Entry Preview:</b></div>
-        <div class="confirm-card" id="activeConfirmBox">
+        <div class="confirm-card">
           <div><b>Stock Bucket &amp; Action:</b> <span class="badge ${badgeClass(parsed.action)}">${parsed.action}</span></div>
           <div><b>1. Material:</b> ${escapeHtml(parsed.matName)}</div>
           <div><b>2. Qty &amp; Unit:</b> ${parsed.qty} ${escapeHtml(parsed.unit)} (${escapeHtml(parsed.weightCol)})</div>
@@ -724,30 +744,30 @@
           </div>
         </div>
       `;
-      addChatBubble(confirmHtml, true);
+      const bubble = addChatBubble(confirmHtml, true);
+      pendingConfirmBox = bubble.querySelector(".confirm-card");
     }
 
     function undoEditChatEntry() {
       if (!pendingChatDraft) return;
       const inp = document.getElementById("chatInput");
       inp.value = pendingChatDraft.rawText;
-      const box = document.getElementById("activeConfirmBox");
+      const box = pendingConfirmBox;
       if (box && box.parentElement) box.parentElement.remove();
+      pendingConfirmBox = null;
       pendingChatDraft = null;
       inp.focus();
       showToast("Restored to chat box for editing");
     }
 
-    // Bug 4 Fixed: Separate Fresh Stock (C1) and Used Stock (D1) — NO RETURN
     async function confirmSaveChatEntry() {
       if (!pendingChatDraft) return;
       const p = pendingChatDraft;
-      const box = document.getElementById("activeConfirmBox");
+      const box = pendingConfirmBox;
       if (box) box.innerHTML = `<span class="muted">Saving...</span>`;
 
       try {
         const base = `saas_companies/${currentUser.companyId}`;
-        // Find existing stock doc by material name first so unit mismatch never splits rows
         const matchedStockDoc = cachedStocks.find(s => flat(s.name) === flat(p.matName));
         const matchedUsedDoc = cachedUsed.find(u => flat(u.name) === flat(p.matName));
         const finalUnit = matchedStockDoc ? matchedStockDoc.unit : (matchedUsedDoc ? matchedUsedDoc.unit : p.unit);
@@ -765,7 +785,9 @@
 
         if (p.action === "FRESH IN") {
           freshQty = round3(freshQty + p.qty);
-          siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
+          if (p.siteName && p.siteName !== "-") {
+            siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
+          }
         } else if (p.action === "FRESH OUT") {
           if (p.qty > freshQty) {
             if (box) box.innerHTML = `<span style="color:#dc2626;">❌ Insufficient Fresh Stock (Available: ${freshQty} ${p.unit})</span>`;
@@ -799,15 +821,16 @@
           siteBalances[p.toSite] = round3((siteBalances[p.toSite] || 0) + p.qty);
         }
 
-        // Bug 3 Fixed: Preserve site-wise balance map alongside row details
+        const uLow = norm(p.unit);
+        const finalWeight = (uLow === "kg" || uLow === "kgs") ? round3(freshQty) + " Kg"
+          : (uLow === "gm" || uLow === "gram" || uLow === "grams") ? round3(freshQty) + " Gm"
+          : (existingFresh && existingFresh.weight ? existingFresh.weight : "-");
+
         await fsSet(`${base}/stock/${key}`, {
           name: p.matName,
           unit: p.unit,
           qty: freshQty,
-          weight: p.weightCol,
-          lastSite: p.action === "TRANSFER" ? p.toSite : p.siteName,
-          lastPerson: p.personName,
-          lastDate: p.date,
+          weight: finalWeight,
           siteMap: JSON.stringify(siteBalances),
           updatedAt: now
         });
@@ -838,17 +861,19 @@
         if (box) {
           box.style.background = "#dcfce7";
           box.style.borderColor = "#16a34a";
-          box.innerHTML = `✅ <b>Saved (${p.action})!</b> ${escapeHtml(p.matName)} (${p.qty} ${escapeHtml(p.unit)}) • Site: ${escapeHtml(p.siteName)} • Date: ${p.date}<br><span class="muted">Balance ➔ Fresh: ${freshQty} | Used: ${usedQty}</span>`;
+          const siteLabel = (p.siteName && p.siteName !== "-") ? ` • Site: ${escapeHtml(p.siteName)}` : "";
+          box.innerHTML = `✅ <b>Saved (${p.action})!</b> ${escapeHtml(p.matName)} (${p.qty} ${escapeHtml(p.unit)})${siteLabel} • Date: ${p.date}<br><span class="muted">Balance ➔ Fresh: ${freshQty} | Used: ${usedQty}</span>`;
         }
         pendingChatDraft = null;
         await loadData();
       } catch (e) {
-        alert("Save failed: " + e.message);
+        if (box) box.innerHTML = `<span style="color:#dc2626;">❌ Save failed: ${escapeHtml(e.message)}</span>`;
+        document.getElementById("chatInput").value = p.rawText;
         pendingChatDraft = null;
       }
     }
 
-    // ---------- 2. A1–H1 EDITABLE SPREADSHEET + STRICT VALIDATION + UNDO ----------
+    // ---------- 2. A1–E1 CLEAN EDITABLE SPREADSHEET + RELIABLE UNDO ----------
     function renderEditableSheet(filterText) {
       if (!isAdmin()) return;
       if (filterText === undefined) filterText = document.getElementById("sheetSearchInput").value;
@@ -856,36 +881,33 @@
 
       const map = new Map();
       cachedStocks.forEach(s => {
-        const k = flat(s.name) + "|" + norm(s.unit);
+        const k = flat(s.name);
         map.set(k, {
           id: s.id,
+          usedId: s.id,
           name: s.name,
           unit: s.unit || "Pcs",
           fresh: Number(s.qty) || 0,
           used: 0,
           weight: s.weight || "-",
-          site: s.lastSite || "General",
-          person: s.lastPerson || "-",
-          date: s.lastDate || todayStr(),
           siteMap: s.siteMap || "{}"
         });
       });
 
       cachedUsed.forEach(u => {
-        const k = flat(u.name) + "|" + norm(u.unit);
+        const k = flat(u.name);
         if (map.has(k)) {
           map.get(k).used = Number(u.qty) || 0;
+          map.get(k).usedId = u.id;
         } else {
           map.set(k, {
             id: u.id,
+            usedId: u.id,
             name: u.name,
             unit: u.unit || "Pcs",
             fresh: 0,
             used: Number(u.qty) || 0,
             weight: "-",
-            site: "General",
-            person: "-",
-            date: todayStr(),
             siteMap: "{}"
           });
         }
@@ -893,27 +915,24 @@
 
       sheetRows = Array.from(map.values()).sort((a, b) => String(a.name).localeCompare(String(b.name)));
       const filtered = sheetRows.filter(r =>
-        !q || flat(r.name).includes(q) || flat(r.site).includes(q) || flat(r.person).includes(q) || flat(r.date).includes(q)
+        !q || flat(r.name).includes(q) || flat(r.unit).includes(q) || flat(r.weight).includes(q)
       );
 
       document.getElementById("sheetCountBadge").innerText = `${sheetRows.length} Rows`;
       const tbody = document.getElementById("sheetTableBody");
 
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:16px;" class="muted">No items found. Use Chat Entry or Import Sheet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:16px;" class="muted">No items found. Use Chat Entry or Import Sheet.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map((r, i) => `
         <tr class="${r.fresh <= LOW_STOCK_LIMIT ? 'low-row' : ''}">
           <td><b>${escapeHtml(r.name)}</b></td>
-          <td><input type="text" class="cell-inp" id="sh_u_${i}" value="${escapeHtml(r.unit)}" style="width:55px;"></td>
+          <td><input type="text" class="cell-inp" id="sh_u_${i}" value="${escapeHtml(r.unit)}" style="width:65px;"></td>
           <td><input type="number" step="any" min="0" class="cell-inp cell-num" id="sh_f_${i}" value="${r.fresh}"></td>
           <td><input type="number" step="any" min="0" class="cell-inp cell-num" id="sh_us_${i}" value="${r.used}"></td>
-          <td><input type="text" class="cell-inp" id="sh_w_${i}" value="${escapeHtml(r.weight)}" style="width:68px;"></td>
-          <td><input type="text" class="cell-inp" id="sh_s_${i}" value="${escapeHtml(r.site)}" style="width:85px;"></td>
-          <td><input type="text" class="cell-inp" id="sh_p_${i}" value="${escapeHtml(r.person)}" style="width:80px;"></td>
-          <td><input type="text" class="cell-inp" id="sh_d_${i}" value="${escapeHtml(r.date)}" style="width:82px;"></td>
+          <td><input type="text" class="cell-inp" id="sh_w_${i}" value="${escapeHtml(r.weight)}" style="width:75px;"></td>
           <td><button type="button" id="sh_btn_${i}" class="mini-btn mini-ok" onclick="saveSheetRow('${escapeHtml(r.id)}', ${i})">Save</button></td>
         </tr>
       `).join("");
@@ -938,22 +957,30 @@
       }
 
       const weight = document.getElementById(`sh_w_${idx}`).value.trim() || "-";
-      const site = document.getElementById(`sh_s_${idx}`).value.trim() || "General";
-      const person = document.getElementById(`sh_p_${idx}`).value.trim() || currentUser.userName;
-      const date = document.getElementById(`sh_d_${idx}`).value.trim() || todayStr();
 
       if (btn) { btn.disabled = true; btn.innerText = "..."; }
 
       try {
-        lastSheetUndo = { ...oldRow };
+        const undoSnap = {
+          id: oldRow.id,
+          usedId: oldRow.usedId || oldRow.id,
+          name: oldRow.name,
+          unit: oldRow.unit,
+          fresh: oldRow.fresh,
+          used: oldRow.used,
+          weight: oldRow.weight,
+          siteMap: oldRow.siteMap || "{}"
+        };
+
         const base = `saas_companies/${currentUser.companyId}`;
-        const key = docId || makeKey(flat(oldRow.name) + "|" + norm(unit));
+        const stockKey = oldRow.id;
+        const usedKey = oldRow.usedId || oldRow.id;
         const now = Date.now();
 
-        await fsSet(`${base}/stock/${key}`, {
-          name: oldRow.name, unit, qty: fresh, weight, lastSite: site, lastPerson: person, lastDate: date, siteMap: oldRow.siteMap || "{}", updatedAt: now
+        await fsSet(`${base}/stock/${stockKey}`, {
+          name: oldRow.name, unit, qty: fresh, weight, siteMap: oldRow.siteMap || "{}", updatedAt: now
         });
-        await fsSet(`${base}/used_stock/${key}`, {
+        await fsSet(`${base}/used_stock/${usedKey}`, {
           name: oldRow.name, unit, qty: used, updatedAt: now
         });
 
@@ -963,16 +990,17 @@
           qty: fresh,
           unit,
           weight,
-          site: `${site} [Fresh: ${oldRow.fresh} → ${fresh} | Used: ${oldRow.used} → ${used}]`,
-          person,
-          date,
+          site: `Sheet Edit [Fresh: ${oldRow.fresh} → ${fresh} | Used: ${oldRow.used} → ${used}]`,
+          person: currentUser.userName,
+          date: todayStr(),
           freshAfter: fresh,
           usedAfter: used,
           by: currentUser.userName,
           time: now
         });
 
-        showToast(`✓ Updated ${oldRow.name}`);
+        lastSheetUndo = undoSnap;
+        showToast(`✓ Updated ${oldRow.name} (Tap Undo to revert)`);
         await loadData();
       } catch (e) {
         alert("Sheet Save Error: " + e.message);
@@ -981,19 +1009,19 @@
       }
     }
 
-    // Bug 5 Fixed: Undo also logs an audit entry in App History
     async function undoLastSheetEdit() {
       if (!lastSheetUndo) return showToast("Nothing to undo in sheet.");
       const r = lastSheetUndo;
       try {
         const base = `saas_companies/${currentUser.companyId}`;
-        const key = r.id || makeKey(flat(r.name) + "|" + norm(r.unit));
+        const stockKey = r.id;
+        const usedKey = r.usedId || r.id;
         const now = Date.now();
 
-        await fsSet(`${base}/stock/${key}`, {
-          name: r.name, unit: r.unit, qty: r.fresh, weight: r.weight, lastSite: r.site, lastPerson: r.person, lastDate: r.date, siteMap: r.siteMap || "{}", updatedAt: now
+        await fsSet(`${base}/stock/${stockKey}`, {
+          name: r.name, unit: r.unit, qty: r.fresh, weight: r.weight, siteMap: r.siteMap || "{}", updatedAt: now
         });
-        await fsSet(`${base}/used_stock/${key}`, {
+        await fsSet(`${base}/used_stock/${usedKey}`, {
           name: r.name, unit: r.unit, qty: r.used, updatedAt: now
         });
         await fsSet(`${base}/logs/${now}_${uid()}`, {
@@ -1002,8 +1030,8 @@
           qty: r.fresh,
           unit: r.unit,
           weight: r.weight,
-          site: `${r.site} [UNDO Edit ➔ Reverted to Fresh: ${r.fresh}, Used: ${r.used}]`,
-          person: r.person,
+          site: `UNDO Edit [Reverted to Fresh: ${r.fresh} | Used: ${r.used}]`,
+          person: currentUser.userName,
           date: todayStr(),
           freshAfter: r.fresh,
           usedAfter: r.used,
@@ -1012,7 +1040,7 @@
         });
 
         lastSheetUndo = null;
-        showToast(`↩️ Reverted ${r.name} & logged in History`);
+        showToast(`↩️ Reverted ${r.name} to Fresh: ${r.fresh}, Used: ${r.used}`);
         await loadData();
       } catch (e) {
         alert("Undo failed: " + e.message);
@@ -1031,36 +1059,33 @@
       if (rawUsed === null || isNaN(Number(rawUsed)) || Number(rawUsed) < 0) return alert("Invalid used quantity.");
       const used = round3(Number(rawUsed));
 
-      const site = prompt("5. Site Name:", "Godown") || "Godown";
-      const person = prompt("6. Person Name:", currentUser.userName) || currentUser.userName;
-
       if (cachedStocks.some(s => flat(s.name) === flat(name)) || cachedUsed.some(u => flat(u.name) === flat(name))) {
         return alert("This material already exists. Please edit it directly in the sheet.");
       }
 
       try {
-      const base = `saas_companies/${currentUser.companyId}`;
-      const key = makeKey(flat(name) + "|" + norm(unit));
-      const now = Date.now();
-      const date = todayStr();
+        const base = `saas_companies/${currentUser.companyId}`;
+        const key = makeKey(flat(name) + "|" + norm(unit));
+        const now = Date.now();
+        const date = todayStr();
 
-      await fsSet(`${base}/stock/${key}`, {
-        name: name.trim(), unit: unit.trim(), qty, weight: "-", lastSite: site.trim(), lastPerson: person.trim(), lastDate: date, siteMap: JSON.stringify({ [site.trim()]: qty }), updatedAt: now
-      });
-      await fsSet(`${base}/used_stock/${key}`, {
-        name: name.trim(), unit: unit.trim(), qty: used, updatedAt: now
-      });
-      await fsSet(`${base}/logs/${now}_${uid()}`, {
-        type: "FRESH IN", name: name.trim(), qty, unit: unit.trim(), weight: "-", site: site.trim(), person: person.trim(), date, by: currentUser.userName, time: now
-      });
-      showToast("✓ New row added");
-      await loadData();
+        await fsSet(`${base}/stock/${key}`, {
+          name: name.trim(), unit: unit.trim(), qty, weight: "-", siteMap: "{}", updatedAt: now
+        });
+        await fsSet(`${base}/used_stock/${key}`, {
+          name: name.trim(), unit: unit.trim(), qty: used, updatedAt: now
+        });
+        await fsSet(`${base}/logs/${now}_${uid()}`, {
+          type: "FRESH IN", name: name.trim(), qty, unit: unit.trim(), weight: "-", site: "-", person: currentUser.userName, date, by: currentUser.userName, time: now
+        });
+        showToast("✓ New row added");
+        await loadData();
       } catch (e) {
         alert("Add row failed: " + e.message);
       }
     }
 
-    // ---------- 6. BULK IMPORT (BUG 1 & 6 FIXED: PROPER CSV PARSER, NO OVERWRITE LOSS, LOGS HISTORY) ----------
+    // ---------- 6. BULK IMPORT (400+ ITEMS FAST & RELIABLE) ----------
     function openImportModal() { document.getElementById("importModal").style.display = "flex"; }
     function closeImportModal() { document.getElementById("importModal").style.display = "none"; }
 
@@ -1072,9 +1097,8 @@
       reader.readAsText(file);
     }
 
-    // Proper RFC-compliant CSV/TSV line splitter handling quoted commas
     function parseDelimitedLine(line, delimiter) {
-      if (delimiter === "\t") return line.split("\t").map(c => c.trim());
+      if (delimiter === "\t") return line.split("\t").map(c => c.replace(/^"|"$/g, "").trim());
       const result = [];
       let cur = "", inQuotes = false;
       for (let i = 0; i < line.length; i++) {
@@ -1082,7 +1106,7 @@
         if (ch === '"') {
           if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
           else inQuotes = !inQuotes;
-        } else if (ch === ',' && !inQuotes) {
+        } else if (ch === delimiter && !inQuotes) {
           result.push(cur.trim());
           cur = "";
         } else {
@@ -1093,64 +1117,99 @@
       return result;
     }
 
+    function cleanNum(val) {
+      const cleaned = String(val ?? "").replace(/[^0-9.-]/g, "");
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : Math.max(0, round3(num));
+    }
+
     async function processBulkImport() {
-      const raw = document.getElementById("pasteSheetArea").value.trim();
+      const raw = document.getElementById("pasteSheetArea").value.replace(/^\uFEFF/, "").trim();
       if (!raw) return alert("Please paste rows or upload a CSV file first.");
 
+      const btn = document.getElementById("importRunBtn");
       const lines = raw.split(/\r?\n/).filter(l => l.trim());
       const base = `saas_companies/${currentUser.companyId}`;
-      const now = Date.now();
-      let imported = 0;
+      const itemsToImport = [];
 
-      try {
-      for (const line of lines) {
-        const delimiter = line.includes("\t") ? "\t" : ",";
+      for (let idx = 0; idx < lines.length; idx++) {
+        const line = lines[idx];
+        const delimiter = line.includes("\t") ? "\t" : (line.includes(";") && !line.includes(",") ? ";" : ",");
         const cols = parseDelimitedLine(line, delimiter);
         const name = (cols[0] || "").trim();
-        if (!name || norm(name) === "material name" || norm(name) === "a: material name") continue;
+        const lowName = norm(name);
+        if (!name || lowName === "material name" || lowName === "a: material name" || lowName === "item" || lowName === "sl" || lowName === "sl no") continue;
 
         const unit = (cols[1] || "Pcs").trim() || "Pcs";
-        const fresh = Math.max(0, round3(parseFloat(cols[2]) || 0));
-        const used = Math.max(0, round3(parseFloat(cols[3]) || 0));
+        const fresh = cleanNum(cols[2]);
+        const used = cleanNum(cols[3]);
         const weight = (cols[4] || "-").trim() || "-";
-        const site = (cols[5] || "Godown").trim() || "Godown";
-        const person = (cols[6] || currentUser.userName).trim() || currentUser.userName;
-        const date = (cols[7] || todayStr()).trim() || todayStr();
-
-        const key = makeKey(flat(name) + "|" + norm(unit));
-        await fsSet(`${base}/stock/${key}`, { name, unit, qty: fresh, weight, lastSite: site, lastPerson: person, lastDate: date, siteMap: JSON.stringify({ [site]: fresh }), updatedAt: now });
-        // Always update used_stock even if 0 so stale used values are cleared properly
-        await fsSet(`${base}/used_stock/${key}`, { name, unit, qty: used, updatedAt: now });
-
-        await fsSet(`${base}/logs/${now}_${uid()}`, {
-          type: "IMPORT", name, qty: fresh, unit, weight, site: `${site} (Imported Fresh: ${fresh}, Used: ${used})`, person, date, by: currentUser.userName, time: now
-        });
-        imported++;
+        itemsToImport.push({ name, unit, fresh, used, weight });
       }
+
+      if (!itemsToImport.length) {
+        return alert("No valid rows found to import. Make sure Column A has the Material Name.");
+      }
+
+      if (btn) { btn.disabled = true; btn.innerText = `Importing 0 / ${itemsToImport.length}...`; }
+
+      let imported = 0;
+      let importFailed = false;
+      const baseTime = Date.now();
+      const dateStr = todayStr();
+
+      try {
+        // Process in parallel batches of 10 so 400 items import in seconds instead of minutes
+        const BATCH_SIZE = 10;
+        for (let i = 0; i < itemsToImport.length; i += BATCH_SIZE) {
+          const batch = itemsToImport.slice(i, i + BATCH_SIZE);
+          await Promise.all(batch.map(async (item, bIdx) => {
+            const now = baseTime + i + bIdx;
+            const key = resolveDocKey(item.name, item.unit);
+            const prevStock = cachedStocks.find(s => s.id === key);
+            await Promise.all([
+              fsSet(`${base}/stock/${key}`, {
+                name: item.name, unit: item.unit, qty: item.fresh, weight: item.weight, siteMap: (prevStock && prevStock.siteMap) ? prevStock.siteMap : "{}", updatedAt: now
+              }),
+              fsSet(`${base}/used_stock/${key}`, {
+                name: item.name, unit: item.unit, qty: item.used, updatedAt: now
+              }),
+              fsSet(`${base}/logs/${now}_${uid()}`, {
+                type: "IMPORT", name: item.name, qty: item.fresh, unit: item.unit, weight: item.weight,
+                site: `Bulk Import [Fresh: ${item.fresh} | Used: ${item.used}]`,
+                person: currentUser.userName, date: dateStr, by: currentUser.userName, time: now
+              })
+            ]);
+          }));
+          imported += batch.length;
+          if (btn) btn.innerText = `Importing ${imported} / ${itemsToImport.length}...`;
+        }
       } catch (e) {
-        alert("Import stopped after " + imported + " rows: " + e.message);
-        await loadData();
-        return;
+        importFailed = true;
+        alert("Import error after " + imported + " items: " + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = "Import & Add to Live Sheet"; }
       }
 
+      if (importFailed) { await loadData(); return; }
       closeImportModal();
       document.getElementById("pasteSheetArea").value = "";
-      showToast(`✅ Imported ${imported} items & logged in History!`);
+      document.getElementById("csvFileInput").value = "";
+      showToast(`✅ Successfully imported ${imported} items!`);
       await loadData();
     }
 
-    // Bug 1 Fixed: Clean CSV Export with proper escaping
     function downloadCSV(kind) {
       let rows = [];
       if (kind === "stock") {
-        rows.push(["Material Name", "Unit", "Current Qty (Fresh)", "Used Qty", "Kg / Gram", "Site Name", "Person Name", "Date"]);
+        rows.push(["Material Name", "Unit", "Current Qty (Fresh)", "Used Qty", "Kg / Gram"]);
         sheetRows.forEach(r => {
-          rows.push([r.name, r.unit, r.fresh, r.used, r.weight, r.site, r.person, r.date]);
+          rows.push([r.name, r.unit, r.fresh, r.used, r.weight]);
         });
       } else {
         rows.push(["Date", "Time", "Action", "Material Name", "Qty", "Unit", "Kg / Gram", "Site Name", "Person Name", "Entered By"]);
         cachedLogs.forEach(l => {
-          rows.push([l.date || todayStr(), fmtTime(l.time), l.type, l.name, l.qty, l.unit, l.weight || "-", l.site || "-", l.person || "-", l.by || "-"]);
+          rows.push([l.date || (l.time ? new Date(l.time).toLocaleDateString("en-GB") : ""), fmtTime(l.time), l.type, l.name, l.qty, l.unit, l.weight || "-", l.site || "-", l.person || "-", l.by || "-"]);
         });
       }
       const csvBody = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
@@ -1195,12 +1254,13 @@
         const canDelete = isLogFromToday(l) && REVERSIBLE_TYPES.includes(l.type);
         const delBtn = canDelete
           ? `<button type="button" class="mini-btn mini-no" style="margin-top:4px; padding:4px 8px; font-size:10px;" onclick="deleteTodayLog('${escapeHtml(l.id)}')">🗑️ Delete</button>`
-          : `<div class="muted" style="font-size:10px; margin-top:2px;">${isLogFromToday(l) ? "🔒 Audit entry (cannot delete)" : "🔒 Locked (Past Date)"}</div>`;
+          : `<div class="muted" style="font-size:10px; margin-top:2px;">${isLogFromToday(l) ? "🔒 Audit entry" : "🔒 Locked (Past Date)"}</div>`;
+        const siteText = (l.site && l.site !== "-") ? `📍 Site: <b>${escapeHtml(l.site)}</b> • ` : "";
         return `
         <div class="stock-row">
           <div>
             <span class="badge ${badgeClass(l.type)}">${escapeHtml(l.type)}</span> <b>${escapeHtml(l.name)}</b>
-            <div class="muted">📍 Site: <b>${escapeHtml(l.site || "-")}</b> • 👷 Person: <b>${escapeHtml(l.person || "-")}</b> • 📅 ${escapeHtml(l.date || fmtTime(l.time))}</div>
+            <div class="muted">${siteText}👷 Person: <b>${escapeHtml(l.person || "-")}</b> • 📅 ${escapeHtml(l.date || fmtTime(l.time))}</div>
           </div>
           <div style="text-align:right;">
             <b>${l.qty} ${escapeHtml(l.unit)}</b>
@@ -1221,11 +1281,7 @@
         return alert("Security Rule: Only today's (" + todayStr() + ") transactions can be deleted.");
       }
 
-      if (!confirm(`Delete this transaction from today?
-
-${log.type}: ${log.name} (${log.qty} ${log.unit})
-
-Note: Stock balance will be adjusted back automatically.`)) {
+      if (!confirm(`Delete this transaction from today?\n\n${log.type}: ${log.name} (${log.qty} ${log.unit})\n\nNote: Stock balance will be adjusted back automatically.`)) {
         return;
       }
 
@@ -1235,9 +1291,8 @@ Note: Stock balance will be adjusted back automatically.`)) {
         const qty = round3(Number(log.qty) || 0);
         const now = Date.now();
         const readMap = (doc) => { try { return doc && doc.siteMap ? JSON.parse(doc.siteMap) : {}; } catch (e) { return {}; } };
-        const bump = (m, site, d) => { if (site) m[site] = Math.max(0, round3((m[site] || 0) + d)); };
+        const bump = (m, site, d) => { if (site && site !== "-") m[site] = Math.max(0, round3((m[site] || 0) + d)); };
 
-        // Reverse the Fresh stock bucket + site balances
         if (["FRESH IN", "FRESH OUT", "USED OUT", "TRANSFER"].includes(log.type)) {
           const cur = await fsGet(`${base}/stock/${key}`);
           if (cur) {
@@ -1250,7 +1305,6 @@ Note: Stock balance will be adjusted back automatically.`)) {
             await fsSet(`${base}/stock/${key}`, { ...cur, qty: round3(q), siteMap: JSON.stringify(m), updatedAt: now });
           }
         }
-        // Reverse the Used stock bucket
         if (log.type === "USED IN" || log.type === "USED OUT") {
           const cur = await fsGet(`${base}/used_stock/${key}`);
           if (cur) {
@@ -1268,7 +1322,7 @@ Note: Stock balance will be adjusted back automatically.`)) {
       }
     }
 
-    // ---------- 7. AI STOCK MANAGER (4 EXACT QUERIES ONLY) ----------
+    // ---------- 7. AI STOCK MANAGER ----------
     function promptAiFilter(mode) {
       const label = mode === "PERSON" ? "Enter Person Name:" : mode === "SITE" ? "Enter Site Name:" : "Enter Material Name:";
       const val = prompt(label);
@@ -1328,7 +1382,7 @@ Note: Stock balance will be adjusted back automatically.`)) {
         const k = `${m.type} (${m.unit})`;
         totals[k] = round3((totals[k] || 0) + Number(m.qty || 0));
       });
-      const summaryStr = Object.entries(totals).map(([k, v]) => `<b>${k}:</b> ${v}`).join(" | ");
+      const summaryStr = Object.entries(totals).map(([k, v]) => `<b>${escapeHtml(k)}:</b> ${v}`).join(" | ");
 
       box.innerHTML = `
         <h4>${title} (${matches.length} Records)</h4>
