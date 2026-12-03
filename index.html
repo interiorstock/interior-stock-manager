@@ -162,7 +162,8 @@
             • <b>Add Good/New Stock:</b> <code>Astro light 10 Pcs Godown Akash FRESH IN</code><br>
             • <b>Issue Fresh Stock to Site:</b> <code>Hettic 20 channel 2 Set Emami Soumen FRESH OUT</code><br>
             • <b>Add Leftover/Used Stock:</b> <code>1.5mm wire 0.015 Kg Emami Pritam USED IN</code><br>
-            • <b>Issue Used Stock to Site:</b> <code>Hinges 0.5 Set Rajarhat Deep USED OUT</code><br><br>
+            • <b>Issue Used Stock to Site:</b> <code>Hinges 0.5 Set Rajarhat Deep USED OUT</code><br>
+            • <b>Move Fresh Stock between Sites:</b> <code>Astro light 5 Pcs Godown TRANSFER to Emami Akash</code><br><br>
             <i>Tap <b>Save Entry</b> to confirm or <b>Undo / Edit</b> to bring text back to edit.</i>
           </div>
         </div>
@@ -519,10 +520,8 @@
       cachedStocks = stocks;
       cachedUsed = used;
       cachedLogs = logs.sort((a, b) => (b.time || 0) - (a.time || 0));
-      if (isAdmin()) {
-        renderEditableSheet();
-        renderHistoryTab();
-      }
+      renderEditableSheet();
+      renderHistoryTab();
     }
 
     // ---------- 1. CHAT ENTRY (STRICT ACTION DETECTION + SEPARATE FRESH & USED) ----------
@@ -582,70 +581,101 @@
       inp.focus();
     }
 
-    // Bug 2 Fixed: Never defaults unknown action to OUT; requires explicit action keyword
+    // Quantity = the number that is followed by a unit (so "1.5mm wire 0.015 Kg" and "Hettic 20 channel 2 Set" work)
+    function parseQtyBlock(tokens) {
+      const numRe = /^(\d+(?:\.\d+)?)([a-zA-Z]*)$/;
+      let numIdx = -1, gluedUnit = "";
+      for (let i = 1; i < tokens.length && numIdx === -1; i++) {
+        const m = tokens[i].match(numRe);
+        if (!m) continue;
+        if (m[2] && KNOWN_UNITS.has(norm(m[2]))) { numIdx = i; gluedUnit = m[2]; }
+        else if (!m[2] && tokens[i + 1] && KNOWN_UNITS.has(norm(tokens[i + 1]))) { numIdx = i; }
+      }
+      if (numIdx === -1) {
+        for (let i = 1; i < tokens.length; i++) {
+          if (numRe.test(tokens[i])) { numIdx = i; break; }
+        }
+      }
+      if (numIdx === -1) {
+        return { error: "Valid quantity number missing! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Person" };
+      }
+      const qty = round3(parseFloat(tokens[numIdx].match(numRe)[1]));
+      if (qty <= 0) return { error: "Quantity must be greater than 0!" };
+
+      let matName = tokens.slice(0, numIdx).join(" ").trim();
+      const existingMat = cachedStocks.find(s => flat(s.name) === flat(matName)) || cachedUsed.find(u => flat(u.name) === flat(matName));
+      if (existingMat) matName = existingMat.name;
+
+      const afterNum = tokens.slice(numIdx + 1);
+      let unit = gluedUnit;
+      if (!unit && afterNum.length && KNOWN_UNITS.has(norm(afterNum[0]))) unit = afterNum.shift();
+      if (!unit) unit = existingMat ? existingMat.unit : "Pcs";
+      unit = unit.charAt(0).toUpperCase() + unit.slice(1).toLowerCase();
+
+      let weightCol = "-";
+      if (norm(unit) === "kg" || norm(unit) === "kgs") weightCol = qty + " Kg";
+      else if (norm(unit) === "gm" || norm(unit) === "gram" || norm(unit) === "grams") weightCol = qty + " Gm";
+
+      return { matName, qty, unit, weightCol, afterNum };
+    }
+
     function parseOrderedChat(rawText) {
       const actObj = detectExplicitAction(rawText);
       if (!actObj) {
         return { error: "Missing action! Please end your message with FRESH IN, FRESH OUT, USED IN, or USED OUT." };
       }
+      const formatErr = "Incomplete entry! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Person  + Action";
+
+      if (actObj.action === "TRANSFER") {
+        const parts = rawText.split(/\btransfer(?:\s+to)?\b/i);
+        const leftTokens = (parts[0] || "").split(/\s+/).filter(Boolean);
+        const rightTokens = parts.slice(1).join(" ").split(/\s+/).filter(Boolean);
+        if (leftTokens.length < 2) return { error: formatErr };
+        const q = parseQtyBlock(leftTokens);
+        if (q.error) return q;
+        if (!q.afterNum.length || !rightTokens.length) {
+          return { error: "Transfer needs From Site and To Site! Example: Astro light 5 Pcs Godown TRANSFER to Emami Akash" };
+        }
+        const fromSite = q.afterNum.join(" ");
+        let toSite = rightTokens[0], personName = currentUser.userName;
+        if (rightTokens.length >= 2) {
+          personName = rightTokens[rightTokens.length - 1];
+          toSite = rightTokens.slice(0, -1).join(" ");
+        }
+        if (flat(fromSite) === flat(toSite)) return { error: "From Site and To Site cannot be the same!" };
+        return {
+          rawText, action: "TRANSFER", matName: q.matName, qty: q.qty, unit: q.unit, weightCol: q.weightCol,
+          siteName: fromSite + " ➔ " + toSite, fromSite, toSite, personName, date: todayStr()
+        };
+      }
 
       const tokens = actObj.cleanText.split(/\s+/).filter(Boolean);
-      if (tokens.length < 2) {
-        return { error: "Incomplete entry! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Person  + Action" };
-      }
+      if (tokens.length < 2) return { error: formatErr };
+      const q = parseQtyBlock(tokens);
+      if (q.error) return q;
 
-      // Find quantity number
-      let numIdx = -1;
-      let qty = 0;
-      let gluedUnit = "";
-      for (let i = 0; i < tokens.length; i++) {
-        const m = tokens[i].match(/^(\d+(?:\.\d+)?)([a-zA-Z]*)$/);
-        if (m) {
-          numIdx = i;
-          qty = round3(parseFloat(m[1]));
-          if (m[2] && KNOWN_UNITS.has(norm(m[2]))) gluedUnit = m[2];
-          break;
-        }
-      }
-
-      if (numIdx === -1 || qty <= 0) {
-        return { error: "Valid quantity number missing! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Person" };
-      }
-
-      // 1. Material Name (before quantity)
-      let matName = tokens.slice(0, numIdx).join(" ").trim();
-      if (!matName) return { error: "Material Name must be written before quantity!" };
-
-      const existingMat = cachedStocks.find(s => flat(s.name) === flat(matName)) || cachedUsed.find(u => flat(u.name) === flat(matName));
-      if (existingMat) matName = existingMat.name;
-
-      // 2. Unit (right after quantity)
-      let afterNum = tokens.slice(numIdx + 1);
-      let unit = gluedUnit;
-      if (!unit && afterNum.length && KNOWN_UNITS.has(norm(afterNum[0]))) {
-        unit = afterNum.shift();
-      }
-      if (!unit) unit = existingMat ? existingMat.unit : "Pcs";
-      unit = unit.charAt(0).toUpperCase() + unit.slice(1).toLowerCase();
-
-      // E1: Kg / Gram column
-      let weightCol = "-";
-      if (norm(unit) === "kg" || norm(unit) === "kgs") weightCol = qty + " Kg";
-      else if (norm(unit) === "gm" || norm(unit) === "gram" || norm(unit) === "grams") weightCol = qty + " Gm";
-
-      // 3. Site Name & 4. Person Name
       let siteName = "General";
       let personName = currentUser.userName;
-      if (afterNum.length === 1) {
-        siteName = afterNum[0];
-      } else if (afterNum.length >= 2) {
-        personName = afterNum[afterNum.length - 1];
-        siteName = afterNum.slice(0, afterNum.length - 1).join(" ");
+      if (q.afterNum.length === 1) {
+        siteName = q.afterNum[0];
+      } else if (q.afterNum.length >= 2) {
+        personName = q.afterNum[q.afterNum.length - 1];
+        siteName = q.afterNum.slice(0, -1).join(" ");
       }
-
       return {
-        rawText, action: actObj.action, matName, qty, unit, weightCol, siteName, personName, date: todayStr()
+        rawText, action: actObj.action, matName: q.matName, qty: q.qty, unit: q.unit,
+        weightCol: q.weightCol, siteName, personName, date: todayStr()
       };
+    }
+
+    // Same document-key rule the chat entry uses (so Delete/Undo always hit the right document)
+    function resolveDocKey(name, unit) {
+      const n = flat(name);
+      const st = cachedStocks.find(x => flat(x.name) === n);
+      if (st) return st.id;
+      const us = cachedUsed.find(x => flat(x.name) === n);
+      if (us) return us.id;
+      return makeKey(n + "|" + norm(unit));
     }
 
     function addChatBubble(html, isUser) {
@@ -717,7 +747,12 @@
 
       try {
         const base = `saas_companies/${currentUser.companyId}`;
-        const key = makeKey(flat(p.matName) + "|" + norm(p.unit));
+        // Find existing stock doc by material name first so unit mismatch never splits rows
+        const matchedStockDoc = cachedStocks.find(s => flat(s.name) === flat(p.matName));
+        const matchedUsedDoc = cachedUsed.find(u => flat(u.name) === flat(p.matName));
+        const finalUnit = matchedStockDoc ? matchedStockDoc.unit : (matchedUsedDoc ? matchedUsedDoc.unit : p.unit);
+        const key = matchedStockDoc ? matchedStockDoc.id : (matchedUsedDoc ? matchedUsedDoc.id : makeKey(flat(p.matName) + "|" + norm(finalUnit)));
+        p.unit = finalUnit;
         const now = Date.now();
 
         const existingFresh = await fsGet(`${base}/stock/${key}`);
@@ -749,6 +784,19 @@
           }
           usedQty = round3(usedQty - p.qty);
           siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
+        } else if (p.action === "TRANSFER") {
+          if (!existingFresh) {
+            if (box) box.innerHTML = `<span style="color:#dc2626;">❌ Material not found in Fresh Stock. Add it with FRESH IN first.</span>`;
+            pendingChatDraft = null;
+            return;
+          }
+          if (p.qty > freshQty) {
+            if (box) box.innerHTML = `<span style="color:#dc2626;">❌ Insufficient Fresh Stock to transfer (Available: ${freshQty} ${p.unit})</span>`;
+            pendingChatDraft = null;
+            return;
+          }
+          siteBalances[p.fromSite] = Math.max(0, round3((siteBalances[p.fromSite] || 0) - p.qty));
+          siteBalances[p.toSite] = round3((siteBalances[p.toSite] || 0) + p.qty);
         }
 
         // Bug 3 Fixed: Preserve site-wise balance map alongside row details
@@ -757,7 +805,7 @@
           unit: p.unit,
           qty: freshQty,
           weight: p.weightCol,
-          lastSite: p.siteName,
+          lastSite: p.action === "TRANSFER" ? p.toSite : p.siteName,
           lastPerson: p.personName,
           lastDate: p.date,
           siteMap: JSON.stringify(siteBalances),
@@ -778,6 +826,7 @@
           unit: p.unit,
           weight: p.weightCol,
           site: p.siteName,
+          ...(p.action === "TRANSFER" ? { fromSite: p.fromSite, toSite: p.toSite } : {}),
           person: p.personName,
           date: p.date,
           freshAfter: freshQty,
@@ -865,16 +914,16 @@
           <td><input type="text" class="cell-inp" id="sh_s_${i}" value="${escapeHtml(r.site)}" style="width:85px;"></td>
           <td><input type="text" class="cell-inp" id="sh_p_${i}" value="${escapeHtml(r.person)}" style="width:80px;"></td>
           <td><input type="text" class="cell-inp" id="sh_d_${i}" value="${escapeHtml(r.date)}" style="width:82px;"></td>
-          <td><button type="button" class="mini-btn mini-ok" onclick="saveSheetRow('${escapeHtml(r.name).replace(/'/g, "\\'")}', ${i})">Save</button></td>
+          <td><button type="button" id="sh_btn_${i}" class="mini-btn mini-ok" onclick="saveSheetRow('${escapeHtml(r.id)}', ${i})">Save</button></td>
         </tr>
       `).join("");
     }
 
-    // Bug 5 Fixed: Rejects negative/NaN quantities, preserves siteMap, creates reliable before/after audit log
-    async function saveSheetRow(name, idx) {
-      const oldRow = sheetRows.find(r => r.name === name);
-      if (!oldRow) return;
+    async function saveSheetRow(docId, idx) {
+      const oldRow = sheetRows.find(r => r.id === docId);
+      if (!oldRow) return alert("Row not found. Please refresh the page.");
 
+      const btn = document.getElementById(`sh_btn_${idx}`);
       const unit = document.getElementById(`sh_u_${idx}`).value.trim() || "Pcs";
       const rawFresh = document.getElementById(`sh_f_${idx}`).value.trim();
       const rawUsed = document.getElementById(`sh_us_${idx}`).value.trim();
@@ -893,69 +942,81 @@
       const person = document.getElementById(`sh_p_${idx}`).value.trim() || currentUser.userName;
       const date = document.getElementById(`sh_d_${idx}`).value.trim() || todayStr();
 
-      lastSheetUndo = { ...oldRow };
+      if (btn) { btn.disabled = true; btn.innerText = "..."; }
 
-      const base = `saas_companies/${currentUser.companyId}`;
-      const key = makeKey(flat(name) + "|" + norm(unit));
-      const now = Date.now();
+      try {
+        lastSheetUndo = { ...oldRow };
+        const base = `saas_companies/${currentUser.companyId}`;
+        const key = docId || makeKey(flat(oldRow.name) + "|" + norm(unit));
+        const now = Date.now();
 
-      await fsSet(`${base}/stock/${key}`, {
-        name, unit, qty: fresh, weight, lastSite: site, lastPerson: person, lastDate: date, siteMap: oldRow.siteMap || "{}", updatedAt: now
-      });
-      await fsSet(`${base}/used_stock/${key}`, {
-        name, unit, qty: used, updatedAt: now
-      });
+        await fsSet(`${base}/stock/${key}`, {
+          name: oldRow.name, unit, qty: fresh, weight, lastSite: site, lastPerson: person, lastDate: date, siteMap: oldRow.siteMap || "{}", updatedAt: now
+        });
+        await fsSet(`${base}/used_stock/${key}`, {
+          name: oldRow.name, unit, qty: used, updatedAt: now
+        });
 
-      await fsSet(`${base}/logs/${now}_${uid()}`, {
-        type: "ADJUSTMENT",
-        name,
-        qty: fresh,
-        unit,
-        weight,
-        site: `${site} [Fresh: ${oldRow.fresh} → ${fresh} | Used: ${oldRow.used} → ${used}]`,
-        person,
-        date,
-        freshAfter: fresh,
-        usedAfter: used,
-        by: currentUser.userName,
-        time: now
-      });
+        await fsSet(`${base}/logs/${now}_${uid()}`, {
+          type: "ADJUSTMENT",
+          name: oldRow.name,
+          qty: fresh,
+          unit,
+          weight,
+          site: `${site} [Fresh: ${oldRow.fresh} → ${fresh} | Used: ${oldRow.used} → ${used}]`,
+          person,
+          date,
+          freshAfter: fresh,
+          usedAfter: used,
+          by: currentUser.userName,
+          time: now
+        });
 
-      showToast(`✓ Saved ${name}`);
-      await loadData();
+        showToast(`✓ Updated ${oldRow.name}`);
+        await loadData();
+      } catch (e) {
+        alert("Sheet Save Error: " + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = "Save"; }
+      }
     }
 
     // Bug 5 Fixed: Undo also logs an audit entry in App History
     async function undoLastSheetEdit() {
       if (!lastSheetUndo) return showToast("Nothing to undo in sheet.");
       const r = lastSheetUndo;
-      const base = `saas_companies/${currentUser.companyId}`;
-      const key = makeKey(flat(r.name) + "|" + norm(r.unit));
-      const now = Date.now();
+      try {
+        const base = `saas_companies/${currentUser.companyId}`;
+        const key = r.id || makeKey(flat(r.name) + "|" + norm(r.unit));
+        const now = Date.now();
 
-      await fsSet(`${base}/stock/${key}`, {
-        name: r.name, unit: r.unit, qty: r.fresh, weight: r.weight, lastSite: r.site, lastPerson: r.person, lastDate: r.date, siteMap: r.siteMap || "{}", updatedAt: now
-      });
-      await fsSet(`${base}/used_stock/${key}`, {
-        name: r.name, unit: r.unit, qty: r.used, updatedAt: now
-      });
+        await fsSet(`${base}/stock/${key}`, {
+          name: r.name, unit: r.unit, qty: r.fresh, weight: r.weight, lastSite: r.site, lastPerson: r.person, lastDate: r.date, siteMap: r.siteMap || "{}", updatedAt: now
+        });
+        await fsSet(`${base}/used_stock/${key}`, {
+          name: r.name, unit: r.unit, qty: r.used, updatedAt: now
+        });
+        await fsSet(`${base}/logs/${now}_${uid()}`, {
+          type: "ADJUSTMENT",
+          name: r.name,
+          qty: r.fresh,
+          unit: r.unit,
+          weight: r.weight,
+          site: `${r.site} [UNDO Edit ➔ Reverted to Fresh: ${r.fresh}, Used: ${r.used}]`,
+          person: r.person,
+          date: todayStr(),
+          freshAfter: r.fresh,
+          usedAfter: r.used,
+          by: currentUser.userName,
+          time: now
+        });
 
-      await fsSet(`${base}/logs/${now}_${uid()}`, {
-        type: "ADJUSTMENT",
-        name: r.name,
-        qty: r.fresh,
-        unit: r.unit,
-        weight: r.weight,
-        site: `${r.site} [UNDO Edit ➔ Reverted to Fresh: ${r.fresh}, Used: ${r.used}]`,
-        person: r.person,
-        date: todayStr(),
-        by: currentUser.userName,
-        time: now
-      });
-
-      lastSheetUndo = null;
-      showToast(`↩️ Reverted ${r.name} & logged in History`);
-      await loadData();
+        lastSheetUndo = null;
+        showToast(`↩️ Reverted ${r.name} & logged in History`);
+        await loadData();
+      } catch (e) {
+        alert("Undo failed: " + e.message);
+      }
     }
 
     async function addNewRowPrompt() {
@@ -973,6 +1034,11 @@
       const site = prompt("5. Site Name:", "Godown") || "Godown";
       const person = prompt("6. Person Name:", currentUser.userName) || currentUser.userName;
 
+      if (cachedStocks.some(s => flat(s.name) === flat(name)) || cachedUsed.some(u => flat(u.name) === flat(name))) {
+        return alert("This material already exists. Please edit it directly in the sheet.");
+      }
+
+      try {
       const base = `saas_companies/${currentUser.companyId}`;
       const key = makeKey(flat(name) + "|" + norm(unit));
       const now = Date.now();
@@ -989,6 +1055,9 @@
       });
       showToast("✓ New row added");
       await loadData();
+      } catch (e) {
+        alert("Add row failed: " + e.message);
+      }
     }
 
     // ---------- 6. BULK IMPORT (BUG 1 & 6 FIXED: PROPER CSV PARSER, NO OVERWRITE LOSS, LOGS HISTORY) ----------
@@ -1033,6 +1102,7 @@
       const now = Date.now();
       let imported = 0;
 
+      try {
       for (const line of lines) {
         const delimiter = line.includes("\t") ? "\t" : ",";
         const cols = parseDelimitedLine(line, delimiter);
@@ -1056,6 +1126,11 @@
           type: "IMPORT", name, qty: fresh, unit, weight, site: `${site} (Imported Fresh: ${fresh}, Used: ${used})`, person, date, by: currentUser.userName, time: now
         });
         imported++;
+      }
+      } catch (e) {
+        alert("Import stopped after " + imported + " rows: " + e.message);
+        await loadData();
+        return;
       }
 
       closeImportModal();
@@ -1089,6 +1164,8 @@
     }
 
     // ---------- 3. APP HISTORY TAB (WITH TODAY-ONLY DELETE & STOCK REVERSAL) ----------
+    const REVERSIBLE_TYPES = ["FRESH IN", "FRESH OUT", "USED IN", "USED OUT", "TRANSFER"];
+
     function isLogFromToday(l) {
       const today = todayStr();
       if (l.date && String(l.date).trim() === today) return true;
@@ -1115,10 +1192,10 @@
         return;
       }
       box.innerHTML = list.slice(0, 150).map(l => {
-        const canDelete = isLogFromToday(l);
+        const canDelete = isLogFromToday(l) && REVERSIBLE_TYPES.includes(l.type);
         const delBtn = canDelete
           ? `<button type="button" class="mini-btn mini-no" style="margin-top:4px; padding:4px 8px; font-size:10px;" onclick="deleteTodayLog('${escapeHtml(l.id)}')">🗑️ Delete</button>`
-          : `<div class="muted" style="font-size:10px; margin-top:2px;">🔒 Locked (Past Date)</div>`;
+          : `<div class="muted" style="font-size:10px; margin-top:2px;">${isLogFromToday(l) ? "🔒 Audit entry (cannot delete)" : "🔒 Locked (Past Date)"}</div>`;
         return `
         <div class="stock-row">
           <div>
@@ -1154,24 +1231,32 @@ Note: Stock balance will be adjusted back automatically.`)) {
 
       try {
         const base = `saas_companies/${currentUser.companyId}`;
-        const key = makeKey(flat(log.name) + "|" + norm(log.unit));
+        const key = resolveDocKey(log.name, log.unit);
         const qty = round3(Number(log.qty) || 0);
         const now = Date.now();
+        const readMap = (doc) => { try { return doc && doc.siteMap ? JSON.parse(doc.siteMap) : {}; } catch (e) { return {}; } };
+        const bump = (m, site, d) => { if (site) m[site] = Math.max(0, round3((m[site] || 0) + d)); };
 
-        // Reverse stock balance if it was a stock movement
-        if (log.type === "FRESH IN" || log.type === "FRESH OUT") {
-          const curDoc = await fsGet(`${base}/stock/${key}`);
-          if (curDoc) {
-            const curQty = Number(curDoc.qty) || 0;
-            const nextQty = round3(log.type === "FRESH IN" ? Math.max(0, curQty - qty) : curQty + qty);
-            await fsSet(`${base}/stock/${key}`, { ...curDoc, qty: nextQty, updatedAt: now });
+        // Reverse the Fresh stock bucket + site balances
+        if (["FRESH IN", "FRESH OUT", "USED OUT", "TRANSFER"].includes(log.type)) {
+          const cur = await fsGet(`${base}/stock/${key}`);
+          if (cur) {
+            let q = Number(cur.qty) || 0;
+            const m = readMap(cur);
+            if (log.type === "FRESH IN") { q = Math.max(0, q - qty); bump(m, log.site, -qty); }
+            else if (log.type === "FRESH OUT") { q = q + qty; bump(m, log.site, -qty); }
+            else if (log.type === "USED OUT") { bump(m, log.site, -qty); }
+            else { bump(m, log.fromSite, qty); bump(m, log.toSite, -qty); }
+            await fsSet(`${base}/stock/${key}`, { ...cur, qty: round3(q), siteMap: JSON.stringify(m), updatedAt: now });
           }
-        } else if (log.type === "USED IN" || log.type === "USED OUT") {
-          const curDoc = await fsGet(`${base}/used_stock/${key}`);
-          if (curDoc) {
-            const curQty = Number(curDoc.qty) || 0;
-            const nextQty = round3(log.type === "USED IN" ? Math.max(0, curQty - qty) : curQty + qty);
-            await fsSet(`${base}/used_stock/${key}`, { ...curDoc, qty: nextQty, updatedAt: now });
+        }
+        // Reverse the Used stock bucket
+        if (log.type === "USED IN" || log.type === "USED OUT") {
+          const cur = await fsGet(`${base}/used_stock/${key}`);
+          if (cur) {
+            const q = Number(cur.qty) || 0;
+            const next = round3(log.type === "USED IN" ? Math.max(0, q - qty) : q + qty);
+            await fsSet(`${base}/used_stock/${key}`, { ...cur, qty: next, updatedAt: now });
           }
         }
 
@@ -1295,20 +1380,24 @@ Note: Stock balance will be adjusted back automatically.`)) {
     async function approveStaff(id) {
       const activeCount = cachedStaff.filter(s => s.status === "active").length;
       if (activeCount >= MAX_STAFF) return alert(`Maximum ${MAX_STAFF} active staff allowed. Remove an existing member first.`);
-      await fsPatch(`saas_companies/${currentUser.companyId}/staff/${id}`, { status: "active", approvedAt: Date.now() });
-      showToast("✓ Staff Approved");
-      loadStaffList();
+      try {
+        await fsPatch(`saas_companies/${currentUser.companyId}/staff/${id}`, { status: "active", approvedAt: Date.now() });
+        showToast("✓ Staff Approved");
+        loadStaffList();
+      } catch (e) { alert("Approve failed: " + e.message); }
     }
 
     async function removeStaff(id) {
       if (!confirm("Remove this staff member?")) return;
-      await fsDelete(`saas_companies/${currentUser.companyId}/staff/${id}`);
-      showToast("Staff Removed");
-      loadStaffList();
+      try {
+        await fsDelete(`saas_companies/${currentUser.companyId}/staff/${id}`);
+        showToast("Staff Removed");
+        loadStaffList();
+      } catch (e) { alert("Remove failed: " + e.message); }
     }
 
     // ---------- Tabs & Events ----------
-    function switchTab(tabId, btn) {
+    async function switchTab(tabId, btn) {
       if (tabId !== "chatTab" && !isAdmin()) return;
       ["chatTab", "sheetTab", "historyTab", "aiTab", "staffTab"].forEach(id => {
         document.getElementById(id).style.display = (id === tabId) ? "block" : "none";
@@ -1316,8 +1405,14 @@ Note: Stock balance will be adjusted back automatically.`)) {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
       hideAc();
-      if (tabId === "sheetTab") renderEditableSheet();
-      if (tabId === "historyTab") renderHistoryTab();
+      if (tabId === "sheetTab") {
+        renderEditableSheet();
+        await loadData();
+      }
+      if (tabId === "historyTab") {
+        renderHistoryTab();
+        await loadData();
+      }
       if (tabId === "staffTab") loadStaffList();
     }
 
