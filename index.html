@@ -36,11 +36,17 @@
     .tab-btn { flex: 1; padding: 9px 8px; border-radius: 7px; border: none; background: transparent; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap; }
     .tab-btn.active { background: #0f172a; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
 
+    /* Dual Sheet Selector Buttons */
+    .sheet-switcher { display: flex; gap: 6px; margin-bottom: 10px; align-items: center; }
+    .sh-pill { flex: 1; padding: 10px 8px; border-radius: 9px; border: 2px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 12.5px; font-weight: 700; cursor: pointer; text-align: center; transition: all 0.15s; }
+    .sh-pill.active { background: #0284c7; border-color: #0284c7; color: #fff; box-shadow: 0 2px 5px rgba(2,132,199,0.25); }
+    .sh-edit-btn { padding: 10px 11px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; color: #0f172a; flex-shrink: 0; }
+
     /* Tagline Banner */
     .tagline-bar { background: #e0f2fe; border: 1px solid #7dd3fc; color: #0369a1; padding: 8px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; margin-bottom: 8px; line-height: 1.45; }
 
     /* 1. Chat Entry System */
-    .chat-window { background: #e5ddd5; border-radius: 12px; padding: 12px; height: 330px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; border: 1px solid #cbd5e1; }
+    .chat-window { background: #e5ddd5; border-radius: 12px; padding: 12px; height: 315px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; border: 1px solid #cbd5e1; }
     .msg { max-width: 90%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; position: relative; word-wrap: break-word; }
     .msg-user { align-self: flex-end; background: #dcf8c6; color: #0f172a; border-bottom-right-radius: 2px; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
     .msg-bot { align-self: flex-start; background: #fff; color: #1e293b; border-bottom-left-radius: 2px; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
@@ -81,6 +87,8 @@
     .badge-used-out { background: #fef3c7; color: #92400e; }
     .badge-trans { background: #e0f2fe; color: #075985; }
     .badge-adj { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
+    .badge-sh1 { background: #dbeafe; color: #1e40af; }
+    .badge-sh2 { background: #fae8ff; color: #86198f; }
     .muted { color: #64748b; font-size: 12px; }
     .ai-reply-box { background: #f8fafc; border-left: 4px solid #4f46e5; padding: 12px; border-radius: 8px; margin-top: 10px; font-size: 13px; line-height: 1.6; }
     .ai-reply-box h4 { color: #3730a3; margin: 8px 0 4px; }
@@ -95,7 +103,7 @@
 
   <div class="topbar">
     <div>
-      <h1><span id="brandTitle">Interior Stock Manager</span><span id="syncBadge" class="sync-pill">⚡ Live</span></h1>
+      <h1><span id="brandTitle">Interior Stock Manager</span><span id="syncBadge" class="sync-pill">⚡ RTDB Live</span></h1>
       <small id="subTitle">Fresh &amp; Used Stock • Live Sheet • AI Audit</small>
     </div>
     <button id="logoutBtn" class="btn-outline" style="display:none;" onclick="logoutUser()">Logout</button>
@@ -133,9 +141,9 @@
   <!-- Bulk Import Modal -->
   <div id="importModal" class="overlay" style="display:none;">
     <div class="overlay-box">
-      <h2 style="margin-bottom:8px;">📤 Import Live Stock Sheet</h2>
-      <p class="muted" style="margin-bottom:8px;">Upload a CSV file or paste rows copied from Google Sheets / Excel.<br>Columns: <b>Material Name | Unit | Current Qty (Fresh) | Used Qty | Kg / Gram | Group (optional)</b></p>
-      <p style="margin-bottom:8px; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; padding:8px; border-radius:8px; font-size:12px; font-weight:700;">⚠️ Import REPLACES the whole Live Sheet. All current rows are deleted and your rows are added in exactly the same order as your file. History is not changed.</p>
+      <h2 style="margin-bottom:8px;">📤 Import into <span id="importTargetSheetName">Ply Shop</span></h2>
+      <p class="muted" style="margin-bottom:8px;">Upload a CSV file or paste up to 1,000+ rows copied from Google Sheets / Excel.<br>Columns: <b>Material Name | Unit | Current Qty (Fresh) | Used Qty | Kg / Gram | Group (optional)</b></p>
+      <p style="margin-bottom:8px; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; padding:8px; border-radius:8px; font-size:12px; font-weight:700;">⚠️ Import REPLACES only the selected sheet (<span id="importTargetSheetWarn">Ply Shop</span>). The other sheet and History are not touched.</p>
       <input type="file" id="csvFileInput" accept=".csv,.txt" onchange="handleCsvFileUpload(event)">
       <textarea id="pasteSheetArea" rows="6" placeholder="Paste rows from Excel or Google Sheets here...&#10;Example:&#10;Astro light, Pcs, 10, 0, -, Lights&#10;1.5mm wire, Kg, 5, 0.5, 5 Kg, Wire"></textarea>
       <button type="button" id="importRunBtn" class="btn btn-primary" onclick="processBulkImport()">Replace Sheet with this Import</button>
@@ -156,20 +164,24 @@
     <!-- 1. CHAT BASED AUTOMATIC ENTRY -->
     <div id="chatTab">
       <div class="card" style="padding:10px;">
+        <div class="sheet-switcher">
+          <button type="button" id="chatShBtn1" class="sh-pill active" onclick="selectChatSheet(1)">🏢 Ply Shop</button>
+          <button type="button" id="chatShBtn2" class="sh-pill" onclick="selectChatSheet(2)">🏬 Office</button>
+        </div>
+
         <div class="tagline-bar">
-          📌 Entry Order: 1. Material Name &nbsp;➔&nbsp; 2. Qty &amp; Unit (Pcs / Set / Coil / Kg) &nbsp;➔&nbsp; 3. Site (Optional for FRESH IN) &nbsp;➔&nbsp; 4. Person &nbsp;➔&nbsp; Action (FRESH IN / FRESH OUT / USED IN / USED OUT)
+          📌 Order: 1. Material &nbsp;➔&nbsp; 2. Qty &amp; Unit &nbsp;➔&nbsp; 3. Site &nbsp;➔&nbsp; 4. Receiver/Mistri Name (Optional) &nbsp;➔&nbsp; Action (FRESH IN / FRESH OUT / USED IN / USED OUT)
         </div>
 
         <div id="chatWindow" class="chat-window">
           <div class="msg msg-bot">
-            👋 <b>Welcome!</b> Fresh Stock and Used Stock are completely separate:<br><br>
-            • <b>Add Fresh Stock (No Site / Vendor):</b> <code>Astro light 10 Pcs Akash FRESH IN</code><br>
-            • <b>Add Fresh Stock (From Site):</b> <code>Astro light 10 Pcs Emami Akash FRESH IN</code><br>
-            • <b>Issue Fresh Stock to Site:</b> <code>Hettic 20 channel 2 Set Emami Soumen FRESH OUT</code><br>
-            • <b>Add Leftover/Used Stock:</b> <code>1.5mm wire 0.015 Kg Emami Pritam USED IN</code><br>
-            • <b>Issue Used Stock to Site:</b> <code>Hinges 0.5 Set Rajarhat Deep USED OUT</code><br>
-            • <b>Move Fresh Stock between Sites:</b> <code>Astro light 5 Pcs Godown TRANSFER to Emami Akash</code><br><br>
-            <i>Live sync — changes appear on every device instantly. Internet connection is required.</i>
+            👋 <b>Welcome!</b> First tap <b>Ply Shop</b> or <b>Office</b> above, then type your entry:<br><br>
+            • <b>With Mistri/Receiver Name:</b> <code>4" PVC BUFFER 2 Pcs Emami Raju FRESH OUT</code><br>
+            • <b>Without Receiver Name (shows Person: -):</b> <code>4" PVC BUFFER 2 Pcs Emami FRESH OUT</code><br>
+            • <b>Fresh Stock In (Vendor / No Site):</b> <code>Astro light 10 Pcs FRESH IN</code><br>
+            • <b>Leftover/Used Stock In:</b> <code>1.5mm wire 0.015 Kg Emami Pritam USED IN</code><br>
+            • <b>Transfer between Sites:</b> <code>Astro light 5 Pcs Godown TRANSFER to Emami Raju</code><br><br>
+            <i>Powered by Firebase Realtime Database — unlimited reads within 10GB/mo free tier &amp; instant sync.</i>
           </div>
         </div>
 
@@ -183,17 +195,23 @@
 
         <div class="chat-input-box">
           <div id="chatAcPopup" class="ac-popup"></div>
-          <input type="text" id="chatInput" autocomplete="off" placeholder="1. Material  2. Qty Unit  3. Site  4. Person  FRESH IN/OUT or USED IN/OUT..." oninput="handleChatTyping(this.value)">
+          <input type="text" id="chatInput" autocomplete="off" placeholder="1. Material  2. Qty Unit  3. Site  4. Mistri Name (opt)  Action..." oninput="handleChatTyping(this.value)">
           <button type="button" class="chat-send-btn" onclick="prepareChatEntry()">➤</button>
         </div>
       </div>
     </div>
 
-    <!-- 2. LIVE EDITABLE SPREADSHEET (A–F FULL EDIT & DELETE) -->
+    <!-- 2. LIVE EDITABLE SPREADSHEET -->
     <div id="sheetTab" style="display:none;">
       <div class="card">
+        <div class="sheet-switcher">
+          <button type="button" id="viewShBtn1" class="sh-pill active" onclick="selectViewSheet(1)">🏢 Ply Shop</button>
+          <button type="button" id="viewShBtn2" class="sh-pill" onclick="selectViewSheet(2)">🏬 Office</button>
+          <button type="button" class="sh-edit-btn" title="Rename Sheets" onclick="renameSheetTitles()">✏️ Rename</button>
+        </div>
+
         <h2>
-          <span>📊 Live Stock Spreadsheet (A–F)</span>
+          <span>📊 <span id="activeSheetHeading">Ply Shop</span> (A–F)</span>
           <span id="sheetCountBadge" class="badge badge-trans">0 Rows</span>
         </h2>
         <div class="sheet-toolbar">
@@ -205,7 +223,7 @@
         <select id="sheetGroupFilter" onchange="renderEditableSheet()"><option value="">All Groups</option></select>
         <datalist id="groupList"></datalist>
         <input type="text" id="sheetSearchInput" placeholder="🔍 Search Material, Group or Unit..." oninput="renderEditableSheet(this.value)">
-        <p class="muted" style="margin-bottom:8px;">Edit any cell (including <b>Material Name</b> and <b>Group</b>) and tap <b>Save</b>. Tap <b>🗑️</b> to delete a row — <b>Undo Last Edit</b> brings it back. Rows appear in the same order as your imported CSV.</p>
+        <p class="muted" style="margin-bottom:8px;">Edit any cell (including <b>Material Name</b> and <b>Group</b>) and tap <b>Save</b>. Tap <b>🗑️</b> to delete a row — <b>Undo Last Edit</b> brings it back. Rows appear in exact CSV order.</p>
 
         <div class="sheet-table-wrap">
           <table class="live-sheet">
@@ -223,10 +241,11 @@
             <tbody id="sheetTableBody"></tbody>
           </table>
         </div>
+        <div id="sheetShowMoreWrap" style="margin-top:8px;"></div>
       </div>
     </div>
 
-    <!-- 3. SEPARATE APP HISTORY -->
+    <!-- 3. UNIFIED APP HISTORY -->
     <div id="historyTab" style="display:none;">
       <div class="card">
         <h2>
@@ -237,7 +256,12 @@
           </span>
         </h2>
         <div id="histStatus" class="muted" style="margin-bottom:6px;"></div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+          <select id="histSheetFilter" onchange="clearLogSelection()" style="margin:0;">
+            <option value="">All Sheets</option>
+            <option value="1" id="histShOpt1">Ply Shop</option>
+            <option value="2" id="histShOpt2">Office</option>
+          </select>
           <select id="histTypeFilter" onchange="clearLogSelection()" style="margin:0;">
             <option value="">All Actions</option>
             <option value="FRESH IN">FRESH IN</option>
@@ -248,8 +272,8 @@
             <option value="ADJUSTMENT">SHEET EDIT / UNDO</option>
             <option value="IMPORT">BULK IMPORT</option>
           </select>
-          <input type="text" id="histSearchInput" placeholder="Filter by Material, Site, Person..." oninput="clearLogSelection()" style="margin:0;">
         </div>
+        <input type="text" id="histSearchInput" placeholder="Filter by Material, Site, Mistri/Person, or Entered By..." oninput="clearLogSelection()" style="margin-bottom:8px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; margin-bottom:8px;">
           <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700;">
             <input type="checkbox" id="histSelectAll" onchange="toggleSelectAllLogs(this.checked)" style="width:18px; height:18px; margin:0;">
@@ -262,19 +286,19 @@
       </div>
     </div>
 
-    <!-- 4. AI STOCK MANAGER -->
+    <!-- 4. UNIFIED AI STOCK MANAGER -->
     <div id="aiTab" style="display:none;">
       <div class="card">
         <h2>🤖 AI Stock Manager</h2>
-        <p class="muted" style="margin-bottom:10px;">Tap a button below or type a Person, Site, or Material name to view its complete history:</p>
+        <p class="muted" style="margin-bottom:10px;">Tap a button below or type a Mistri/Receiver, Staff/Admin, Site, or Material name:</p>
         <div class="chat-chips" style="flex-wrap:wrap;">
-          <button type="button" class="c-chip" style="background:#fee2e2; color:#991b1b; border-color:#fca5a5;" onclick="runSpecificAi('DUPLICATE')">1. 🔁 Check Back-to-Back Duplicate Entries</button>
-          <button type="button" class="c-chip" style="background:#e0e7ff; color:#3730a3; border-color:#a5b4fc;" onclick="promptAiFilter('PERSON')">2. 👷 Person Complete History</button>
-          <button type="button" class="c-chip" style="background:#dcfce7; color:#166534; border-color:#86efac;" onclick="promptAiFilter('SITE')">3. 📍 Site Complete History</button>
-          <button type="button" class="c-chip" style="background:#fef3c7; color:#92400e; border-color:#fcd34d;" onclick="promptAiFilter('MATERIAL')">4. 📦 Material Complete History</button>
+          <button type="button" class="c-chip" style="background:#fee2e2; color:#991b1b; border-color:#fca5a5;" onclick="runSpecificAi('DUPLICATE')">1. 🔁 Check Duplicate Entries</button>
+          <button type="button" class="c-chip" style="background:#e0e7ff; color:#3730a3; border-color:#a5b4fc;" onclick="promptAiFilter('PERSON')">2. 👷 Person / Biller History</button>
+          <button type="button" class="c-chip" style="background:#dcfce7; color:#166534; border-color:#86efac;" onclick="promptAiFilter('SITE')">3. 📍 Site History</button>
+          <button type="button" class="c-chip" style="background:#fef3c7; color:#92400e; border-color:#fcd34d;" onclick="promptAiFilter('MATERIAL')">4. 📦 Material History</button>
         </div>
         <div style="display:flex; gap:6px; margin-top:6px;">
-          <input type="text" id="aiQueryInput" placeholder="Type Person, Site, or Material name..." style="margin:0;">
+          <input type="text" id="aiQueryInput" placeholder="Type Mistri, Staff/Admin, Site, or Material..." style="margin:0;">
           <button type="button" class="btn btn-ai" style="width:auto; padding:0 16px;" onclick="runSpecificAi('SEARCH')">Search</button>
         </div>
         <div id="aiResponseBox" class="ai-reply-box" style="display:none;"></div>
@@ -291,18 +315,16 @@
     </div>
   </div>
 
-  <!-- Official Firebase SDK v10.12.2 with IndexedDB Offline Persistence & Real-time Listeners -->
+  <!-- Official Firebase Realtime Database SDK v10.12.2 (Online-Only, No Read-Count Quota Limit) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      initializeFirestore, memoryLocalCache,
-      doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, onSnapshot, writeBatch, runTransaction
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+      getDatabase, ref, get, set, update, remove, onValue, runTransaction, query, orderByKey, limitToLast
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    const PROJECT_ID = "interior-stock-app-c7a1f";
-    const app = initializeApp({ projectId: PROJECT_ID });
-    // Online-only mode: nothing is stored for offline use. Every screen reads live data from the server.
-    const db = initializeFirestore(app, { localCache: memoryLocalCache() });
+    const DATABASE_URL = "https://interior-stock-app-c7a1f-default-rtdb.firebaseio.com";
+    const app = initializeApp({ databaseURL: DATABASE_URL });
+    const rtdb = getDatabase(app);
 
     const LOW_STOCK_LIMIT = 5;
     const MAX_STAFF = 3;
@@ -311,11 +333,16 @@
     let currentUser = null;
     try { currentUser = JSON.parse(localStorage.getItem("is_user") || "null"); } catch (e) {}
     let companyData = {};
+    let sheetNames = { 1: "Ply Shop", 2: "Office" };
+    let activeChatSheet = 1;
+    let activeViewSheet = 1;
+
     let cachedStocks = [];
     let cachedUsed = [];
     let cachedLogs = [];
     let cachedStaff = [];
     let sheetRows = [];
+    let sheetRenderLimit = 250;
     let pendingChatDraft = null;
     let lastSheetUndo = null;
     let acState = null;
@@ -323,16 +350,22 @@
     let unsubscribers = [];
 
     function isOnline() { return navigator.onLine !== false; }
+    let rtdbConnected = null;
     function updateOnlineBadge() {
       const b = document.getElementById("syncBadge");
       const bar = document.getElementById("offlineBar");
       const on = isOnline();
-      if (b) { b.style.background = on ? "#16a34a" : "#dc2626"; b.textContent = on ? "⚡ Live" : "📴 No Internet"; }
+      if (b) {
+        if (!on) { b.style.background = "#dc2626"; b.textContent = "📴 No Internet"; }
+        else if (rtdbConnected === true) { b.style.background = "#16a34a"; b.textContent = "⚡ RTDB Live"; }
+        else { b.style.background = "#d97706"; b.textContent = "⏳ Connecting..."; }
+      }
       if (bar) bar.style.display = on ? "none" : "block";
     }
     window.addEventListener("online", updateOnlineBadge);
     window.addEventListener("offline", updateOnlineBadge);
     updateOnlineBadge();
+    onValue(ref(rtdb, ".info/connected"), s => { rtdbConnected = s.val() === true; updateOnlineBadge(); });
 
     function requireOnline() {
       if (isOnline()) return true;
@@ -340,23 +373,17 @@
       return false;
     }
     function errMsg(e) {
-      const code = e && e.code ? String(e.code) : "";
       const msg = e && e.message ? e.message : String(e);
-      if (code.includes("resource-exhausted") || /quota/i.test(msg)) return "Database daily free limit reached. Your data is safe. Try again after about 1:30 PM IST.";
-      if (code.includes("permission-denied")) return "Not allowed by the database rules.";
-      if (code.includes("unavailable") || /offline/i.test(msg)) return "Cannot reach the server. Check your internet and try again.";
+      if (/permission_denied/i.test(msg)) return "Permission denied by Realtime Database Rules. Please publish the RTDB rules.";
+      if (/network|unavailable|offline/i.test(msg)) return "Cannot reach Realtime Database. Check your internet connection.";
       return msg;
     }
     function withTimeout(promise, ms, message) {
       let t;
       const timeout = new Promise((_, rej) => {
-        t = setTimeout(() => rej(new Error(message || "No response from the server (slow or no internet). The change may still be saved — check before trying again.")), ms || 20000);
+        t = setTimeout(() => rej(new Error(message || "No response from Realtime Database. Check your internet.")), ms || 25000);
       });
       return Promise.race([promise, timeout]).finally(() => clearTimeout(t));
-    }
-    function commitSafe(batch) {
-      if (!isOnline()) return Promise.reject(new Error("No internet connection. Please connect and try again."));
-      return withTimeout(batch.commit(), 20000);
     }
 
     function isAdmin() { return !!currentUser && currentUser.role === "admin"; }
@@ -406,9 +433,78 @@
       document.body.appendChild(t);
       setTimeout(() => t.remove(), ms || 2400);
     }
+    function mapObjToArray(obj) {
+      if (!obj || typeof obj !== "object") return [];
+      return Object.entries(obj).map(([id, val]) => ({ id, ...(val && typeof val === "object" ? val : {}) }));
+    }
 
-    // ---------- Auth & Real-Time Listeners ----------
+    // ---------- Dual Sheet Helpers ----------
+    function docSheetId(d) {
+      const s = Number(d && d.sheetId);
+      return s === 2 ? 2 : 1;
+    }
+    function sheetLabel(id) {
+      return Number(id) === 2 ? sheetNames[2] : sheetNames[1];
+    }
+    function updateSheetLabelsUi() {
+      const s1 = sheetNames[1], s2 = sheetNames[2];
+      const cb1 = document.getElementById("chatShBtn1");
+      const cb2 = document.getElementById("chatShBtn2");
+      const vb1 = document.getElementById("viewShBtn1");
+      const vb2 = document.getElementById("viewShBtn2");
+      if (cb1) { cb1.textContent = "🏢 " + s1; cb1.classList.toggle("active", activeChatSheet === 1); }
+      if (cb2) { cb2.textContent = "🏬 " + s2; cb2.classList.toggle("active", activeChatSheet === 2); }
+      if (vb1) { vb1.textContent = "🏢 " + s1; vb1.classList.toggle("active", activeViewSheet === 1); }
+      if (vb2) { vb2.textContent = "🏬 " + s2; vb2.classList.toggle("active", activeViewSheet === 2); }
+
+      const head = document.getElementById("activeSheetHeading");
+      if (head) head.textContent = sheetLabel(activeViewSheet);
+
+      const hOpt1 = document.getElementById("histShOpt1");
+      const hOpt2 = document.getElementById("histShOpt2");
+      if (hOpt1) hOpt1.textContent = s1;
+      if (hOpt2) hOpt2.textContent = s2;
+    }
+
+    function selectChatSheet(num) {
+      activeChatSheet = num === 2 ? 2 : 1;
+      updateSheetLabelsUi();
+      hideAc();
+    }
+
+    function selectViewSheet(num) {
+      activeViewSheet = num === 2 ? 2 : 1;
+      sheetRenderLimit = 250;
+      updateSheetLabelsUi();
+      renderEditableSheet();
+    }
+
+    async function renameSheetTitles() {
+      if (!isAdmin() || !requireOnline()) return;
+      const n1 = prompt("Enter Name for Sheet 1:", sheetNames[1]);
+      if (n1 === null) return;
+      const n2 = prompt("Enter Name for Sheet 2:", sheetNames[2]);
+      if (n2 === null) return;
+      const clean1 = n1.trim() || "Ply Shop";
+      const clean2 = n2.trim() || "Office";
+      try {
+        await withTimeout(update(ref(rtdb, `saas_companies/${currentUser.companyId}/meta`), {
+          sheet1Name: clean1,
+          sheet2Name: clean2
+        }), 15000);
+        sheetNames[1] = clean1;
+        sheetNames[2] = clean2;
+        updateSheetLabelsUi();
+        renderHistoryTab();
+        showToast(`✓ Renamed sheets to "${clean1}" & "${clean2}"`);
+      } catch (e) {
+        alert("Rename failed: " + errMsg(e));
+      }
+    }
+
+    // ---------- Auth & Real-Time RTDB Listeners ----------
     async function handleLogin() {
+      if (!requireOnline()) return;
       const statusEl = document.getElementById("statusMsg");
       const btn = document.getElementById("loginBtn");
       const companyName = document.getElementById("companyNameInput").value.trim();
@@ -434,35 +530,36 @@
 
       try {
         const companyId = email.replace(/[^a-z0-9]/g, "_");
-        const compRef = doc(db, "saas_companies", companyId);
-        const compSnap = await getDoc(compRef);
-        let existing = compSnap.exists() ? compSnap.data() : null;
+        const metaRef = ref(rtdb, `saas_companies/${companyId}/meta`);
+        const metaSnap = await withTimeout(get(metaRef), 15000);
+        let existing = metaSnap.exists() ? metaSnap.val() : null;
 
         if (!existing) {
           if (role !== "admin") return fail("Company not registered yet. Ask Admin to register first.");
           if (!companyName) return fail("Please enter Company Name.");
           existing = {
-            companyName, adminEmail: email, status: "pending", createdAt: Date.now(), expiryTime: 0, adminPinHash: pinHash(companyId, pin)
+            companyName, adminEmail: email, status: "active", createdAt: Date.now(), expiryTime: 0,
+            adminPinHash: pinHash(companyId, pin), sheet1Name: "Ply Shop", sheet2Name: "Office"
           };
-          await setDoc(compRef, existing);
+          await withTimeout(set(metaRef, existing), 15000);
         } else if (role === "admin") {
           if (existing.adminPinHash && existing.adminPinHash !== pinHash(companyId, pin)) return fail("Incorrect Admin PIN.");
-          if (!existing.adminPinHash) await updateDoc(compRef, { adminPinHash: pinHash(companyId, pin) });
+          if (!existing.adminPinHash) await withTimeout(update(metaRef, { adminPinHash: pinHash(companyId, pin) }), 15000);
         }
 
         let staffKey = "";
         let finalName = userName;
         if (role !== "admin") {
           staffKey = makeKey(norm(userName));
-          const sRef = doc(db, "saas_companies", companyId, "staff", staffKey);
+          const sRef = ref(rtdb, `saas_companies/${companyId}/staff/${staffKey}`);
           const sHash = cyrb53("is_staff_pin_v1|" + companyId + "|" + staffKey + "|" + pin);
-          const sSnap = await getDoc(sRef);
+          const sSnap = await withTimeout(get(sRef), 15000);
           if (!sSnap.exists()) {
-            await setDoc(sRef, { name: userName, pinHash: sHash, status: "pending", requestedAt: Date.now() });
-          } else if (sSnap.data().pinHash !== sHash) {
+            await withTimeout(set(sRef, { name: userName, pinHash: sHash, status: "pending", requestedAt: Date.now() }), 15000);
+          } else if (sSnap.val().pinHash !== sHash) {
             return fail("Incorrect Staff PIN or name already taken.");
           } else {
-            finalName = sSnap.data().name || userName;
+            finalName = sSnap.val().name || userName;
           }
         }
 
@@ -472,7 +569,7 @@
         statusEl.innerText = "";
         initWorkspace();
       } catch (err) {
-        fail("Error: " + err.message);
+        fail("Error: " + errMsg(err));
       }
     }
 
@@ -499,20 +596,24 @@
 
     async function checkStatusNow() {
       try {
-        const compSnap = await getDoc(doc(db, "saas_companies", currentUser.companyId));
-        if (!compSnap.exists()) return logoutUser();
-        companyData = compSnap.data();
+        const metaSnap = await withTimeout(get(ref(rtdb, `saas_companies/${currentUser.companyId}/meta`)), 15000);
+        if (!metaSnap.exists()) return logoutUser();
+        companyData = metaSnap.val();
+        sheetNames[1] = companyData.sheet1Name || "Ply Shop";
+        sheetNames[2] = companyData.sheet2Name || "Office";
+        updateSheetLabelsUi();
+
         const now = Date.now();
-        if (companyData.status === "pending" || companyData.status === "locked" || (companyData.expiryTime && now > companyData.expiryTime)) {
+        if (companyData.status === "locked" || (companyData.expiryTime && now > companyData.expiryTime)) {
           document.getElementById("appScreen").style.display = "none";
           document.getElementById("lockScreen").style.display = "flex";
-          document.getElementById("lockTitle").innerText = companyData.status === "pending" ? "⏳ Approval Pending" : "🔒 Subscription Expired";
-          document.getElementById("lockDesc").innerText = "Workspace is locked or awaiting owner approval.";
+          document.getElementById("lockTitle").innerText = "🔒 Workspace Locked";
+          document.getElementById("lockDesc").innerText = "Workspace is locked or expired.";
           return;
         }
         if (!isAdmin()) {
-          const stSnap = await getDoc(doc(db, "saas_companies", currentUser.companyId, "staff", currentUser.staffKey));
-          if (!stSnap.exists() || stSnap.data().status !== "active") {
+          const stSnap = await withTimeout(get(ref(rtdb, `saas_companies/${currentUser.companyId}/staff/${currentUser.staffKey}`)), 15000);
+          if (!stSnap.exists() || stSnap.val().status !== "active") {
             document.getElementById("appScreen").style.display = "none";
             document.getElementById("lockScreen").style.display = "flex";
             document.getElementById("lockTitle").innerText = "⏳ Waiting for Admin Approval";
@@ -527,58 +628,58 @@
         document.getElementById("appScreen").style.display = "none";
         document.getElementById("lockScreen").style.display = "flex";
         document.getElementById("lockTitle").innerText = "⚠️ Connection Problem";
-        document.getElementById("lockDesc").innerText = "Could not load workspace (" + e.message + "). Tap Check Status.";
+        document.getElementById("lockDesc").innerText = "Could not load workspace (" + errMsg(e) + "). Tap Check Status.";
       }
     }
 
-    // Real-time listeners (online only)
-    let logMap = new Map();
-    let fullHistoryLoaded = false;
-    let fullHistoryPromise = null;
     let syncErrorShown = false;
-
     function onListenError(e) {
       const b = document.getElementById("syncBadge");
       if (b) { b.style.background = "#dc2626"; b.textContent = "⚠️ Sync error"; }
-      if (!syncErrorShown) { syncErrorShown = true; showToast(errMsg(e), 5000); }
-    }
-
-    function rebuildLogs() {
-      cachedLogs = Array.from(logMap.values()).sort((a, b) => (b.time || 0) - (a.time || 0));
-      renderHistoryTab();
+      if (!syncErrorShown) { syncErrorShown = true; showToast(errMsg(e), 4000); }
     }
 
     function startRealtimeSync() {
       stopListeners();
-      const cid = currentUser.companyId;
-      logMap = new Map();
-      fullHistoryLoaded = false;
       syncErrorShown = false;
+      const cid = currentUser.companyId;
 
-      unsubscribers.push(onSnapshot(collection(db, "saas_companies", cid, "stock"), snap => {
-        cachedStocks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        syncErrorShown = false;
+      unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/meta`), snap => {
+        if (!snap.exists()) return;
+        const d = snap.val();
+        sheetNames[1] = d.sheet1Name || "Ply Shop";
+        sheetNames[2] = d.sheet2Name || "Office";
+        updateSheetLabelsUi();
+      }, onListenError));
+
+      unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/stock`), snap => {
+        cachedStocks = snap.exists() ? mapObjToArray(snap.val()) : [];
         updateOnlineBadge();
         scheduleSheetRender();
       }, onListenError));
 
-      unsubscribers.push(onSnapshot(collection(db, "saas_companies", cid, "used_stock"), snap => {
-        cachedUsed = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        scheduleSheetRender();
-      }, onListenError));
+      if (isAdmin()) {
+        unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/used_stock`), snap => {
+          cachedUsed = snap.exists() ? mapObjToArray(snap.val()) : [];
+          scheduleSheetRender();
+        }, onListenError));
+      }
 
-      // Live window of the latest entries. The complete history is loaded on demand (History tab / AI Manager / Export).
-      const logsQ = query(collection(db, "saas_companies", cid, "logs"), orderBy("time", "desc"), limit(isAdmin() ? 300 : 100));
-      unsubscribers.push(onSnapshot(logsQ, snap => {
-        snap.docChanges().forEach(ch => {
-          if (ch.type !== "removed") logMap.set(ch.doc.id, { id: ch.doc.id, ...ch.doc.data() });
-        });
-        rebuildLogs();
+      // Admin gets the complete history. Staff phones only need the latest entries (saves data).
+      const logsSource = isAdmin()
+        ? ref(rtdb, `saas_companies/${cid}/logs`)
+        : query(ref(rtdb, `saas_companies/${cid}/logs`), orderByKey(), limitToLast(100));
+      unsubscribers.push(onValue(logsSource, snap => {
+        const arr = snap.exists() ? mapObjToArray(snap.val()) : [];
+        cachedLogs = arr.sort((a, b) => (b.time || 0) - (a.time || 0));
+        const validIds = new Set(cachedLogs.map(l => l.id));
+        selectedLogIds.forEach(id => { if (!validIds.has(id)) selectedLogIds.delete(id); });
+        renderHistoryTab();
       }, onListenError));
 
       if (isAdmin()) {
-        unsubscribers.push(onSnapshot(collection(db, "saas_companies", cid, "staff"), snap => {
-          cachedStaff = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/staff`), snap => {
+          cachedStaff = snap.exists() ? mapObjToArray(snap.val()) : [];
           renderStaffList();
         }, onListenError));
       }
@@ -623,13 +724,15 @@
       const last = flat(words[words.length - 1]);
       if (last.length < 2) return hideAc();
 
-      const matches = cachedStocks.filter(s => flat(s.name).includes(last)).slice(0, 6);
+      const matches = cachedStocks
+        .filter(s => docSheetId(s) === activeChatSheet && flat(s.name).includes(last))
+        .slice(0, 6);
       if (!matches.length) return hideAc();
       acState = matches;
       pop.innerHTML = matches.map((m, i) => `
         <div class="ac-row" onclick="pickChatSuggestion(${i})">
           <span><b>${escapeHtml(m.name)}</b></span>
-          <span class="muted">Fresh: ${m.qty} ${escapeHtml(m.unit)}</span>
+          <span class="muted">${escapeHtml(sheetLabel(activeChatSheet))}: ${m.qty} ${escapeHtml(m.unit)}</span>
         </div>
       `).join("");
       pop.style.display = "block";
@@ -660,13 +763,14 @@
         }
       }
       if (numIdx === -1) {
-        return { error: "Valid quantity number missing! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Person" };
+        return { error: "Valid quantity number missing! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Mistri/Receiver (optional)" };
       }
       const qty = round3(parseFloat(tokens[numIdx].match(numRe)[1]));
       if (qty <= 0) return { error: "Quantity must be greater than 0!" };
 
       let matName = tokens.slice(0, numIdx).join(" ").trim();
-      const existingMat = cachedStocks.find(s => flat(s.name) === flat(matName)) || cachedUsed.find(u => flat(u.name) === flat(matName));
+      const existingMat = cachedStocks.find(s => docSheetId(s) === activeChatSheet && flat(s.name) === flat(matName))
+        || cachedUsed.find(u => docSheetId(u) === activeChatSheet && flat(u.name) === flat(matName));
       if (existingMat) matName = existingMat.name;
 
       const afterNum = tokens.slice(numIdx + 1);
@@ -687,7 +791,7 @@
       if (!actObj) {
         return { error: "Missing action! Please end your message with FRESH IN, FRESH OUT, USED IN, or USED OUT." };
       }
-      const formatErr = "Incomplete entry! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Person  + Action";
+      const formatErr = "Incomplete entry! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Mistri/Receiver (optional)  + Action";
 
       if (actObj.action === "TRANSFER") {
         const parts = rawText.split(/\btransfer(?:\s+to)?\b/i);
@@ -697,18 +801,19 @@
         const q = parseQtyBlock(leftTokens);
         if (q.error) return q;
         if (!q.afterNum.length || !rightTokens.length) {
-          return { error: "Transfer needs From Site and To Site! Example: Astro light 5 Pcs Godown TRANSFER to Emami Akash" };
+          return { error: "Transfer needs From Site and To Site! Example: Astro light 5 Pcs Godown TRANSFER to Emami Raju" };
         }
         const fromSite = q.afterNum.join(" ");
-        let toSite = rightTokens[0], personName = currentUser.userName;
+        let toSite = rightTokens[0], personName = "-";
         if (rightTokens.length >= 2) {
           personName = rightTokens[rightTokens.length - 1];
           toSite = rightTokens.slice(0, -1).join(" ");
         }
         if (flat(fromSite) === flat(toSite)) return { error: "From Site and To Site cannot be the same!" };
         return {
-          rawText, action: "TRANSFER", matName: q.matName, qty: q.qty, unit: q.unit, weightCol: q.weightCol,
-          siteName: fromSite + " ➔ " + toSite, fromSite, toSite, personName, date: todayStr()
+          rawText, sheetId: activeChatSheet, sheetName: sheetLabel(activeChatSheet),
+          action: "TRANSFER", matName: q.matName, qty: q.qty, unit: q.unit, weightCol: q.weightCol,
+          siteName: fromSite + " ➔ " + toSite, fromSite, toSite, personName, enteredBy: currentUser.userName, date: todayStr()
         };
       }
 
@@ -718,14 +823,16 @@
       if (q.error) return q;
 
       let siteName = "-";
-      let personName = currentUser.userName;
+      let personName = "-";
       if (actObj.action === "FRESH IN") {
         if (q.afterNum.length === 0) {
           siteName = "-";
+          personName = "-";
         } else if (q.afterNum.length === 1) {
           const knownSites = new Set(cachedLogs.map(l => flat(l.site)).filter(s => s && s !== "-" && s !== "general"));
           if (knownSites.has(flat(q.afterNum[0]))) {
             siteName = q.afterNum[0];
+            personName = "-";
           } else {
             personName = q.afterNum[0];
             siteName = "-";
@@ -738,6 +845,7 @@
         siteName = "General";
         if (q.afterNum.length === 1) {
           siteName = q.afterNum[0];
+          personName = "-";
         } else if (q.afterNum.length >= 2) {
           personName = q.afterNum[q.afterNum.length - 1];
           siteName = q.afterNum.slice(0, -1).join(" ");
@@ -745,18 +853,21 @@
       }
 
       return {
-        rawText, action: actObj.action, matName: q.matName, qty: q.qty, unit: q.unit,
-        weightCol: q.weightCol, siteName, personName, date: todayStr()
+        rawText, sheetId: activeChatSheet, sheetName: sheetLabel(activeChatSheet),
+        action: actObj.action, matName: q.matName, qty: q.qty, unit: q.unit,
+        weightCol: q.weightCol, siteName, personName, enteredBy: currentUser.userName, date: todayStr()
       };
     }
 
-    function resolveDocKey(name, unit) {
+    function resolveDocKey(name, unit, sheetId) {
+      const sh = Number(sheetId) === 2 ? 2 : 1;
       const n = flat(name);
-      const st = cachedStocks.find(x => flat(x.name) === n);
+      const st = cachedStocks.find(x => docSheetId(x) === sh && flat(x.name) === n);
       if (st) return st.id;
-      const us = cachedUsed.find(x => flat(x.name) === n);
+      const us = cachedUsed.find(x => docSheetId(x) === sh && flat(x.name) === n);
       if (us) return us.id;
-      return makeKey(n + "|" + norm(unit));
+      const prefix = sh === 2 ? "sh2_" : "";
+      return prefix + makeKey(n + "|" + norm(unit));
     }
 
     function addChatBubble(html, isUser) {
@@ -788,16 +899,25 @@
 
       inp.value = "";
       pendingChatDraft = parsed;
+      const shBadge = parsed.sheetId === 2 ? "badge-sh2" : "badge-sh1";
+      const mKey = flat(parsed.matName);
+      const existsHere = cachedStocks.concat(cachedUsed).some(x => docSheetId(x) === parsed.sheetId && flat(x.name) === mKey);
+      const existsOther = cachedStocks.some(x => docSheetId(x) !== parsed.sheetId && flat(x.name) === mKey);
+      const otherName = sheetLabel(parsed.sheetId === 1 ? 2 : 1);
+      const sheetWarn = (!existsHere && existsOther)
+        ? `<div style="color:#b45309; background:#fef3c7; border-radius:6px; padding:5px 8px; margin-top:4px; font-size:12px; font-weight:700;">⚠️ "${escapeHtml(parsed.matName)}" is in ${escapeHtml(otherName)}, not in ${escapeHtml(parsed.sheetName)}. Saving will create a NEW row in ${escapeHtml(parsed.sheetName)}. Wrong sheet? Tap Undo / Edit and pick the other sheet.</div>`
+        : "";
 
       const confirmHtml = `
         <div><b>Confirm Entry Preview:</b></div>
         <div class="confirm-card">
-          <div><b>Stock Bucket &amp; Action:</b> <span class="badge ${badgeClass(parsed.action)}">${parsed.action}</span></div>
+          <div><b>Target Sheet:</b> <span class="badge ${shBadge}">${escapeHtml(parsed.sheetName)}</span> &nbsp; <span class="badge ${badgeClass(parsed.action)}">${parsed.action}</span></div>
           <div><b>1. Material:</b> ${escapeHtml(parsed.matName)}</div>
           <div><b>2. Qty &amp; Unit:</b> ${parsed.qty} ${escapeHtml(parsed.unit)} (${escapeHtml(parsed.weightCol)})</div>
           <div><b>3. Site Name:</b> ${escapeHtml(parsed.siteName)}</div>
-          <div><b>4. Person:</b> ${escapeHtml(parsed.personName)}</div>
-          <div><b>Date:</b> ${parsed.date}</div>
+          <div><b>4. Person (Receiver/Mistri):</b> ${escapeHtml(parsed.personName)}</div>
+          <div><b>Entered By (Biller):</b> ${escapeHtml(parsed.enteredBy)} • <b>Date:</b> ${parsed.date}</div>
+          ${sheetWarn}
           <div class="confirm-actions">
             <button type="button" style="background:#16a34a; color:#fff;" onclick="confirmSaveChatEntry()">✅ Save Entry</button>
             <button type="button" style="background:#d97706; color:#fff;" onclick="undoEditChatEntry()">✏️ Undo / Edit</button>
@@ -825,99 +945,129 @@
       if (!requireOnline()) return;
       const p = pendingChatDraft;
       const box = pendingConfirmBox;
-      if (box) box.innerHTML = `<span class="muted">Saving...</span>`;
+      if (box) box.innerHTML = `<span class="muted">Saving to ${escapeHtml(p.sheetName)}...</span>`;
 
       try {
         const cid = currentUser.companyId;
-        const matchedStockDoc = cachedStocks.find(s => flat(s.name) === flat(p.matName));
-        const matchedUsedDoc = cachedUsed.find(u => flat(u.name) === flat(p.matName));
+        const sh = p.sheetId;
+        const matchedStockDoc = cachedStocks.find(s => docSheetId(s) === sh && flat(s.name) === flat(p.matName));
+        const matchedUsedDoc = cachedUsed.find(u => docSheetId(u) === sh && flat(u.name) === flat(p.matName));
         const finalUnit = matchedStockDoc ? matchedStockDoc.unit : (matchedUsedDoc ? matchedUsedDoc.unit : p.unit);
-        const key = matchedStockDoc ? matchedStockDoc.id : (matchedUsedDoc ? matchedUsedDoc.id : makeKey(flat(p.matName) + "|" + norm(finalUnit)));
+        const key = matchedStockDoc ? matchedStockDoc.id : (matchedUsedDoc ? matchedUsedDoc.id : resolveDocKey(p.matName, finalUnit, sh));
         p.unit = finalUnit;
         const now = Date.now();
-        const fallbackOrder = nextSortOrder();
+        const fallbackOrder = nextSortOrder(sh);
+        const logId = `${now}_${uid()}`;
 
-        const stockRef = doc(db, "saas_companies", cid, "stock", key);
-        const usedRef = doc(db, "saas_companies", cid, "used_stock", key);
-        const logRef = doc(db, "saas_companies", cid, "logs", `${now}_${uid()}`);
+        const stockRef = ref(rtdb, `saas_companies/${cid}/stock/${key}`);
+        const usedRef = ref(rtdb, `saas_companies/${cid}/used_stock/${key}`);
+        const logRef = ref(rtdb, `saas_companies/${cid}/logs/${logId}`);
 
-        // Atomic transaction: reads the latest balance from the server, so two people entering at the same time never overwrite each other.
-        const result = await withTimeout(runTransaction(db, async (tx) => {
-          const stSnap = await tx.get(stockRef);
-          const usSnap = await tx.get(usedRef);
-          const existingFresh = stSnap.exists() ? stSnap.data() : null;
-          const existingUsed = usSnap.exists() ? usSnap.data() : null;
+        // FRESH IN / FRESH OUT / TRANSFER change only the stock row. USED IN / USED OUT change only the used row.
+        const isUsedAction = p.action === "USED IN" || p.action === "USED OUT";
+        const mainRef = isUsedAction ? usedRef : stockRef;
+        const needsExisting = p.action === "FRESH OUT" || p.action === "USED OUT" || p.action === "TRANSFER";
+        let blocked = "";
 
-          const grp = (existingFresh && existingFresh.group) || (existingUsed && existingUsed.group) || "";
-          const sOrder = (existingFresh && existingFresh.sortOrder) || (existingUsed && existingUsed.sortOrder) || fallbackOrder;
-          let freshQty = existingFresh ? Number(existingFresh.qty) || 0 : 0;
-          let usedQty = existingUsed ? Number(existingUsed.qty) || 0 : 0;
+        const tx = await withTimeout(runTransaction(mainRef, (cur) => {
+          blocked = "";
+          const exists = cur !== null && typeof cur === "object";
+          // A null here can be only a guess (value not loaded yet). Write nothing: the SDK then retries with the real value.
+          if (!exists && needsExisting) return null;
+
+          let qty = exists ? Number(cur.qty) || 0 : 0;
           let siteBalances = {};
-          try { siteBalances = existingFresh && existingFresh.siteMap ? JSON.parse(existingFresh.siteMap) : {}; } catch (e) {}
-
-          if (p.action === "FRESH IN") {
-            freshQty = round3(freshQty + p.qty);
-            if (p.siteName && p.siteName !== "-") {
-              siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
-            }
-          } else if (p.action === "FRESH OUT") {
-            if (p.qty > freshQty) throw new Error(`BLOCK:Insufficient Fresh Stock (Available: ${freshQty} ${p.unit})`);
-            freshQty = round3(freshQty - p.qty);
-            siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
-          } else if (p.action === "USED IN") {
-            usedQty = round3(usedQty + p.qty);
-          } else if (p.action === "USED OUT") {
-            if (p.qty > usedQty) throw new Error(`BLOCK:Insufficient Used Stock (Available: ${usedQty} ${p.unit})`);
-            usedQty = round3(usedQty - p.qty);
-            siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
-          } else if (p.action === "TRANSFER") {
-            if (!existingFresh) throw new Error("BLOCK:Material not found in Fresh Stock. Add it with FRESH IN first.");
-            if (p.qty > freshQty) throw new Error(`BLOCK:Insufficient Fresh Stock to transfer (Available: ${freshQty} ${p.unit})`);
-            siteBalances[p.fromSite] = Math.max(0, round3((siteBalances[p.fromSite] || 0) - p.qty));
-            siteBalances[p.toSite] = round3((siteBalances[p.toSite] || 0) + p.qty);
+          if (!isUsedAction) {
+            try { siteBalances = exists && cur.siteMap ? JSON.parse(cur.siteMap) : {}; } catch (e) {}
           }
 
-          const uLow = norm(p.unit);
-          const finalWeight = (uLow === "kg" || uLow === "kgs") ? round3(freshQty) + " Kg"
-            : (uLow === "gm" || uLow === "gram" || uLow === "grams") ? round3(freshQty) + " Gm"
-            : (existingFresh && existingFresh.weight ? existingFresh.weight : "-");
+          if (p.action === "FRESH IN") {
+            qty = round3(qty + p.qty);
+            if (p.siteName && p.siteName !== "-") siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
+          } else if (p.action === "FRESH OUT") {
+            if (p.qty > qty) { blocked = `Insufficient Fresh Stock in ${p.sheetName} (Available: ${qty} ${p.unit})`; return; }
+            qty = round3(qty - p.qty);
+            siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
+          } else if (p.action === "TRANSFER") {
+            if (p.qty > qty) { blocked = `Insufficient Fresh Stock to transfer (Available: ${qty} ${p.unit})`; return; }
+            siteBalances[p.fromSite] = Math.max(0, round3((siteBalances[p.fromSite] || 0) - p.qty));
+            siteBalances[p.toSite] = round3((siteBalances[p.toSite] || 0) + p.qty);
+          } else if (p.action === "USED IN") {
+            qty = round3(qty + p.qty);
+          } else if (p.action === "USED OUT") {
+            if (p.qty > qty) { blocked = `Insufficient Used Stock in ${p.sheetName} (Available: ${qty} ${p.unit})`; return; }
+            qty = round3(qty - p.qty);
+          }
 
-          tx.set(stockRef, {
-            name: p.matName, unit: p.unit, qty: freshQty, weight: finalWeight,
-            siteMap: JSON.stringify(siteBalances), group: grp, sortOrder: sOrder, updatedAt: now
-          });
-          tx.set(usedRef, {
-            name: p.matName, unit: p.unit, qty: usedQty, group: grp, sortOrder: sOrder, updatedAt: now
-          });
-          tx.set(logRef, {
-            type: p.action, name: p.matName, itemId: key, qty: p.qty, unit: p.unit, weight: p.weightCol,
-            site: p.siteName, ...(p.action === "TRANSFER" ? { fromSite: p.fromSite, toSite: p.toSite } : {}),
+          const group = (exists && cur.group) || "";
+          const sortOrder = (exists && cur.sortOrder) || fallbackOrder;
+          if (isUsedAction) {
+            return { sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: exists && cur.unit ? cur.unit : p.unit, qty, group, sortOrder, updatedAt: now };
+          }
+          const uLow = norm(p.unit);
+          const finalWeight = (uLow === "kg" || uLow === "kgs") ? round3(qty) + " Kg"
+            : (uLow === "gm" || uLow === "gram" || uLow === "grams") ? round3(qty) + " Gm"
+            : (exists && cur.weight ? cur.weight : "-");
+          return {
+            sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: exists && cur.unit ? cur.unit : p.unit,
+            qty, weight: finalWeight, siteMap: JSON.stringify(siteBalances), group, sortOrder, updatedAt: now
+          };
+        }), 25000);
+
+        const saved = tx.committed ? tx.snapshot.val() : null;
+        if (!tx.committed || saved === null) {
+          let msg = blocked;
+          if (!msg) {
+            msg = p.action === "USED OUT"
+              ? `Insufficient Used Stock in ${p.sheetName} (Available: 0 ${p.unit})`
+              : `Material not found in ${p.sheetName}. Add it with FRESH IN first.`;
+          }
+          if (box) box.innerHTML = `<span style="color:#dc2626;">❌ ${escapeHtml(msg)}</span>`;
+          pendingChatDraft = null;
+          return;
+        }
+
+        // Balance of the other column (small read) so the card shows both numbers
+        const mainQty = Number(saved.qty) || 0;
+        let otherQty = 0;
+        try {
+          const o = await withTimeout(get(isUsedAction ? stockRef : usedRef), 8000);
+          otherQty = o.exists() ? Number(o.val().qty) || 0 : 0;
+        } catch (e) {
+          const c = isUsedAction ? cachedStocks.find(x => x.id === key) : cachedUsed.find(x => x.id === key);
+          otherQty = c ? Number(c.qty) || 0 : 0;
+        }
+        const freshQty = isUsedAction ? otherQty : mainQty;
+        const usedQty = isUsedAction ? mainQty : otherQty;
+
+        let logWarn = "";
+        try {
+          await withTimeout(set(logRef, {
+            sheetId: sh, sheetName: p.sheetName, type: p.action, name: p.matName, itemId: key,
+            qty: p.qty, unit: p.unit, weight: p.weightCol, site: p.siteName,
+            ...(p.action === "TRANSFER" ? { fromSite: p.fromSite, toSite: p.toSite } : {}),
             person: p.personName, date: p.date, freshAfter: freshQty, usedAfter: usedQty,
             by: currentUser.userName, time: now
-          });
-          return { freshQty, usedQty };
-        }), 25000);
+          }), 15000);
+        } catch (e) {
+          logWarn = `<br><span style="color:#b45309;">⚠️ Stock was updated, but the History entry could not be saved (${escapeHtml(errMsg(e))}). Please tell the Admin.</span>`;
+        }
 
         if (box) {
           box.style.background = "#dcfce7";
           box.style.borderColor = "#16a34a";
           const siteLabel = (p.siteName && p.siteName !== "-") ? ` • Site: ${escapeHtml(p.siteName)}` : "";
-          box.innerHTML = `✅ <b>Saved (${p.action})!</b> ${escapeHtml(p.matName)} (${p.qty} ${escapeHtml(p.unit)})${siteLabel} • Date: ${p.date}<br><span class="muted">Balance ➔ Fresh: ${result.freshQty} | Used: ${result.usedQty}</span>`;
+          box.innerHTML = `✅ <b>Saved [${escapeHtml(p.sheetName)}] (${p.action})!</b> ${escapeHtml(p.matName)} (${p.qty} ${escapeHtml(p.unit)})${siteLabel} • Person: ${escapeHtml(p.personName)} • By: ${escapeHtml(p.enteredBy)}<br><span class="muted">Balance ➔ Fresh: ${freshQty} | Used: ${usedQty}</span>${logWarn}`;
         }
         pendingChatDraft = null;
       } catch (e) {
-        const msg = String(e && e.message || "");
-        if (msg.startsWith("BLOCK:")) {
-          if (box) box.innerHTML = `<span style="color:#dc2626;">❌ ${escapeHtml(msg.slice(6))}</span>`;
-        } else {
-          if (box) box.innerHTML = `<span style="color:#dc2626;">❌ Save failed: ${escapeHtml(errMsg(e))}</span>`;
-          document.getElementById("chatInput").value = p.rawText;
-        }
+        if (box) box.innerHTML = `<span style="color:#dc2626;">❌ Save failed: ${escapeHtml(errMsg(e))}</span>`;
+        document.getElementById("chatInput").value = p.rawText;
         pendingChatDraft = null;
       }
     }
 
-    // ---------- 2. LIVE EDITABLE SPREADSHEET (ROWS SHOWN IN THE SAME ORDER AS THE IMPORTED CSV) ----------
+    // ---------- 2. LIVE EDITABLE SPREADSHEET ----------
     const UNGROUPED = "Ungrouped";
     const NO_ORDER = 999999;
     const dirtyIds = new Set();
@@ -931,9 +1081,14 @@
       const hit = sheetRows.find(r => groupOf(r) && flat(groupOf(r)) === flat(g));
       return hit ? groupOf(hit) : g;
     }
-    function nextSortOrder() {
+    function nextSortOrder(sh) {
+      const targetSh = Number(sh) === 2 ? 2 : 1;
       let m = 0;
-      cachedStocks.concat(cachedUsed).forEach(x => { const o = Number(x.sortOrder); if (o && o < NO_ORDER && o > m) m = o; });
+      cachedStocks.concat(cachedUsed).forEach(x => {
+        if (docSheetId(x) !== targetSh) return;
+        const o = Number(x.sortOrder);
+        if (o && o < NO_ORDER && o > m) m = o;
+      });
       return m + 1;
     }
     function sheetFocused() {
@@ -944,18 +1099,21 @@
       clearTimeout(sheetRenderTimer);
       sheetRenderTimer = setTimeout(() => renderEditableSheet(), 120);
     }
+    function showMoreSheetRows() {
+      sheetRenderLimit += 300;
+      renderEditableSheet();
+    }
 
     function renderEditableSheet(filterText) {
       if (!isAdmin()) return;
       const searchEl = document.getElementById("sheetSearchInput");
       const tbody = document.getElementById("sheetTableBody");
+      const moreWrap = document.getElementById("sheetShowMoreWrap");
       if (!searchEl || !tbody) return;
-      // Do not redraw while someone is typing in a cell (it would wipe the typing and close the keyboard)
       if (filterText === undefined && sheetFocused()) { sheetRenderPending = true; return; }
       if (filterText === undefined) filterText = searchEl.value;
       const q = flat(filterText);
 
-      // Remember unsaved edits so a live update never erases them
       const savedEdits = {};
       tbody.querySelectorAll("tr[data-id]").forEach(tr => {
         if (dirtyIds.has(tr.dataset.id)) {
@@ -967,13 +1125,15 @@
 
       const map = new Map();
       cachedStocks.forEach(s => {
+        if (docSheetId(s) !== activeViewSheet) return;
         map.set(flat(s.name), {
-          id: s.id, usedId: s.id, name: s.name, unit: s.unit || "Pcs",
+          id: s.id, usedId: s.id, sheetId: activeViewSheet, name: s.name, unit: s.unit || "Pcs",
           fresh: round3(Number(s.qty) || 0), used: 0, weight: s.weight || "-",
           siteMap: s.siteMap || "{}", group: s.group || "", sortOrder: Number(s.sortOrder) || NO_ORDER
         });
       });
       cachedUsed.forEach(u => {
+        if (docSheetId(u) !== activeViewSheet) return;
         const k = flat(u.name);
         if (map.has(k)) {
           const r = map.get(k);
@@ -982,7 +1142,7 @@
           if (!r.group) r.group = u.group || "";
         } else {
           map.set(k, {
-            id: u.id, usedId: u.id, name: u.name, unit: u.unit || "Pcs",
+            id: u.id, usedId: u.id, sheetId: activeViewSheet, name: u.name, unit: u.unit || "Pcs",
             fresh: 0, used: round3(Number(u.qty) || 0), weight: "-", siteMap: "{}", group: u.group || "", sortOrder: Number(u.sortOrder) || NO_ORDER
           });
         }
@@ -997,7 +1157,6 @@
         r.group = seenGroups.get(k);
       });
 
-      // Exact sheet order (CSV order). Rows without an order number fall back to name order.
       const cmp = (x, y) => String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
       sheetRows = Array.from(map.values()).sort((a, b) => (a.sortOrder - b.sortOrder) || cmp(a.name, b.name));
 
@@ -1022,15 +1181,17 @@
       document.getElementById("sheetCountBadge").innerText = `${sheetRows.length} Rows`;
 
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:16px;" class="muted">No items found. Use Chat Entry or Import Sheet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:16px;" class="muted">No items in ${escapeHtml(sheetLabel(activeViewSheet))}. Use Chat Entry or Import Sheet.</td></tr>`;
+        if (moreWrap) moreWrap.innerHTML = "";
         return;
       }
 
+      const shown = filtered.slice(0, sheetRenderLimit);
       const counts = {};
       filtered.forEach(r => { const g = groupOf(r); counts[g] = (counts[g] || 0) + 1; });
 
       let outHtml = "", prev = null;
-      filtered.forEach((r, i) => {
+      shown.forEach((r, i) => {
         const g = groupOf(r);
         if (g !== prev) {
           outHtml += `<tr class="grp-head"><td colspan="7">📁 ${escapeHtml(g || UNGROUPED)} <span style="font-weight:400;">(${counts[g]})</span></td></tr>`;
@@ -1052,28 +1213,33 @@
       });
       tbody.innerHTML = outHtml;
 
+      if (moreWrap) {
+        moreWrap.innerHTML = filtered.length > shown.length
+          ? `<button type="button" class="btn-outline" style="width:100%;" onclick="showMoreSheetRows()">Show more rows (${filtered.length - shown.length} remaining)</button>`
+          : "";
+      }
+
       tbody.querySelectorAll("tr[data-id]").forEach(tr => {
         const o = savedEdits[tr.dataset.id];
         if (o) tr.querySelectorAll("[data-f]").forEach(inp => { if (o[inp.dataset.f] !== undefined) inp.value = o[inp.dataset.f]; });
       });
     }
 
-    // Renames every History entry (full history, not only the latest 300)
-    async function renameLogs(oldName, newName) {
+    async function renameLogs(oldName, newName, itemId, sheetId) {
       const cid = currentUser.companyId;
-      const ids = new Set();
-      const snap = await withTimeout(getDocs(query(collection(db, "saas_companies", cid, "logs"), where("name", "==", oldName))), 30000, "No response from the server while updating History.");
-      snap.docs.forEach(d => ids.add(d.id));
-      logMap.forEach((l, id) => { if (flat(l.name) === flat(oldName)) ids.add(id); });
-      const list = Array.from(ids);
-      for (let i = 0; i < list.length; i += 400) {
-        const batch = writeBatch(db);
-        list.slice(i, i + 400).forEach(id => batch.update(doc(db, "saas_companies", cid, "logs", id), { name: newName }));
-        await commitSafe(batch);
+      const sh = Number(sheetId) === 2 ? 2 : 1;
+      const updates = {};
+      let count = 0;
+      cachedLogs.forEach(l => {
+        if (flat(l.name) === flat(oldName) && docSheetId(l) === sh && (!itemId || !l.itemId || l.itemId === itemId)) {
+          updates[`logs/${l.id}/name`] = newName;
+          count++;
+        }
+      });
+      if (count > 0) {
+        await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), updates), 20000);
       }
-      list.forEach(id => { const l = logMap.get(id); if (l) l.name = newName; });
-      rebuildLogs();
-      return list.length;
+      return count;
     }
 
     async function saveSheetRow(docId, idx) {
@@ -1098,7 +1264,7 @@
 
       const nameChanged = newName !== oldRow.name;
       if (nameChanged && sheetRows.some(r => r.id !== docId && flat(r.name) === flat(newName))) {
-        return alert(`"${newName}" already exists in the sheet. Please use a different name.`);
+        return alert(`"${newName}" already exists in ${sheetLabel(oldRow.sheetId)}. Please use a different name.`);
       }
 
       const weight = document.getElementById(`sh_w_${idx}`).value.trim() || "-";
@@ -1106,7 +1272,7 @@
 
       try {
         const undoSnap = {
-          id: oldRow.id, usedId: oldRow.usedId || oldRow.id, name: oldRow.name,
+          id: oldRow.id, usedId: oldRow.usedId || oldRow.id, sheetId: oldRow.sheetId, name: oldRow.name,
           newName: nameChanged ? newName : "", logsRenamed: nameChanged,
           unit: oldRow.unit, fresh: oldRow.fresh, used: oldRow.used,
           weight: oldRow.weight, siteMap: oldRow.siteMap || "{}",
@@ -1117,35 +1283,38 @@
         const stockKey = oldRow.id;
         const usedKey = oldRow.usedId || oldRow.id;
         const now = Date.now();
+        const logId = `${now}_${uid()}`;
+        const shName = sheetLabel(oldRow.sheetId);
 
         const changes = [];
         if (nameChanged) changes.push(`Name: ${oldRow.name} → ${newName}`);
         if (group !== groupOf(oldRow)) changes.push(`Group: ${groupOf(oldRow) || "-"} → ${group || "-"}`);
         changes.push(`Fresh: ${oldRow.fresh} → ${fresh} | Used: ${oldRow.used} → ${used}`);
 
-        const batch = writeBatch(db);
-        batch.set(doc(db, "saas_companies", cid, "stock", stockKey), {
-          name: newName, unit, qty: fresh, weight, siteMap: oldRow.siteMap || "{}", group, sortOrder: oldRow.sortOrder, updatedAt: now
-        });
-        batch.set(doc(db, "saas_companies", cid, "used_stock", usedKey), {
-          name: newName, unit, qty: used, group, sortOrder: oldRow.sortOrder, updatedAt: now
-        });
-        batch.set(doc(db, "saas_companies", cid, "logs", `${now}_${uid()}`), {
-          type: "ADJUSTMENT", name: newName, itemId: stockKey, qty: fresh, unit, weight,
-          site: `Sheet Edit [${changes.join(" | ")}]`, person: currentUser.userName,
+        const multiUpdates = {};
+        multiUpdates[`stock/${stockKey}`] = {
+          sheetId: oldRow.sheetId, name: newName, unit, qty: fresh, weight, siteMap: oldRow.siteMap || "{}", group, sortOrder: oldRow.sortOrder, updatedAt: now
+        };
+        multiUpdates[`used_stock/${usedKey}`] = {
+          sheetId: oldRow.sheetId, name: newName, unit, qty: used, group, sortOrder: oldRow.sortOrder, updatedAt: now
+        };
+        multiUpdates[`logs/${logId}`] = {
+          sheetId: oldRow.sheetId, sheetName: shName, type: "ADJUSTMENT", name: newName, itemId: stockKey, qty: fresh, unit, weight,
+          site: `Sheet Edit [${changes.join(" | ")}]`, person: "-",
           date: todayStr(), freshAfter: fresh, usedAfter: used, by: currentUser.userName, time: now
-        });
-        await commitSafe(batch);
+        };
+
+        await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), multiUpdates), 20000);
 
         let renamed = 0;
         if (nameChanged) {
-          try { renamed = await renameLogs(oldRow.name, newName); }
+          try { renamed = await renameLogs(oldRow.name, newName, stockKey, oldRow.sheetId); }
           catch (e) { alert("Name saved, but updating the old History failed: " + errMsg(e)); }
         }
 
         dirtyIds.delete(docId);
         lastSheetUndo = undoSnap;
-        showToast(`✓ Saved ${newName}` + (nameChanged ? ` (History updated: ${renamed})` : ""));
+        showToast(`✓ Saved ${newName} (${shName})` + (nameChanged ? ` — History updated: ${renamed}` : ""));
       } catch (e) {
         alert("Sheet Save Error: " + errMsg(e));
       } finally {
@@ -1154,11 +1323,11 @@
     }
 
     async function deleteSheetRow(docId, idx) {
-      if (!isAdmin()) return;
-      if (!requireOnline()) return;
+      if (!isAdmin() || !requireOnline()) return;
       const row = sheetRows.find(r => r.id === docId);
       if (!row) return alert("Row not found. Please refresh the page.");
-      if (!confirm(`Delete "${row.name}" from Live Sheet?\n\nFresh: ${row.fresh} | Used: ${row.used}`)) return;
+      const shName = sheetLabel(row.sheetId);
+      if (!confirm(`Delete "${row.name}" from ${shName}?\n\nFresh: ${row.fresh} | Used: ${row.used}`)) return;
 
       const delBtn = document.getElementById(`sh_del_${idx}`);
       if (delBtn) { delBtn.disabled = true; delBtn.innerText = "..."; }
@@ -1167,22 +1336,24 @@
         const cid = currentUser.companyId;
         const usedId = row.usedId || row.id;
         const now = Date.now();
+        const logId = `${now}_${uid()}`;
 
-        const batch = writeBatch(db);
-        batch.delete(doc(db, "saas_companies", cid, "stock", row.id));
-        batch.delete(doc(db, "saas_companies", cid, "used_stock", usedId));
-        if (usedId !== row.id) batch.delete(doc(db, "saas_companies", cid, "used_stock", row.id));
-        batch.set(doc(db, "saas_companies", cid, "logs", `${now}_${uid()}`), {
-          type: "ADJUSTMENT", name: row.name, itemId: row.id, qty: row.fresh, unit: row.unit,
+        const multiUpdates = {};
+        multiUpdates[`stock/${row.id}`] = null;
+        multiUpdates[`used_stock/${usedId}`] = null;
+        if (usedId !== row.id) multiUpdates[`used_stock/${row.id}`] = null;
+        multiUpdates[`logs/${logId}`] = {
+          sheetId: row.sheetId, sheetName: shName, type: "ADJUSTMENT", name: row.name, itemId: row.id, qty: row.fresh, unit: row.unit,
           weight: row.weight || "-", site: `Row Deleted [Fresh: ${row.fresh} | Used: ${row.used}]`,
-          person: currentUser.userName, date: todayStr(), freshAfter: 0, usedAfter: 0,
+          person: "-", date: todayStr(), freshAfter: 0, usedAfter: 0,
           by: currentUser.userName, time: now
-        });
-        await commitSafe(batch);
+        };
+
+        await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), multiUpdates), 20000);
 
         dirtyIds.delete(docId);
         lastSheetUndo = {
-          id: row.id, usedId, name: row.name, newName: "", logsRenamed: false, unit: row.unit,
+          id: row.id, usedId, sheetId: row.sheetId, name: row.name, newName: "", logsRenamed: false, unit: row.unit,
           fresh: row.fresh, used: row.used, weight: row.weight, siteMap: row.siteMap || "{}",
           group: groupOf(row), sortOrder: row.sortOrder
         };
@@ -1198,32 +1369,34 @@
       if (!lastSheetUndo) return showToast("Nothing to undo in sheet.");
       if (!requireOnline()) return;
       const r = lastSheetUndo;
-      if (sheetRows.some(x => x.id !== r.id && flat(x.name) === flat(r.name))) {
-        return alert(`Cannot undo: another row named "${r.name}" already exists.`);
-      }
+      const clash = cachedStocks.concat(cachedUsed).some(x => x.id !== r.id && x.id !== (r.usedId || r.id) && docSheetId(x) === (Number(r.sheetId) === 2 ? 2 : 1) && flat(x.name) === flat(r.name));
+      if (clash) return alert(`Cannot undo: another row named "${r.name}" already exists in ${sheetLabel(r.sheetId)}.`);
       try {
         const cid = currentUser.companyId;
         const stockKey = r.id;
         const usedKey = r.usedId || r.id;
         const now = Date.now();
+        const logId = `${now}_${uid()}`;
+        const shName = sheetLabel(r.sheetId);
 
-        const batch = writeBatch(db);
-        batch.set(doc(db, "saas_companies", cid, "stock", stockKey), {
-          name: r.name, unit: r.unit, qty: r.fresh, weight: r.weight, siteMap: r.siteMap || "{}", group: r.group || "", sortOrder: r.sortOrder, updatedAt: now
-        });
-        batch.set(doc(db, "saas_companies", cid, "used_stock", usedKey), {
-          name: r.name, unit: r.unit, qty: r.used, group: r.group || "", sortOrder: r.sortOrder, updatedAt: now
-        });
-        batch.set(doc(db, "saas_companies", cid, "logs", `${now}_${uid()}`), {
-          type: "ADJUSTMENT", name: r.name, itemId: stockKey, qty: r.fresh, unit: r.unit,
+        const multiUpdates = {};
+        multiUpdates[`stock/${stockKey}`] = {
+          sheetId: r.sheetId, name: r.name, unit: r.unit, qty: r.fresh, weight: r.weight, siteMap: r.siteMap || "{}", group: r.group || "", sortOrder: r.sortOrder, updatedAt: now
+        };
+        multiUpdates[`used_stock/${usedKey}`] = {
+          sheetId: r.sheetId, name: r.name, unit: r.unit, qty: r.used, group: r.group || "", sortOrder: r.sortOrder, updatedAt: now
+        };
+        multiUpdates[`logs/${logId}`] = {
+          sheetId: r.sheetId, sheetName: shName, type: "ADJUSTMENT", name: r.name, itemId: stockKey, qty: r.fresh, unit: r.unit,
           weight: r.weight, site: `UNDO Edit [Reverted to Fresh: ${r.fresh} | Used: ${r.used}]`,
-          person: currentUser.userName, date: todayStr(), freshAfter: r.fresh, usedAfter: r.used,
+          person: "-", date: todayStr(), freshAfter: r.fresh, usedAfter: r.used,
           by: currentUser.userName, time: now
-        });
-        await commitSafe(batch);
+        };
+
+        await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), multiUpdates), 20000);
 
         if (r.logsRenamed && r.newName) {
-          try { await renameLogs(r.newName, r.name); }
+          try { await renameLogs(r.newName, r.name, stockKey, r.sheetId); }
           catch (e) { alert("Row restored, but updating the History name failed: " + errMsg(e)); }
         }
         lastSheetUndo = null;
@@ -1235,7 +1408,9 @@
 
     async function addNewRowPrompt() {
       if (!requireOnline()) return;
-      const name = prompt("1. Material Name:");
+      const sh = activeViewSheet;
+      const shName = sheetLabel(sh);
+      const name = prompt(`Add to ${shName} — 1. Material Name:`);
       if (!name || !name.trim()) return;
       const unit = prompt("2. Unit (Pcs / Set / Coil / Kg):", "Pcs") || "Pcs";
       const rawQty = prompt("3. Current Fresh Quantity:", "0");
@@ -1248,36 +1423,44 @@
 
       const group = canonGroup(prompt("5. Group (e.g. Lights, Wire, Hinges) — optional:", "") || "");
 
-      if (cachedStocks.some(s => flat(s.name) === flat(name)) || cachedUsed.some(u => flat(u.name) === flat(name))) {
-        return alert("This material already exists. Please edit it directly in the sheet.");
+      if (cachedStocks.some(s => docSheetId(s) === sh && flat(s.name) === flat(name)) || cachedUsed.some(u => docSheetId(u) === sh && flat(u.name) === flat(name))) {
+        return alert(`This material already exists in ${shName}. Please edit it directly in the sheet.`);
       }
 
       try {
         const cid = currentUser.companyId;
-        const key = makeKey(flat(name) + "|" + norm(unit));
+        const key = resolveDocKey(name.trim(), unit.trim(), sh);
         const now = Date.now();
         const date = todayStr();
-        const nextOrder = nextSortOrder();
+        const nextOrder = nextSortOrder(sh);
+        const logId = `${now}_${uid()}`;
 
-        const batch = writeBatch(db);
-        batch.set(doc(db, "saas_companies", cid, "stock", key), {
-          name: name.trim(), unit: unit.trim(), qty, weight: "-", siteMap: "{}", group, sortOrder: nextOrder, updatedAt: now
-        });
-        batch.set(doc(db, "saas_companies", cid, "used_stock", key), {
-          name: name.trim(), unit: unit.trim(), qty: used, group, sortOrder: nextOrder, updatedAt: now
-        });
-        batch.set(doc(db, "saas_companies", cid, "logs", `${now}_${uid()}`), {
-          type: "FRESH IN", name: name.trim(), itemId: key, qty, unit: unit.trim(), weight: "-", site: "-", person: currentUser.userName, date, by: currentUser.userName, time: now
-        });
-        await commitSafe(batch);
-        showToast("✓ New row added");
+        const multiUpdates = {};
+        multiUpdates[`stock/${key}`] = {
+          sheetId: sh, name: name.trim(), unit: unit.trim(), qty, weight: "-", siteMap: "{}", group, sortOrder: nextOrder, updatedAt: now
+        };
+        multiUpdates[`used_stock/${key}`] = {
+          sheetId: sh, name: name.trim(), unit: unit.trim(), qty: used, group, sortOrder: nextOrder, updatedAt: now
+        };
+        multiUpdates[`logs/${logId}`] = {
+          sheetId: sh, sheetName: shName, type: "FRESH IN", name: name.trim(), itemId: key, qty, unit: unit.trim(),
+          weight: "-", site: "-", person: "-", date, by: currentUser.userName, time: now
+        };
+
+        await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), multiUpdates), 20000);
+        showToast(`✓ New row added to ${shName}`);
       } catch (e) {
         alert("Add row failed: " + errMsg(e));
       }
     }
 
-    // ---------- 6. BULK IMPORT (REPLACES THE WHOLE LIVE SHEET, SAME ORDER AS THE CSV) ----------
-    function openImportModal() { document.getElementById("importModal").style.display = "flex"; }
+    // ---------- 6. BULK IMPORT (1000+ ROWS IN EXACT CSV ORDER, REPLACES SELECTED SHEET ONLY) ----------
+    function openImportModal() {
+      const shName = sheetLabel(activeViewSheet);
+      document.getElementById("importTargetSheetName").textContent = shName;
+      document.getElementById("importTargetSheetWarn").textContent = shName;
+      document.getElementById("importModal").style.display = "flex";
+    }
     function closeImportModal() { document.getElementById("importModal").style.display = "none"; }
 
     function handleCsvFileUpload(e) {
@@ -1321,6 +1504,8 @@
       const btn = document.getElementById("importRunBtn");
       const lines = raw.split(/\r?\n/).filter(l => l.trim());
       const cid = currentUser.companyId;
+      const sh = activeViewSheet;
+      const shName = sheetLabel(sh);
       const itemsToImport = [];
       const importGroups = new Map();
       const seenNames = new Set();
@@ -1346,7 +1531,6 @@
           if (!importGroups.has(gk)) importGroups.set(gk, group);
           group = importGroups.get(gk);
         }
-        // sortOrder = the row position in the file, so the sheet shows exactly the same order
         itemsToImport.push({ name, unit, fresh, used, weight, group, sortOrder: itemsToImport.length + 1 });
       }
 
@@ -1355,58 +1539,45 @@
       }
       if (!requireOnline()) return;
 
-      itemsToImport.forEach(it => { it.key = resolveDocKey(it.name, it.unit); });
+      itemsToImport.forEach(it => { it.key = resolveDocKey(it.name, it.unit, sh); });
       const newKeys = new Set(itemsToImport.map(it => it.key));
-      const staleRefs = [];
-      cachedStocks.forEach(s => { if (!newKeys.has(s.id)) staleRefs.push(doc(db, "saas_companies", cid, "stock", s.id)); });
-      cachedUsed.forEach(u => { if (!newKeys.has(u.id)) staleRefs.push(doc(db, "saas_companies", cid, "used_stock", u.id)); });
+      const stalePaths = [];
+      cachedStocks.forEach(s => { if (docSheetId(s) === sh && !newKeys.has(s.id)) stalePaths.push(`stock/${s.id}`); });
+      cachedUsed.forEach(u => { if (docSheetId(u) === sh && !newKeys.has(u.id)) stalePaths.push(`used_stock/${u.id}`); });
       const oldRows = sheetRows.length;
 
-      if (!confirm(`Replace the whole Live Sheet?\n\nCurrent rows: ${oldRows} (these will be DELETED)\nNew rows from your file: ${itemsToImport.length}` +
+      if (!confirm(`Replace all rows in "${shName}"?\n\nCurrent rows in ${shName}: ${oldRows} (will be DELETED)\nNew rows from your file: ${itemsToImport.length}` +
         (dupSkipped ? `\nDuplicate names skipped: ${dupSkipped}` : "") +
-        `\n\nHistory is not changed. This cannot be undone — download the current sheet first if you need a backup.\n\nContinue?`)) return;
+        `\n\n"${sheetLabel(sh === 1 ? 2 : 1)}" and History will NOT be changed.\n\nContinue?`)) return;
 
       if (btn) { btn.disabled = true; btn.innerText = `Importing 0 / ${itemsToImport.length}...`; }
 
       let imported = 0;
       try {
-        const CHUNK = 200;   // 200 items x 2 docs = 400 writes per batch (limit is 500)
-        for (let i = 0; i < itemsToImport.length; i += CHUNK) {
-          const chunk = itemsToImport.slice(i, i + CHUNK);
-          const batch = writeBatch(db);
-          const now = Date.now();
-          chunk.forEach(item => {
-            const prevStock = cachedStocks.find(s => s.id === item.key);
-            batch.set(doc(db, "saas_companies", cid, "stock", item.key), {
-              name: item.name, unit: item.unit, qty: item.fresh, weight: item.weight,
-              siteMap: (prevStock && prevStock.siteMap) ? prevStock.siteMap : "{}", group: item.group, sortOrder: item.sortOrder, updatedAt: now
-            });
-            batch.set(doc(db, "saas_companies", cid, "used_stock", item.key), {
-              name: item.name, unit: item.unit, qty: item.used, group: item.group, sortOrder: item.sortOrder, updatedAt: now
-            });
-          });
-          await commitSafe(batch);
-          imported += chunk.length;
-          if (btn) btn.innerText = `Importing ${imported} / ${itemsToImport.length}...`;
-        }
-
-        // Remove every old row that is not in the new file
-        for (let i = 0; i < staleRefs.length; i += 450) {
-          const batch = writeBatch(db);
-          staleRefs.slice(i, i + 450).forEach(ref => batch.delete(ref));
-          await commitSafe(batch);
-        }
-
         const now = Date.now();
-        const logBatch = writeBatch(db);
-        logBatch.set(doc(db, "saas_companies", cid, "logs", `${now}_${uid()}`), {
-          type: "IMPORT", name: "Bulk Import (Sheet Replaced)", itemId: "", qty: itemsToImport.length, unit: "Rows", weight: "-",
-          site: `Sheet replaced: ${itemsToImport.length} new rows, ${oldRows} old rows removed`,
-          person: currentUser.userName, date: todayStr(), by: currentUser.userName, time: now
+        const allUpdates = {};
+        itemsToImport.forEach(item => {
+          const prevStock = cachedStocks.find(s => s.id === item.key);
+          allUpdates[`stock/${item.key}`] = {
+            sheetId: sh, name: item.name, unit: item.unit, qty: item.fresh, weight: item.weight,
+            siteMap: (prevStock && prevStock.siteMap) ? prevStock.siteMap : "{}", group: item.group, sortOrder: item.sortOrder, updatedAt: now
+          };
+          allUpdates[`used_stock/${item.key}`] = {
+            sheetId: sh, name: item.name, unit: item.unit, qty: item.used, group: item.group, sortOrder: item.sortOrder, updatedAt: now
+          };
         });
-        await commitSafe(logBatch);
+        stalePaths.forEach(p => { allUpdates[p] = null; });
+        allUpdates[`logs/${now}_${uid()}`] = {
+          sheetId: sh, sheetName: shName, type: "IMPORT", name: `Bulk Import (${shName})`, itemId: "",
+          qty: itemsToImport.length, unit: "Rows", weight: "-",
+          site: `${shName} replaced: ${itemsToImport.length} new rows, ${oldRows} old rows removed`,
+          person: "-", date: todayStr(), by: currentUser.userName, time: now
+        };
+        if (btn) btn.innerText = `Importing ${itemsToImport.length} rows...`;
+        await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), allUpdates), 60000);
+        imported = itemsToImport.length;
       } catch (e) {
-        alert("Import error after " + imported + " items: " + errMsg(e) + "\n\nThe sheet may be partly updated. Fix the problem and import the same file again.");
+        alert("Import failed: " + errMsg(e) + "\n\nNothing was changed. Please try again.");
         return;
       } finally {
         if (btn) { btn.disabled = false; btn.innerText = "Replace Sheet with this Import"; }
@@ -1414,16 +1585,14 @@
 
       lastSheetUndo = null;
       dirtyIds.clear();
+      sheetRenderLimit = 250;
       closeImportModal();
       document.getElementById("pasteSheetArea").value = "";
       document.getElementById("csvFileInput").value = "";
-      showToast(`✅ Sheet replaced: ${imported} rows imported` + (dupSkipped ? ` (${dupSkipped} duplicates skipped)` : ""), 4000);
+      showToast(`✅ ${shName} replaced: ${imported} rows imported!` + (dupSkipped ? ` (${dupSkipped} duplicates skipped)` : ""), 4000);
     }
 
-    async function downloadCSV(kind) {
-      if (kind !== "stock") {
-        try { await ensureFullHistory(); } catch (e) { return alert("Could not load the full history: " + errMsg(e)); }
-      }
+    function downloadCSV(kind) {
       let rows = [];
       if (kind === "stock") {
         rows.push(["Material Name", "Unit", "Current Qty (Fresh)", "Used Qty", "Kg / Gram", "Group"]);
@@ -1431,60 +1600,43 @@
           rows.push([r.name, r.unit, r.fresh, r.used, r.weight, groupOf(r)]);
         });
       } else {
-        rows.push(["Date", "Time", "Action", "Material Name", "Qty", "Unit", "Kg / Gram", "Site Name", "Person Name", "Entered By"]);
+        rows.push(["Sheet", "Date", "Time", "Action", "Material Name", "Qty", "Unit", "Kg / Gram", "Site Name", "Person (Mistri/Receiver)", "Entered By (Biller)"]);
         cachedLogs.forEach(l => {
-          rows.push([l.date || (l.time ? new Date(l.time).toLocaleDateString("en-GB") : ""), fmtTime(l.time), l.type, l.name, l.qty, l.unit, l.weight || "-", l.site || "-", l.person || "-", l.by || "-"]);
+          const shName = sheetLabel(docSheetId(l));
+          rows.push([shName, l.date || (l.time ? new Date(l.time).toLocaleDateString("en-GB") : ""), fmtTime(l.time), l.type, l.name, l.qty, l.unit, l.weight || "-", l.site || "-", l.person || "-", l.by || "-"]);
         });
       }
       const csvBody = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
       const blob = new Blob(["\uFEFF" + csvBody], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `InteriorStock_${kind}_${new Date().toISOString().slice(0,10)}.csv`;
+      const prefix = kind === "stock" ? sheetLabel(activeViewSheet).replace(/[^a-zA-Z0-9]/g, "_") : "History";
+      a.download = `InteriorStock_${prefix}_${new Date().toISOString().slice(0,10)}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
     }
 
-    // ---------- 3. APP HISTORY TAB (FULL HISTORY, DELETE ANY ENTRY, BULK DELETE — NEVER CHANGES THE LIVE SHEET) ----------
+    // ---------- 3. UNIFIED APP HISTORY TAB ----------
     const selectedLogIds = new Set();
     let histShown = 150;
-    let histLoading = false;
-    let histError = "";
 
-    async function ensureFullHistory(force) {
-      if (fullHistoryLoaded && !force) return;
-      if (fullHistoryPromise) return fullHistoryPromise;
-      const cid = currentUser.companyId;
-      fullHistoryPromise = (async () => {
-        const snap = await withTimeout(getDocs(collection(db, "saas_companies", cid, "logs")), 60000, "No response from the server while loading history.");
-        const serverIds = new Set();
-        snap.docs.forEach(d => { serverIds.add(d.id); logMap.set(d.id, { id: d.id, ...d.data() }); });
-        if (force) Array.from(logMap.keys()).forEach(k => { if (!serverIds.has(k)) logMap.delete(k); });
-        fullHistoryLoaded = true;
-        rebuildLogs();
-      })();
-      try { await fullHistoryPromise; } finally { fullHistoryPromise = null; }
-    }
-
-    async function openHistoryTab(force) {
-      if (!isAdmin()) return;
-      if (fullHistoryLoaded && !force) { renderHistoryTab(); return; }
-      histLoading = true; histError = "";
+    function refreshHistory() {
       renderHistoryTab();
-      try { await ensureFullHistory(force); } catch (e) { histError = errMsg(e); }
-      histLoading = false;
-      renderHistoryTab();
+      showToast("✓ History synced");
     }
-    function refreshHistory() { return openHistoryTab(true); }
 
     function getFilteredLogs() {
+      const shFilter = document.getElementById("histSheetFilter")?.value || "";
       const tFilter = document.getElementById("histTypeFilter").value;
       const q = flat(document.getElementById("histSearchInput").value);
-      return cachedLogs.filter(l =>
-        (!tFilter || l.type === tFilter) &&
-        (!q || flat(l.name).includes(q) || flat(l.site).includes(q) || flat(l.person).includes(q) || flat(l.date).includes(q))
-      );
+      return cachedLogs.filter(l => {
+        if (shFilter && String(docSheetId(l)) !== shFilter) return false;
+        if (tFilter && l.type !== tFilter) return false;
+        if (!q) return true;
+        const shName = sheetLabel(docSheetId(l));
+        return flat(l.name).includes(q) || flat(l.site).includes(q) || flat(l.person).includes(q) || flat(l.by).includes(q) || flat(l.date).includes(q) || flat(shName).includes(q);
+      });
     }
 
     function updateSelUi() {
@@ -1502,12 +1654,8 @@
       const box = document.getElementById("fullHistoryList");
       if (!box) return;
       const st = document.getElementById("histStatus");
-      if (st) {
-        st.innerText = histLoading ? "⏳ Loading full history..."
-          : histError ? "⚠️ " + histError
-          : fullHistoryLoaded ? `✅ Full history loaded — ${cachedLogs.length} entries`
-          : `Showing the latest ${cachedLogs.length} entries`;
-      }
+      if (st) st.innerText = `✅ Complete history loaded — ${cachedLogs.length} entries`;
+
       const list = getFilteredLogs();
       updateSelUi();
 
@@ -1517,13 +1665,19 @@
       }
       const shown = list.slice(0, histShown);
       box.innerHTML = shown.map(l => {
+        const shId = docSheetId(l);
+        const shName = sheetLabel(shId);
+        const shBadge = shId === 2 ? "badge-sh2" : "badge-sh1";
         const siteText = (l.site && l.site !== "-") ? `📍 Site: <b>${escapeHtml(l.site)}</b> • ` : "";
+        const personVal = l.person || "-";
+        const byVal = l.by || "-";
         return `
         <div class="stock-row" style="gap:8px;">
           <input type="checkbox" ${selectedLogIds.has(l.id) ? "checked" : ""} onchange="toggleLogSel('${escapeHtml(l.id)}', this.checked)" style="width:20px; height:20px; margin:0; flex-shrink:0;">
           <div style="flex:1; min-width:0;">
-            <span class="badge ${badgeClass(l.type)}">${escapeHtml(l.type)}</span> <b>${escapeHtml(l.name)}</b>
-            <div class="muted">${siteText}👷 Person: <b>${escapeHtml(l.person || "-")}</b> • 📅 ${escapeHtml(l.date || fmtTime(l.time))}</div>
+            <span class="badge ${shBadge}">${escapeHtml(shName)}</span> <span class="badge ${badgeClass(l.type)}">${escapeHtml(l.type)}</span> <b>${escapeHtml(l.name)}</b>
+            <div class="muted">${siteText}👷 Person: <b>${escapeHtml(personVal)}</b> • 📅 ${escapeHtml(l.date || fmtTime(l.time))}</div>
+            <div class="muted" style="font-size:11px;">✍️ Entered By: <b>${escapeHtml(byVal)}</b></div>
           </div>
           <div style="text-align:right;">
             <b>${l.qty} ${escapeHtml(l.unit)}</b>
@@ -1548,7 +1702,7 @@
 
     async function deleteSelectedLogs() {
       if (!isAdmin()) return;
-      const ids = Array.from(selectedLogIds).filter(id => logMap.has(id));
+      const ids = Array.from(selectedLogIds);
       if (!ids.length) return showToast("Select at least one entry first.");
       if (!requireOnline()) return;
       if (!confirm(`Delete ${ids.length} History ${ids.length === 1 ? "entry" : "entries"} permanently?\n\nThe Live Sheet stock will NOT change.`)) return;
@@ -1560,28 +1714,24 @@
       try {
         for (let i = 0; i < ids.length; i += 400) {
           const chunk = ids.slice(i, i + 400);
-          const batch = writeBatch(db);
-          chunk.forEach(id => batch.delete(doc(db, "saas_companies", cid, "logs", id)));
-          await commitSafe(batch);
-          chunk.forEach(id => { logMap.delete(id); selectedLogIds.delete(id); });
+          const delObj = {};
+          chunk.forEach(id => { delObj[`logs/${id}`] = null; });
+          await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), delObj), 20000);
+          chunk.forEach(id => selectedLogIds.delete(id));
           done += chunk.length;
         }
         showToast(`🗑️ Deleted ${done} History ${done === 1 ? "entry" : "entries"}`, 3000);
       } catch (e) {
-        let msg = "Deleted " + done + " of " + ids.length + ". Stopped: " + errMsg(e);
-        if (e && String(e.code || "").includes("permission-denied")) {
-          msg += "\n\nUpdate your Firestore rules for logs to: allow delete: if true;";
-        }
-        alert(msg);
+        alert("Deleted " + done + " of " + ids.length + ". Stopped: " + errMsg(e));
       } finally {
         if (btn) btn.disabled = false;
-        rebuildLogs();
+        renderHistoryTab();
       }
     }
 
-    // ---------- 4. AI STOCK MANAGER ----------
+    // ---------- 4. UNIFIED AI STOCK MANAGER ----------
     function promptAiFilter(mode) {
-      const label = mode === "PERSON" ? "Enter Person Name:" : mode === "SITE" ? "Enter Site Name:" : "Enter Material Name:";
+      const label = mode === "PERSON" ? "Enter Mistri/Receiver or Staff/Admin Name:" : mode === "SITE" ? "Enter Site Name:" : "Enter Material Name:";
       const val = prompt(label);
       if (val && val.trim()) {
         document.getElementById("aiQueryInput").value = val.trim();
@@ -1589,16 +1739,10 @@
       }
     }
 
-    async function runSpecificAi(mode) {
+    function runSpecificAi(mode) {
       const box = document.getElementById("aiResponseBox");
       const query = flat(document.getElementById("aiQueryInput").value);
-      if (mode !== "DUPLICATE" && !query) return alert("Please type a Person, Site, or Material name in the search box.");
-      if (!fullHistoryLoaded) {
-        box.style.display = "block";
-        box.innerHTML = `<p class="muted">⏳ Loading full history...</p>`;
-        try { await ensureFullHistory(); }
-        catch (e) { box.innerHTML = `<p class="muted">⚠️ Could not load the full history: ${escapeHtml(errMsg(e))}</p>`; return; }
-      }
+      if (mode !== "DUPLICATE" && !query) return alert("Please type a Mistri/Receiver, Staff/Admin, Site, or Material name.");
 
       if (mode === "DUPLICATE") {
         const sorted = [...cachedLogs].filter(l => l.type !== "ADJUSTMENT" && l.type !== "IMPORT").sort((a, b) => (a.time || 0) - (b.time || 0));
@@ -1606,8 +1750,9 @@
         for (let i = 1; i < sorted.length; i++) {
           const prev = sorted[i - 1];
           const curr = sorted[i];
-          if (flat(prev.name) === flat(curr.name) && prev.qty === curr.qty && prev.type === curr.type && (curr.time - prev.time) <= DUPLICATE_WINDOW_MS) {
-            dups.push(`<b>${escapeHtml(curr.name)}</b> — ${curr.qty} ${escapeHtml(curr.unit)} (${curr.type}) • Site: ${escapeHtml(curr.site)} • Person: ${escapeHtml(curr.person)} <br><span class="muted">Entered twice at ${fmtTime(prev.time)} and ${fmtTime(curr.time)}</span>`);
+          if (docSheetId(prev) === docSheetId(curr) && flat(prev.name) === flat(curr.name) && prev.qty === curr.qty && prev.type === curr.type && (curr.time - prev.time) <= DUPLICATE_WINDOW_MS) {
+            const shName = sheetLabel(docSheetId(curr));
+            dups.push(`<b>[${escapeHtml(shName)}] ${escapeHtml(curr.name)}</b> — ${curr.qty} ${escapeHtml(curr.unit)} (${curr.type}) • Site: ${escapeHtml(curr.site)} • Person: ${escapeHtml(curr.person || "-")} • By: ${escapeHtml(curr.by || "-")}<br><span class="muted">Entered twice at ${fmtTime(prev.time)} and ${fmtTime(curr.time)}</span>`);
           }
         }
         box.innerHTML = `<h4>1. 🔁 Back-to-Back Duplicate Entries Check</h4>` +
@@ -1616,13 +1761,11 @@
         return;
       }
 
-      if (!query) return alert("Please type a Person, Site, or Material name in the search box.");
-
       let matches = [];
       let title = "";
 
       if (mode === "PERSON") {
-        title = `2. 👷 Complete History for Person: "${escapeHtml(query)}"`;
+        title = `2. 👷 Complete History for Person / Biller: "${escapeHtml(query)}"`;
         matches = cachedLogs.filter(l => flat(l.person).includes(query) || flat(l.by).includes(query));
       } else if (mode === "SITE") {
         title = `3. 📍 Complete History for Site: "${escapeHtml(query)}"`;
@@ -1632,7 +1775,7 @@
         matches = cachedLogs.filter(l => flat(l.name).includes(query));
       } else {
         title = `🔎 Complete History Matching: "${escapeHtml(query)}"`;
-        matches = cachedLogs.filter(l => flat(l.name).includes(query) || flat(l.site).includes(query) || flat(l.person).includes(query));
+        matches = cachedLogs.filter(l => flat(l.name).includes(query) || flat(l.site).includes(query) || flat(l.person).includes(query) || flat(l.by).includes(query));
       }
 
       if (!matches.length) {
@@ -1652,12 +1795,14 @@
         <h4>${title} (${matches.length} Records)</h4>
         <div style="background:#e0e7ff; padding:7px 10px; border-radius:6px; margin-bottom:8px; font-size:12px;">${summaryStr}</div>
         <ul>
-          ${matches.map(m => `
+          ${matches.map(m => {
+            const shName = sheetLabel(docSheetId(m));
+            return `
             <li style="margin-bottom:5px;">
-              <span class="badge ${badgeClass(m.type)}">${escapeHtml(m.type)}</span> <b>${escapeHtml(m.name)}</b> — ${m.qty} ${escapeHtml(m.unit)}
-              <div class="muted">Site: ${escapeHtml(m.site || "-")} • Person: ${escapeHtml(m.person || "-")} • Date: ${escapeHtml(m.date || fmtTime(m.time))}</div>
-            </li>
-          `).join("")}
+              <b>[${escapeHtml(shName)}]</b> <span class="badge ${badgeClass(m.type)}">${escapeHtml(m.type)}</span> <b>${escapeHtml(m.name)}</b> — ${m.qty} ${escapeHtml(m.unit)}
+              <div class="muted">Site: ${escapeHtml(m.site || "-")} • Person: ${escapeHtml(m.person || "-")} • By: ${escapeHtml(m.by || "-")} • Date: ${escapeHtml(m.date || fmtTime(m.time))}</div>
+            </li>`;
+          }).join("")}
         </ul>
       `;
       box.style.display = "block";
@@ -1695,20 +1840,22 @@
     }
 
     async function approveStaff(id) {
+      if (!requireOnline()) return;
       const activeCount = cachedStaff.filter(s => s.status === "active").length;
       if (activeCount >= MAX_STAFF) return alert(`Maximum ${MAX_STAFF} active staff allowed. Remove an existing member first.`);
       try {
-        await updateDoc(doc(db, "saas_companies", currentUser.companyId, "staff", id), { status: "active", approvedAt: Date.now() });
+        await withTimeout(update(ref(rtdb, `saas_companies/${currentUser.companyId}/staff/${id}`), { status: "active", approvedAt: Date.now() }), 15000);
         showToast("✓ Staff Approved");
-      } catch (e) { alert("Approve failed: " + e.message); }
+      } catch (e) { alert("Approve failed: " + errMsg(e)); }
     }
 
     async function removeStaff(id) {
+      if (!requireOnline()) return;
       if (!confirm("Remove this staff member?")) return;
       try {
-        await deleteDoc(doc(db, "saas_companies", currentUser.companyId, "staff", id));
+        await withTimeout(remove(ref(rtdb, `saas_companies/${currentUser.companyId}/staff/${id}`)), 15000);
         showToast("Staff Removed");
-      } catch (e) { alert("Remove failed: " + e.message); }
+      } catch (e) { alert("Remove failed: " + errMsg(e)); }
     }
 
     // ---------- Tabs & Global Bindings ----------
@@ -1721,12 +1868,13 @@
       if (btn) btn.classList.add("active");
       hideAc();
       if (tabId === "sheetTab") renderEditableSheet();
-      if (tabId === "historyTab") openHistoryTab();
+      if (tabId === "historyTab") renderHistoryTab();
       if (tabId === "staffTab") renderStaffList();
     }
 
     Object.assign(window, {
       handleLogin, logoutUser, checkStatusNow, switchTab,
+      selectChatSheet, selectViewSheet, renameSheetTitles, showMoreSheetRows,
       insertTemplate, handleChatTyping, pickChatSuggestion, prepareChatEntry, undoEditChatEntry, confirmSaveChatEntry,
       openImportModal, closeImportModal, handleCsvFileUpload, processBulkImport, downloadCSV,
       renderEditableSheet, saveSheetRow, deleteSheetRow, undoLastSheetEdit, addNewRowPrompt,
