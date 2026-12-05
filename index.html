@@ -322,7 +322,7 @@
       getDatabase, ref, get, set, update, remove, onValue, runTransaction, query, orderByKey, limitToLast
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    const DATABASE_URL = "https://interior-stock-app-c7a1f-default-rtdb.firebaseio.com";
+    const DATABASE_URL = "https://interior-stock-app-c7a1f-default-rtdb.asia-southeast1.firebasedatabase.app";
     const app = initializeApp({ databaseURL: DATABASE_URL });
     const rtdb = getDatabase(app);
 
@@ -531,7 +531,7 @@
       try {
         const companyId = email.replace(/[^a-z0-9]/g, "_");
         const metaRef = ref(rtdb, `saas_companies/${companyId}/meta`);
-        const metaSnap = await withTimeout(get(metaRef), 15000);
+        const metaSnap = await withTimeout(get(metaRef), 15000, "Cannot reach the database. Check your internet and that DATABASE_URL in index.html matches the URL shown in Firebase Realtime Database.");
         let existing = metaSnap.exists() ? metaSnap.val() : null;
 
         if (!existing) {
