@@ -89,6 +89,22 @@
     .badge-adj { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
     .badge-sh1 { background: #dbeafe; color: #1e40af; }
     .badge-sh2 { background: #fae8ff; color: #86198f; }
+    .bill-open-btn { width: 100%; padding: 13px; border: none; border-radius: 10px; background: #16a34a; color: #fff; font-size: 14.5px; font-weight: 800; margin-bottom: 10px; cursor: pointer; box-shadow: 0 2px 5px rgba(22,163,74,0.3); }
+    .bill-act { flex: 1 1 30%; padding: 10px 4px; border-radius: 8px; border: 2px solid #cbd5e1; background: #f8fafc; font-size: 11.5px; font-weight: 800; cursor: pointer; color: #334155; }
+    .bill-act.active { color: #fff; }
+    .bill-act[data-a="FRESH IN"].active { background: #16a34a; border-color: #16a34a; }
+    .bill-act[data-a="FRESH OUT"].active { background: #dc2626; border-color: #dc2626; }
+    .bill-act[data-a="USED IN"].active { background: #7c3aed; border-color: #7c3aed; }
+    .bill-act[data-a="USED OUT"].active { background: #d97706; border-color: #d97706; }
+    .bill-act[data-a="TRANSFER"].active { background: #0284c7; border-color: #0284c7; }
+    .bill-row { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 8px; margin-bottom: 8px; background: #fff; }
+    .bill-row.err { border-color: #fca5a5; background: #fef2f2; }
+    .bill-row.ok { border-color: #86efac; background: #f0fdf4; }
+    .bill-row-main { display: flex; gap: 6px; align-items: center; }
+    .bill-row input { margin-bottom: 0; padding: 9px 8px; }
+    .bill-no { font-size: 12px; font-weight: 800; color: #64748b; width: 18px; flex-shrink: 0; text-align: center; }
+    .bill-info { font-size: 11.5px; margin-top: 5px; color: #64748b; }
+    .bill-sugg { background: #fff; border: 1px solid #94a3b8; border-radius: 8px; margin-top: 5px; max-height: 170px; overflow-y: auto; display: none; }
     .muted { color: #64748b; font-size: 12px; }
     .ai-reply-box { background: #f8fafc; border-left: 4px solid #4f46e5; padding: 12px; border-radius: 8px; margin-top: 10px; font-size: 13px; line-height: 1.6; }
     .ai-reply-box h4 { color: #3730a3; margin: 8px 0 4px; }
@@ -151,6 +167,44 @@
     </div>
   </div>
 
+  <!-- NEW BILL FORM (many materials, one site, one person) -->
+  <div id="billModal" class="overlay" style="display:none;">
+    <div class="overlay-box" style="padding:14px;">
+      <h2 style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span>🧾 New Bill</span>
+        <button type="button" class="btn-outline" onclick="closeBillModal()">✕ Close</button>
+      </h2>
+      <div class="sheet-switcher">
+        <button type="button" id="billShBtn1" class="sh-pill active" onclick="billSelectSheet(1)">🏢 Ply Shop</button>
+        <button type="button" id="billShBtn2" class="sh-pill" onclick="billSelectSheet(2)">🏬 Office</button>
+      </div>
+      <div class="muted" style="margin-bottom:4px;">1. Action</div>
+      <div id="billActionBtns" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <button type="button" class="bill-act" data-a="FRESH IN" onclick="setBillAction('FRESH IN')">+ FRESH IN</button>
+        <button type="button" class="bill-act" data-a="FRESH OUT" onclick="setBillAction('FRESH OUT')">- FRESH OUT</button>
+        <button type="button" class="bill-act" data-a="USED IN" onclick="setBillAction('USED IN')">+ USED IN</button>
+        <button type="button" class="bill-act" data-a="USED OUT" onclick="setBillAction('USED OUT')">- USED OUT</button>
+        <button type="button" class="bill-act" data-a="TRANSFER" onclick="setBillAction('TRANSFER')">⇄ TRANSFER</button>
+      </div>
+      <div class="muted" id="billSiteLabel" style="margin-bottom:4px;">2. Site Name</div>
+      <input type="text" id="billSite" list="billSiteList" autocomplete="off" placeholder="Site name">
+      <div id="billToBox" style="display:none;">
+        <div class="muted" style="margin-bottom:4px;">To Site</div>
+        <input type="text" id="billToSite" list="billSiteList" autocomplete="off" placeholder="To site">
+      </div>
+      <div class="muted" id="billPersonLabel" style="margin-bottom:4px;">3. Person taking the material (Receiver / Mistri)</div>
+      <input type="text" id="billPerson" list="billPersonList" autocomplete="off" placeholder="Receiver / Mistri name (optional)">
+      <datalist id="billSiteList"></datalist>
+      <datalist id="billPersonList"></datalist>
+      <div class="muted" style="margin-bottom:4px;">4. Materials — type a name, matching items from the Live Sheet appear</div>
+      <div id="billRows"></div>
+      <button type="button" class="btn-outline" style="width:100%; margin-bottom:8px; padding:10px;" onclick="addBillRow(true)">+ Add Material</button>
+      <div id="billSummary" class="muted" style="margin-bottom:8px;"></div>
+      <button type="button" id="billSaveBtn" class="btn btn-primary" style="background:#16a34a;" onclick="saveBill()">✅ Save Bill</button>
+      <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="clearBill()">🗑️ Clear Form</button>
+    </div>
+  </div>
+
   <!-- Main Workspace -->
   <div id="appScreen" class="container" style="display:none;">
     <div class="tabs">
@@ -169,6 +223,8 @@
           <button type="button" id="chatShBtn2" class="sh-pill" onclick="selectChatSheet(2)">🏬 Office</button>
         </div>
 
+        <button type="button" class="bill-open-btn" onclick="openBillModal()">🧾 New Bill — many materials at once</button>
+
         <div class="tagline-bar">
           📌 Order: 1. Material &nbsp;➔&nbsp; 2. Qty &amp; Unit &nbsp;➔&nbsp; 3. Site &nbsp;➔&nbsp; 4. Receiver/Mistri Name (Optional) &nbsp;➔&nbsp; Action (FRESH IN / FRESH OUT / USED IN / USED OUT)
         </div>
@@ -180,7 +236,7 @@
             • <b>Without Receiver Name (shows Person: -):</b> <code>4" PVC BUFFER 2 Pcs Emami FRESH OUT</code><br>
             • <b>Fresh Stock In (Vendor / No Site):</b> <code>Astro light 10 Pcs FRESH IN</code><br>
             • <b>Leftover/Used Stock In:</b> <code>1.5mm wire 0.015 Kg Emami Pritam USED IN</code><br>
-            • <b>Transfer between Sites:</b> <code>Astro light 5 Pcs Godown TRANSFER to Emami Raju</code><br><br>
+            • <b>Transfer between Sites:</b> <code>Astro light 5 Pcs Godown TRANSFER to Emami Raju</code><br>• <b>Many materials at once:</b> tap the green <b>🧾 New Bill</b> button.<br><br>
             <i>Powered by Firebase Realtime Database — unlimited reads within 10GB/mo free tier &amp; instant sync.</i>
           </div>
         </div>
@@ -456,6 +512,10 @@
       if (cb2) { cb2.textContent = "🏬 " + s2; cb2.classList.toggle("active", activeChatSheet === 2); }
       if (vb1) { vb1.textContent = "🏢 " + s1; vb1.classList.toggle("active", activeViewSheet === 1); }
       if (vb2) { vb2.textContent = "🏬 " + s2; vb2.classList.toggle("active", activeViewSheet === 2); }
+      const bb1 = document.getElementById("billShBtn1");
+      const bb2 = document.getElementById("billShBtn2");
+      if (bb1) { bb1.textContent = "🏢 " + s1; bb1.classList.toggle("active", activeChatSheet === 1); }
+      if (bb2) { bb2.textContent = "🏬 " + s2; bb2.classList.toggle("active", activeChatSheet === 2); }
 
       const head = document.getElementById("activeSheetHeading");
       if (head) head.textContent = sheetLabel(activeViewSheet);
@@ -656,14 +716,14 @@
         cachedStocks = snap.exists() ? mapObjToArray(snap.val()) : [];
         updateOnlineBadge();
         scheduleSheetRender();
+        if (document.getElementById("billModal") && document.getElementById("billModal").style.display === "flex") billRefreshAll();
       }, onListenError));
 
-      if (isAdmin()) {
-        unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/used_stock`), snap => {
-          cachedUsed = snap.exists() ? mapObjToArray(snap.val()) : [];
-          scheduleSheetRender();
-        }, onListenError));
-      }
+      unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/used_stock`), snap => {
+        cachedUsed = snap.exists() ? mapObjToArray(snap.val()) : [];
+        scheduleSheetRender();
+        if (document.getElementById("billModal") && document.getElementById("billModal").style.display === "flex") billRefreshAll();
+      }, onListenError));
 
       // Admin gets the complete history. Staff phones only need the latest entries (saves data).
       const logsSource = isAdmin()
@@ -973,6 +1033,115 @@
       showToast("Restored to chat box for editing");
     }
 
+    // Saves ONE material entry. Used by the chat box and by the Bill form.
+    // Returns { ok, message, freshQty, usedQty, logWarn }
+    async function saveOneEntry(p) {
+      const cid = currentUser.companyId;
+      const sh = p.sheetId;
+      const matchedStockDoc = cachedStocks.find(s => docSheetId(s) === sh && flat(s.name) === flat(p.matName));
+      const matchedUsedDoc = cachedUsed.find(u => docSheetId(u) === sh && flat(u.name) === flat(p.matName));
+      const finalUnit = matchedStockDoc ? matchedStockDoc.unit : (matchedUsedDoc ? matchedUsedDoc.unit : p.unit);
+      const key = matchedStockDoc ? matchedStockDoc.id : (matchedUsedDoc ? matchedUsedDoc.id : resolveDocKey(p.matName, finalUnit, sh));
+      p.unit = finalUnit;
+      const now = Date.now();
+      const fallbackOrder = nextSortOrder(sh);
+      const logId = `${now}_${uid()}`;
+
+      const stockRef = ref(rtdb, `saas_companies/${cid}/stock/${key}`);
+      const usedRef = ref(rtdb, `saas_companies/${cid}/used_stock/${key}`);
+      const logRef = ref(rtdb, `saas_companies/${cid}/logs/${logId}`);
+
+      // FRESH IN / FRESH OUT / TRANSFER change only the stock row. USED IN / USED OUT change only the used row.
+      const isUsedAction = p.action === "USED IN" || p.action === "USED OUT";
+      const mainRef = isUsedAction ? usedRef : stockRef;
+      const needsExisting = p.action === "FRESH OUT" || p.action === "USED OUT" || p.action === "TRANSFER";
+      let blocked = "";
+
+      const tx = await withTimeout(runTransaction(mainRef, (cur) => {
+        blocked = "";
+        const exists = cur !== null && typeof cur === "object";
+        // A null here can be only a guess (value not loaded yet). Write nothing: the SDK then retries with the real value.
+        if (!exists && needsExisting) return null;
+
+        let qty = exists ? Number(cur.qty) || 0 : 0;
+        let siteBalances = {};
+        if (!isUsedAction) {
+          try { siteBalances = exists && cur.siteMap ? JSON.parse(cur.siteMap) : {}; } catch (e) {}
+        }
+
+        if (p.action === "FRESH IN") {
+          qty = round3(qty + p.qty);
+          if (p.siteName && p.siteName !== "-") siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
+        } else if (p.action === "FRESH OUT") {
+          if (p.qty > qty) { blocked = `Insufficient Fresh Stock in ${p.sheetName} (Available: ${qty} ${p.unit})`; return; }
+          qty = round3(qty - p.qty);
+          siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
+        } else if (p.action === "TRANSFER") {
+          if (p.qty > qty) { blocked = `Insufficient Fresh Stock to transfer (Available: ${qty} ${p.unit})`; return; }
+          siteBalances[p.fromSite] = Math.max(0, round3((siteBalances[p.fromSite] || 0) - p.qty));
+          siteBalances[p.toSite] = round3((siteBalances[p.toSite] || 0) + p.qty);
+        } else if (p.action === "USED IN") {
+          qty = round3(qty + p.qty);
+        } else if (p.action === "USED OUT") {
+          if (p.qty > qty) { blocked = `Insufficient Used Stock in ${p.sheetName} (Available: ${qty} ${p.unit})`; return; }
+          qty = round3(qty - p.qty);
+        }
+
+        const group = (exists && cur.group) || "";
+        const sortOrder = (exists && cur.sortOrder) || fallbackOrder;
+        if (isUsedAction) {
+          return { sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: exists && cur.unit ? cur.unit : p.unit, qty, group, sortOrder, updatedAt: now };
+        }
+        const uLow = norm(p.unit);
+        const finalWeight = (uLow === "kg" || uLow === "kgs") ? round3(qty) + " Kg"
+          : (uLow === "gm" || uLow === "gram" || uLow === "grams") ? round3(qty) + " Gm"
+          : (exists && cur.weight ? cur.weight : "-");
+        return {
+          sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: exists && cur.unit ? cur.unit : p.unit,
+          qty, weight: finalWeight, siteMap: JSON.stringify(siteBalances), group, sortOrder, updatedAt: now
+        };
+      }), 25000);
+
+      const saved = tx.committed ? tx.snapshot.val() : null;
+      if (!tx.committed || saved === null) {
+        let msg = blocked;
+        if (!msg) {
+          msg = p.action === "USED OUT"
+            ? `Insufficient Used Stock in ${p.sheetName} (Available: 0 ${p.unit})`
+            : `Material not found in ${p.sheetName}. Add it with FRESH IN first.`;
+        }
+        return { ok: false, message: msg };
+      }
+
+      // Balance of the other column (small read)
+      const mainQty = Number(saved.qty) || 0;
+      let otherQty = 0;
+      try {
+        const o = await withTimeout(get(isUsedAction ? stockRef : usedRef), 8000);
+        otherQty = o.exists() ? Number(o.val().qty) || 0 : 0;
+      } catch (e) {
+        const c = isUsedAction ? cachedStocks.find(x => x.id === key) : cachedUsed.find(x => x.id === key);
+        otherQty = c ? Number(c.qty) || 0 : 0;
+      }
+      const freshQty = isUsedAction ? otherQty : mainQty;
+      const usedQty = isUsedAction ? mainQty : otherQty;
+
+      let logWarn = "";
+      try {
+        await withTimeout(set(logRef, {
+          sheetId: sh, sheetName: p.sheetName, type: p.action, name: p.matName, itemId: key,
+          qty: p.qty, unit: p.unit, weight: p.weightCol, site: p.siteName,
+          ...(p.action === "TRANSFER" ? { fromSite: p.fromSite, toSite: p.toSite } : {}),
+          ...(p.billId ? { billId: p.billId } : {}),
+          person: p.personName, date: p.date, freshAfter: freshQty, usedAfter: usedQty,
+          by: currentUser.userName, time: now
+        }), 15000);
+      } catch (e) {
+        logWarn = errMsg(e);
+      }
+      return { ok: true, freshQty, usedQty, logWarn };
+    }
+
     async function confirmSaveChatEntry() {
       if (!pendingChatDraft) return;
       if (!requireOnline()) return;
@@ -981,112 +1150,15 @@
       if (box) box.innerHTML = `<span class="muted">Saving to ${escapeHtml(p.sheetName)}...</span>`;
 
       try {
-        const cid = currentUser.companyId;
-        const sh = p.sheetId;
-        const matchedStockDoc = cachedStocks.find(s => docSheetId(s) === sh && flat(s.name) === flat(p.matName));
-        const matchedUsedDoc = cachedUsed.find(u => docSheetId(u) === sh && flat(u.name) === flat(p.matName));
-        const finalUnit = matchedStockDoc ? matchedStockDoc.unit : (matchedUsedDoc ? matchedUsedDoc.unit : p.unit);
-        const key = matchedStockDoc ? matchedStockDoc.id : (matchedUsedDoc ? matchedUsedDoc.id : resolveDocKey(p.matName, finalUnit, sh));
-        p.unit = finalUnit;
-        const now = Date.now();
-        const fallbackOrder = nextSortOrder(sh);
-        const logId = `${now}_${uid()}`;
-
-        const stockRef = ref(rtdb, `saas_companies/${cid}/stock/${key}`);
-        const usedRef = ref(rtdb, `saas_companies/${cid}/used_stock/${key}`);
-        const logRef = ref(rtdb, `saas_companies/${cid}/logs/${logId}`);
-
-        // FRESH IN / FRESH OUT / TRANSFER change only the stock row. USED IN / USED OUT change only the used row.
-        const isUsedAction = p.action === "USED IN" || p.action === "USED OUT";
-        const mainRef = isUsedAction ? usedRef : stockRef;
-        const needsExisting = p.action === "FRESH OUT" || p.action === "USED OUT" || p.action === "TRANSFER";
-        let blocked = "";
-
-        const tx = await withTimeout(runTransaction(mainRef, (cur) => {
-          blocked = "";
-          const exists = cur !== null && typeof cur === "object";
-          // A null here can be only a guess (value not loaded yet). Write nothing: the SDK then retries with the real value.
-          if (!exists && needsExisting) return null;
-
-          let qty = exists ? Number(cur.qty) || 0 : 0;
-          let siteBalances = {};
-          if (!isUsedAction) {
-            try { siteBalances = exists && cur.siteMap ? JSON.parse(cur.siteMap) : {}; } catch (e) {}
-          }
-
-          if (p.action === "FRESH IN") {
-            qty = round3(qty + p.qty);
-            if (p.siteName && p.siteName !== "-") siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
-          } else if (p.action === "FRESH OUT") {
-            if (p.qty > qty) { blocked = `Insufficient Fresh Stock in ${p.sheetName} (Available: ${qty} ${p.unit})`; return; }
-            qty = round3(qty - p.qty);
-            siteBalances[p.siteName] = round3((siteBalances[p.siteName] || 0) + p.qty);
-          } else if (p.action === "TRANSFER") {
-            if (p.qty > qty) { blocked = `Insufficient Fresh Stock to transfer (Available: ${qty} ${p.unit})`; return; }
-            siteBalances[p.fromSite] = Math.max(0, round3((siteBalances[p.fromSite] || 0) - p.qty));
-            siteBalances[p.toSite] = round3((siteBalances[p.toSite] || 0) + p.qty);
-          } else if (p.action === "USED IN") {
-            qty = round3(qty + p.qty);
-          } else if (p.action === "USED OUT") {
-            if (p.qty > qty) { blocked = `Insufficient Used Stock in ${p.sheetName} (Available: ${qty} ${p.unit})`; return; }
-            qty = round3(qty - p.qty);
-          }
-
-          const group = (exists && cur.group) || "";
-          const sortOrder = (exists && cur.sortOrder) || fallbackOrder;
-          if (isUsedAction) {
-            return { sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: exists && cur.unit ? cur.unit : p.unit, qty, group, sortOrder, updatedAt: now };
-          }
-          const uLow = norm(p.unit);
-          const finalWeight = (uLow === "kg" || uLow === "kgs") ? round3(qty) + " Kg"
-            : (uLow === "gm" || uLow === "gram" || uLow === "grams") ? round3(qty) + " Gm"
-            : (exists && cur.weight ? cur.weight : "-");
-          return {
-            sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: exists && cur.unit ? cur.unit : p.unit,
-            qty, weight: finalWeight, siteMap: JSON.stringify(siteBalances), group, sortOrder, updatedAt: now
-          };
-        }), 25000);
-
-        const saved = tx.committed ? tx.snapshot.val() : null;
-        if (!tx.committed || saved === null) {
-          let msg = blocked;
-          if (!msg) {
-            msg = p.action === "USED OUT"
-              ? `Insufficient Used Stock in ${p.sheetName} (Available: 0 ${p.unit})`
-              : `Material not found in ${p.sheetName}. Add it with FRESH IN first.`;
-          }
-          if (box) box.innerHTML = `<span style="color:#dc2626;">❌ ${escapeHtml(msg)}</span>`;
+        const r = await saveOneEntry(p);
+        if (!r.ok) {
+          if (box) box.innerHTML = `<span style="color:#dc2626;">❌ ${escapeHtml(r.message)}</span>`;
           pendingChatDraft = null;
           return;
         }
-
-        // Balance of the other column (small read) so the card shows both numbers
-        const mainQty = Number(saved.qty) || 0;
-        let otherQty = 0;
-        try {
-          const o = await withTimeout(get(isUsedAction ? stockRef : usedRef), 8000);
-          otherQty = o.exists() ? Number(o.val().qty) || 0 : 0;
-        } catch (e) {
-          const c = isUsedAction ? cachedStocks.find(x => x.id === key) : cachedUsed.find(x => x.id === key);
-          otherQty = c ? Number(c.qty) || 0 : 0;
-        }
-        const freshQty = isUsedAction ? otherQty : mainQty;
-        const usedQty = isUsedAction ? mainQty : otherQty;
-
-        let logWarn = "";
-        try {
-          await withTimeout(set(logRef, {
-            sheetId: sh, sheetName: p.sheetName, type: p.action, name: p.matName, itemId: key,
-            qty: p.qty, unit: p.unit, weight: p.weightCol, site: p.siteName,
-            ...(p.action === "TRANSFER" ? { fromSite: p.fromSite, toSite: p.toSite } : {}),
-            person: p.personName, date: p.date, freshAfter: freshQty, usedAfter: usedQty,
-            by: currentUser.userName, time: now
-          }), 15000);
-        } catch (e) {
-          logWarn = `<br><span style="color:#b45309;">⚠️ Stock was updated, but the History entry could not be saved (${escapeHtml(errMsg(e))}). Please tell the Admin.</span>`;
-        }
-
-        const shareId = "sh" + now;
+        const logWarn = r.logWarn
+          ? `<br><span style="color:#b45309;">⚠️ Stock was updated, but the History entry could not be saved (${escapeHtml(r.logWarn)}). Please tell the Admin.</span>` : "";
+        const shareId = "sh" + Date.now();
         shareTexts[shareId] = buildShareText({
           sheetName: p.sheetName, action: p.action, name: p.matName, qty: p.qty, unit: p.unit,
           site: p.siteName, person: p.personName, by: p.enteredBy, date: p.date
@@ -1097,13 +1169,404 @@
           box.style.background = "#dcfce7";
           box.style.borderColor = "#16a34a";
           const siteLabel = (p.siteName && p.siteName !== "-") ? ` • Site: ${escapeHtml(p.siteName)}` : "";
-          box.innerHTML = `✅ <b>Saved [${escapeHtml(p.sheetName)}] (${p.action})!</b> ${escapeHtml(p.matName)} (${p.qty} ${escapeHtml(p.unit)})${siteLabel} • Person: ${escapeHtml(p.personName)} • By: ${escapeHtml(p.enteredBy)}<br><span class="muted">Balance ➔ Fresh: ${freshQty} | Used: ${usedQty}</span>${logWarn}${shareBtn}`;
+          box.innerHTML = `✅ <b>Saved [${escapeHtml(p.sheetName)}] (${p.action})!</b> ${escapeHtml(p.matName)} (${p.qty} ${escapeHtml(p.unit)})${siteLabel} • Person: ${escapeHtml(p.personName)} • By: ${escapeHtml(p.enteredBy)}<br><span class="muted">Balance ➔ Fresh: ${r.freshQty} | Used: ${r.usedQty}</span>${logWarn}${shareBtn}`;
         }
         pendingChatDraft = null;
       } catch (e) {
         if (box) box.innerHTML = `<span style="color:#dc2626;">❌ Save failed: ${escapeHtml(errMsg(e))}</span>`;
         document.getElementById("chatInput").value = p.rawText;
         pendingChatDraft = null;
+      }
+    }
+
+    // ---------- BILL FORM: one site + one person + many materials ----------
+    let billAction = "";
+    let billRows = [];            // { rid, saved, state, error }
+    let billSeq = 0;
+    let billSaving = false;
+    const billSuggCache = {};
+
+    function billVal(id) { const e = document.getElementById(id); return e ? String(e.value || "") : ""; }
+    function billWeightCol(qty, unit) {
+      const u = norm(unit);
+      if (u === "kg" || u === "kgs") return qty + " Kg";
+      if (u === "gm" || u === "gram" || u === "grams") return qty + " Gm";
+      return "-";
+    }
+    function billNiceUnit(u) {
+      u = String(u || "").trim() || "Pcs";
+      return u.charAt(0).toUpperCase() + u.slice(1).toLowerCase();
+    }
+    // All materials of the selected sheet: flat name -> { name, unit, fresh, used }
+    function billIndex() {
+      const sh = activeChatSheet;
+      const m = new Map();
+      cachedStocks.forEach(s => {
+        if (docSheetId(s) === sh) m.set(flat(s.name), { name: s.name, unit: s.unit || "Pcs", fresh: Number(s.qty) || 0, used: 0 });
+      });
+      cachedUsed.forEach(u => {
+        if (docSheetId(u) !== sh) return;
+        const k = flat(u.name);
+        const e = m.get(k);
+        if (e) e.used = Number(u.qty) || 0;
+        else m.set(k, { name: u.name, unit: u.unit || "Pcs", fresh: 0, used: Number(u.qty) || 0 });
+      });
+      return m;
+    }
+    function billSuggestions(q) {
+      const tokens = flat(q).split(" ").filter(Boolean);
+      if (!tokens.length) return [];
+      const first = tokens[0];
+      return Array.from(billIndex().values())
+        .filter(m => { const k = flat(m.name); return tokens.every(t => k.includes(t)); })
+        .sort((a, b) => ((flat(a.name).startsWith(first) ? 0 : 1) - (flat(b.name).startsWith(first) ? 0 : 1)) || String(a.name).localeCompare(String(b.name), undefined, { numeric: true }))
+        .slice(0, 8);
+    }
+
+    function fillBillLists() {
+      const sites = new Set(), persons = new Set();
+      cachedLogs.forEach(l => {
+        [l.site, l.fromSite, l.toSite].forEach(x => {
+          if (x && x !== "-" && x !== "General" && !String(x).includes("➔")) sites.add(String(x).trim());
+        });
+        if (l.person && l.person !== "-") persons.add(String(l.person).trim());
+      });
+      const opt = a => Array.from(a).sort().map(v => `<option value="${escapeHtml(v)}"></option>`).join("");
+      const sl = document.getElementById("billSiteList"), pl = document.getElementById("billPersonList");
+      if (sl) sl.innerHTML = opt(sites);
+      if (pl) pl.innerHTML = opt(persons);
+    }
+
+    function openBillModal() {
+      document.getElementById("billModal").style.display = "flex";
+      updateSheetLabelsUi();
+      fillBillLists();
+      if (!billRows.length) addBillRow(false);
+      billRefreshAll();
+    }
+    function closeBillModal() { document.getElementById("billModal").style.display = "none"; }
+    function billSelectSheet(n) {
+      if (billRows.some(r => r.saved)) return showToast("Finish or clear this bill first.");
+      selectChatSheet(n);
+      billRefreshAll();
+    }
+
+    function setBillAction(a) {
+      billAction = a;
+      document.querySelectorAll("#billActionBtns .bill-act").forEach(b => b.classList.toggle("active", b.dataset.a === a));
+      const isT = a === "TRANSFER";
+      document.getElementById("billToBox").style.display = isT ? "block" : "none";
+      document.getElementById("billSiteLabel").textContent = isT ? "2. From Site" : (a === "FRESH IN" ? "2. Site / Vendor (optional)" : "2. Site Name");
+      document.getElementById("billPersonLabel").textContent = a === "FRESH IN" ? "3. Received from / Person (optional)"
+        : (isT ? "3. Person (optional)" : "3. Person taking the material (Receiver / Mistri)");
+      billRefreshAll();
+    }
+
+    function addBillRow(focus) {
+      if (billRows.length >= 60) return showToast("Maximum 60 materials in one bill.");
+      const rid = "r" + (++billSeq);
+      billRows.push({ rid, saved: false, state: "empty", error: "" });
+      const d = document.createElement("div");
+      d.className = "bill-row";
+      d.id = "br_" + rid;
+      d.innerHTML = `
+        <div class="bill-row-main">
+          <span class="bill-no" id="bno_${rid}"></span>
+          <input type="text" id="bn_${rid}" autocomplete="off" placeholder="Material name" style="flex:1; min-width:0;" oninput="billNameInput('${rid}')" onkeydown="billKey(event,'${rid}','n')">
+          <input type="number" id="bq_${rid}" inputmode="decimal" step="any" min="0" placeholder="Qty" style="width:68px;" onfocus="billHideSugg('${rid}')" oninput="billRowCheck()" onkeydown="billKey(event,'${rid}','q')">
+          <input type="text" id="bu_${rid}" placeholder="Unit" style="width:58px;" onfocus="billHideSugg('${rid}')" oninput="billRowCheck()">
+          <button type="button" class="mini-btn mini-no" onclick="removeBillRow('${rid}')">✕</button>
+        </div>
+        <div class="bill-sugg" id="bs_${rid}"></div>
+        <div class="bill-info" id="bi_${rid}"></div>`;
+      document.getElementById("billRows").appendChild(d);
+      renumberBillRows();
+      if (focus) { const e = document.getElementById("bn_" + rid); if (e && e.focus) e.focus(); }
+    }
+    function renumberBillRows() {
+      billRows.forEach((r, i) => { const e = document.getElementById("bno_" + r.rid); if (e) e.textContent = i + 1; });
+    }
+    function removeBillRow(rid) {
+      const row = document.getElementById("br_" + rid);
+      if (row && row.remove) row.remove();
+      billRows = billRows.filter(r => r.rid !== rid);
+      delete billSuggCache[rid];
+      if (!billRows.length) addBillRow(false);
+      renumberBillRows();
+      billRefreshAll();
+    }
+    function billHideSugg(rid) {
+      const b = document.getElementById("bs_" + rid);
+      if (b) { b.style.display = "none"; b.innerHTML = ""; }
+    }
+    function billNameInput(rid) {
+      const box = document.getElementById("bs_" + rid);
+      const q = billVal("bn_" + rid);
+      const list = billSuggestions(q);
+      const exact = list.length === 1 && flat(list[0].name) === flat(q);
+      if (!q.trim() || !list.length || exact) { billHideSugg(rid); billRefreshAll(); return; }
+      billSuggCache[rid] = list;
+      box.innerHTML = list.map((m, i) => `
+        <div class="ac-row" onclick="pickBillMaterial('${rid}', ${i})">
+          <span><b>${escapeHtml(m.name)}</b></span>
+          <span class="muted">Fresh: ${m.fresh} | Used: ${m.used} ${escapeHtml(m.unit)}</span>
+        </div>`).join("");
+      box.style.display = "block";
+      billRefreshAll();
+    }
+    function pickBillMaterial(rid, i) {
+      const m = (billSuggCache[rid] || [])[i];
+      if (!m) return;
+      document.getElementById("bn_" + rid).value = m.name;
+      document.getElementById("bu_" + rid).value = m.unit;
+      billHideSugg(rid);
+      billRefreshAll();
+      const q = document.getElementById("bq_" + rid);
+      if (q && q.focus) q.focus();
+    }
+    function billKey(ev, rid, field) {
+      if (ev.key !== "Enter") return;
+      ev.preventDefault();
+      if (field === "n") {
+        billHideSugg(rid);
+        const q = document.getElementById("bq_" + rid);
+        if (q && q.focus) q.focus();
+      } else {
+        const i = billRows.findIndex(r => r.rid === rid);
+        if (i === billRows.length - 1) addBillRow(true);
+        else { const n = document.getElementById("bn_" + billRows[i + 1].rid); if (n && n.focus) n.focus(); }
+      }
+    }
+    function billRowCheck() { billRefreshAll(); }
+
+    // Checks every row against the live sheet and shows the result under the row
+    function billRefreshAll() {
+      const idx = billIndex();
+      const action = billAction;
+      const needsExisting = action === "FRESH OUT" || action === "USED OUT" || action === "TRANSFER";
+      const sheetName = sheetLabel(activeChatSheet);
+
+      const totals = {}, counts = {};
+      billRows.forEach(r => {
+        if (r.saved) return;
+        const k = flat(billVal("bn_" + r.rid));
+        const q = Number(billVal("bq_" + r.rid));
+        if (!k || !(q > 0)) return;
+        totals[k] = round3((totals[k] || 0) + q);
+        counts[k] = (counts[k] || 0) + 1;
+      });
+
+      let ready = 0, bad = 0;
+      billRows.forEach(r => {
+        if (r.saved) return;
+        const rowEl = document.getElementById("br_" + r.rid);
+        const info = document.getElementById("bi_" + r.rid);
+        const unitEl = document.getElementById("bu_" + r.rid);
+        if (!rowEl || !info) return;
+        const nameRaw = billVal("bn_" + r.rid).trim();
+        const qtyRaw = billVal("bq_" + r.rid).trim();
+        const qty = Number(qtyRaw);
+        const k = flat(nameRaw);
+        const look = k ? idx.get(k) : null;
+
+        if (unitEl) {
+          if (look) { unitEl.value = look.unit; unitEl.readOnly = true; }
+          else unitEl.readOnly = false;
+        }
+
+        let state = "ok", msg = "", cls = "bill-row";
+        if (!nameRaw && !qtyRaw) {
+          state = "empty";
+        } else if (!nameRaw) {
+          state = "err"; msg = "Enter the material name.";
+        } else if (!qtyRaw || isNaN(qty) || qty <= 0) {
+          state = "err"; msg = "Enter a quantity greater than 0.";
+        } else if (!action) {
+          state = "ok"; msg = "Select an action above.";
+        } else if (!look) {
+          if (needsExisting) { state = "err"; msg = `"${nameRaw}" is not in ${sheetName}. Pick it from the suggestions.`; }
+          else msg = `🆕 NEW material — will be added to ${sheetName}`;
+        } else {
+          const total = totals[k] || qty;
+          const available = action === "USED OUT" ? look.used : look.fresh;
+          if (needsExisting && total > available) {
+            state = "err"; msg = `Only ${available} ${look.unit} available${counts[k] > 1 ? ` (total asked: ${total})` : ""}.`;
+          } else if (needsExisting) {
+            msg = `Available: ${available} ${look.unit}`;
+          } else {
+            msg = `In stock: Fresh ${look.fresh} | Used ${look.used} ${look.unit}`;
+          }
+        }
+        if (state !== "empty" && state !== "err" && counts[k] > 1) msg += ` • repeated ${counts[k]}× — quantities are added (${totals[k]})`;
+
+        r.state = state; r.error = state === "err" ? msg : "";
+        if (state === "err") { cls += " err"; bad++; } else if (state === "ok") ready++;
+        rowEl.className = cls;
+        info.innerHTML = msg ? `<span style="color:${state === "err" ? "#dc2626" : "#475569"};">${escapeHtml(msg)}</span>` : "";
+      });
+
+      const sum = document.getElementById("billSummary");
+      if (sum) {
+        const savedCount = billRows.filter(r => r.saved).length;
+        sum.textContent = `${ready} material${ready === 1 ? "" : "s"} ready` + (bad ? ` • ${bad} need fixing` : "") + (savedCount ? ` • ${savedCount} already saved` : "");
+      }
+    }
+
+    function markBillRow(rid, r) {
+      const row = document.getElementById("br_" + rid);
+      const info = document.getElementById("bi_" + rid);
+      const st = billRows.find(x => x.rid === rid);
+      if (r.ok) {
+        if (st) st.saved = true;
+        if (row) row.className = "bill-row ok";
+        if (info) info.innerHTML = `<span style="color:#16a34a; font-weight:700;">✅ Saved</span>` + (r.logWarn ? ` <span style="color:#b45309;">(History note failed)</span>` : "");
+        ["bn_", "bq_", "bu_"].forEach(p => { const e = document.getElementById(p + rid); if (e) e.disabled = true; });
+      } else {
+        if (row) row.className = "bill-row err";
+        if (info) info.innerHTML = `<span style="color:#dc2626;">❌ ${escapeHtml(r.message)}</span>`;
+      }
+    }
+
+    function buildBillShareText(b) {
+      const L = [];
+      L.push(`*${(currentUser && currentUser.companyName) || "Interior Stock"} — Stock Bill*`);
+      L.push(`Sheet: ${b.sheetName}`);
+      L.push(`Action: ${b.action}`);
+      if (b.action === "TRANSFER") { L.push(`From: ${b.fromSite}`); L.push(`To: ${b.toSite}`); }
+      else if (b.site && b.site !== "-") L.push(`Site: ${b.site}`);
+      if (b.person && b.person !== "-") L.push(`Person: ${b.person}`);
+      if (b.by) L.push(`Entered By: ${b.by}`);
+      if (b.date) L.push(`Date: ${b.date}`);
+      L.push("");
+      b.items.forEach((it, i) => L.push(`${i + 1}. ${it.name} — ${it.qty} ${it.unit}`));
+      return L.join("\n");
+    }
+
+    function postBillBubble(b) {
+      const shareId = "sh" + Date.now() + "b";
+      shareTexts[shareId] = buildBillShareText(b);
+      const shBadge = b.sheetId === 2 ? "badge-sh2" : "badge-sh1";
+      const siteLine = b.action === "TRANSFER" ? `From: <b>${escapeHtml(b.fromSite)}</b> ➔ To: <b>${escapeHtml(b.toSite)}</b>`
+        : (b.site && b.site !== "-" ? `Site: <b>${escapeHtml(b.site)}</b>` : "");
+      const html = `
+        <div class="confirm-card" style="background:#dcfce7; border-color:#16a34a;">
+          <div>✅ <b>Bill saved</b> <span class="badge ${shBadge}">${escapeHtml(b.sheetName)}</span> <span class="badge ${badgeClass(b.action)}">${b.action}</span></div>
+          <div style="margin-top:3px;">${siteLine}${siteLine && b.person && b.person !== "-" ? " • " : ""}${b.person && b.person !== "-" ? `Person: <b>${escapeHtml(b.person)}</b>` : ""}</div>
+          <div class="muted" style="margin:3px 0;">By ${escapeHtml(b.by)} • ${escapeHtml(b.date)}</div>
+          <ol style="margin:4px 0 0 18px; padding:0; font-size:13px;">
+            ${b.items.map(it => `<li><b>${escapeHtml(it.name)}</b> — ${it.qty} ${escapeHtml(it.unit)}</li>`).join("")}
+          </ol>
+          <div class="confirm-actions" style="margin-top:8px;"><button type="button" style="background:#25D366; color:#fff;" onclick="shareEntry('${shareId}')">📤 Share on WhatsApp</button></div>
+        </div>`;
+      addChatBubble(html, true);
+    }
+
+    function resetBillForm() {
+      billRows = [];
+      document.getElementById("billRows").innerHTML = "";
+      document.getElementById("billSite").value = "";
+      document.getElementById("billToSite").value = "";
+      document.getElementById("billPerson").value = "";
+      billAction = "";
+      document.querySelectorAll("#billActionBtns .bill-act").forEach(b => b.classList.remove("active"));
+      document.getElementById("billToBox").style.display = "none";
+      document.getElementById("billSiteLabel").textContent = "2. Site Name";
+      document.getElementById("billPersonLabel").textContent = "3. Person taking the material (Receiver / Mistri)";
+      addBillRow(false);
+      billRefreshAll();
+    }
+    function clearBill() {
+      const hasData = billRows.some(r => billVal("bn_" + r.rid).trim() || billVal("bq_" + r.rid).trim());
+      if (hasData && !confirm("Clear the whole bill form?")) return;
+      resetBillForm();
+    }
+
+    async function saveBill() {
+      if (billSaving) return;
+      if (!requireOnline()) return;
+      const action = billAction;
+      if (!action) return alert("Select an action first: FRESH IN / FRESH OUT / USED IN / USED OUT / TRANSFER.");
+      const sh = activeChatSheet;
+      const siteIn = billVal("billSite").trim().replace(/\s+/g, " ");
+      const toIn = billVal("billToSite").trim().replace(/\s+/g, " ");
+      const person = billVal("billPerson").trim().replace(/\s+/g, " ") || "-";
+
+      let siteName, fromSite = "", toSite = "";
+      if (action === "TRANSFER") {
+        if (!siteIn || !toIn) return alert("Enter both the From Site and the To Site.");
+        if (flat(siteIn) === flat(toIn)) return alert("From Site and To Site cannot be the same.");
+        fromSite = siteIn; toSite = toIn; siteName = `${fromSite} ➔ ${toSite}`;
+      } else if (action === "FRESH IN") {
+        siteName = siteIn || "-";
+      } else {
+        siteName = siteIn || "General";
+      }
+
+      billRefreshAll();
+      const pending = billRows.filter(r => !r.saved && r.state !== "empty");
+      if (!pending.length) return showToast("Add at least one material with a quantity.");
+      if (pending.some(r => r.state === "err")) {
+        const first = pending.find(r => r.state === "err");
+        const el = document.getElementById("br_" + first.rid);
+        if (el && el.scrollIntoView) el.scrollIntoView({ block: "center" });
+        return alert("Please fix the red rows first.");
+      }
+
+      // Same material typed twice = one entry with the quantities added
+      const idx = billIndex();
+      const groups = new Map();
+      pending.forEach(r => {
+        const typed = billVal("bn_" + r.rid).trim().replace(/\s+/g, " ");
+        const k = flat(typed);
+        const qty = Number(billVal("bq_" + r.rid));
+        const look = idx.get(k);
+        if (!groups.has(k)) {
+          groups.set(k, { name: look ? look.name : typed, qty: 0, unit: look ? look.unit : billNiceUnit(billVal("bu_" + r.rid)), rids: [] });
+        }
+        const g = groups.get(k);
+        g.qty = round3(g.qty + qty);
+        g.rids.push(r.rid);
+      });
+      const items = Array.from(groups.values());
+
+      billSaving = true;
+      const btn = document.getElementById("billSaveBtn");
+      if (btn) btn.disabled = true;
+      const billId = "b" + Date.now();
+      const date = todayStr();
+      const savedNow = [];
+      let failed = 0;
+
+      for (let i = 0; i < items.length; i++) {
+        if (btn) btn.innerText = `Saving ${i + 1} / ${items.length}...`;
+        const it = items[i];
+        const p = {
+          sheetId: sh, sheetName: sheetLabel(sh), action, matName: it.name, qty: it.qty, unit: it.unit,
+          weightCol: billWeightCol(it.qty, it.unit), siteName,
+          ...(action === "TRANSFER" ? { fromSite, toSite } : {}),
+          personName: person, enteredBy: currentUser.userName, date, billId
+        };
+        let r;
+        try { r = await saveOneEntry(p); }
+        catch (e) { r = { ok: false, message: errMsg(e) }; }
+        it.rids.forEach(rid => markBillRow(rid, r));
+        if (r.ok) savedNow.push({ name: it.name, qty: it.qty, unit: p.unit });
+        else failed++;
+      }
+
+      billSaving = false;
+      if (btn) { btn.disabled = false; btn.innerText = "✅ Save Bill"; }
+
+      if (savedNow.length) {
+        postBillBubble({ sheetId: sh, sheetName: sheetLabel(sh), action, site: siteName, fromSite, toSite, person, by: currentUser.userName, date, items: savedNow });
+      }
+      if (!failed) {
+        showToast(`✅ Bill saved — ${savedNow.length} material${savedNow.length === 1 ? "" : "s"} updated`, 3000);
+        resetBillForm();
+        closeBillModal();
+      } else {
+        showToast(`${savedNow.length} saved, ${failed} failed — fix the red rows and Save again`, 4500);
+        billRefreshAll();
       }
     }
 
@@ -1920,7 +2383,9 @@
       openImportModal, closeImportModal, handleCsvFileUpload, processBulkImport, downloadCSV,
       renderEditableSheet, saveSheetRow, deleteSheetRow, undoLastSheetEdit, addNewRowPrompt,
       renderHistoryTab, toggleLogSel, toggleSelectAllLogs, showMoreHistory, clearLogSelection, deleteSelectedLogs, refreshHistory,
-      promptAiFilter, runSpecificAi, approveStaff, removeStaff, shareEntry, shareLog
+      promptAiFilter, runSpecificAi, approveStaff, removeStaff, shareEntry, shareLog,
+      openBillModal, closeBillModal, billSelectSheet, setBillAction, addBillRow, removeBillRow,
+      billNameInput, pickBillMaterial, billKey, billHideSugg, billRowCheck, saveBill, clearBill
     });
 
     const sheetBodyEl = document.getElementById("sheetTableBody");
