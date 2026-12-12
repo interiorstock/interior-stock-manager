@@ -928,6 +928,39 @@
       pendingConfirmBox = bubble.querySelector(".confirm-card");
     }
 
+    // ---------- WhatsApp share (opens WhatsApp with the message ready; you pick the chat and press Send) ----------
+    const shareTexts = {};
+    function buildShareText(e) {
+      const lines = [];
+      lines.push(`*${(currentUser && currentUser.companyName) || "Interior Stock"} — Stock Entry*`);
+      if (e.sheetName) lines.push(`Sheet: ${e.sheetName}`);
+      lines.push(`Action: ${e.action}`);
+      lines.push(`Material: ${e.name}`);
+      lines.push(`Qty: ${e.qty} ${e.unit}`);
+      if (e.site && e.site !== "-") lines.push(`Site: ${e.site}`);
+      if (e.person && e.person !== "-") lines.push(`Person: ${e.person}`);
+      if (e.by && e.by !== "-") lines.push(`Entered By: ${e.by}`);
+      if (e.date) lines.push(`Date: ${e.date}`);
+      return lines.join("\n");
+    }
+    function openWhatsApp(text) {
+      const url = "https://wa.me/?text=" + encodeURIComponent(text);
+      const w = window.open(url, "_blank");
+      if (!w) window.location.href = url;
+    }
+    function shareEntry(id) {
+      if (!shareTexts[id]) return showToast("Nothing to share.");
+      openWhatsApp(shareTexts[id]);
+    }
+    function shareLog(id) {
+      const l = cachedLogs.find(x => x.id === id);
+      if (!l) return showToast("Entry not found.");
+      openWhatsApp(buildShareText({
+        sheetName: sheetLabel(docSheetId(l)), action: l.type, name: l.name, qty: l.qty, unit: l.unit,
+        site: l.site, person: l.person, by: l.by, date: l.date || (l.time ? new Date(l.time).toLocaleDateString("en-GB") : "")
+      }));
+    }
+
     function undoEditChatEntry() {
       if (!pendingChatDraft) return;
       const inp = document.getElementById("chatInput");
@@ -1053,11 +1086,18 @@
           logWarn = `<br><span style="color:#b45309;">⚠️ Stock was updated, but the History entry could not be saved (${escapeHtml(errMsg(e))}). Please tell the Admin.</span>`;
         }
 
+        const shareId = "sh" + now;
+        shareTexts[shareId] = buildShareText({
+          sheetName: p.sheetName, action: p.action, name: p.matName, qty: p.qty, unit: p.unit,
+          site: p.siteName, person: p.personName, by: p.enteredBy, date: p.date
+        });
+        const shareBtn = `<div class="confirm-actions" style="margin-top:8px;"><button type="button" style="background:#25D366; color:#fff;" onclick="shareEntry('${shareId}')">📤 Share on WhatsApp</button></div>`;
+
         if (box) {
           box.style.background = "#dcfce7";
           box.style.borderColor = "#16a34a";
           const siteLabel = (p.siteName && p.siteName !== "-") ? ` • Site: ${escapeHtml(p.siteName)}` : "";
-          box.innerHTML = `✅ <b>Saved [${escapeHtml(p.sheetName)}] (${p.action})!</b> ${escapeHtml(p.matName)} (${p.qty} ${escapeHtml(p.unit)})${siteLabel} • Person: ${escapeHtml(p.personName)} • By: ${escapeHtml(p.enteredBy)}<br><span class="muted">Balance ➔ Fresh: ${freshQty} | Used: ${usedQty}</span>${logWarn}`;
+          box.innerHTML = `✅ <b>Saved [${escapeHtml(p.sheetName)}] (${p.action})!</b> ${escapeHtml(p.matName)} (${p.qty} ${escapeHtml(p.unit)})${siteLabel} • Person: ${escapeHtml(p.personName)} • By: ${escapeHtml(p.enteredBy)}<br><span class="muted">Balance ➔ Fresh: ${freshQty} | Used: ${usedQty}</span>${logWarn}${shareBtn}`;
         }
         pendingChatDraft = null;
       } catch (e) {
@@ -1682,6 +1722,7 @@
           <div style="text-align:right;">
             <b>${l.qty} ${escapeHtml(l.unit)}</b>
             <div class="muted">${escapeHtml(l.weight || "")}</div>
+            ${["FRESH IN", "FRESH OUT", "USED IN", "USED OUT", "TRANSFER"].includes(l.type) ? `<button type="button" class="mini-btn" style="background:#25D366; margin-top:4px;" onclick="shareLog('${escapeHtml(l.id)}')">📤</button>` : ""}
           </div>
         </div>`;
       }).join("") + (list.length > shown.length
@@ -1879,7 +1920,7 @@
       openImportModal, closeImportModal, handleCsvFileUpload, processBulkImport, downloadCSV,
       renderEditableSheet, saveSheetRow, deleteSheetRow, undoLastSheetEdit, addNewRowPrompt,
       renderHistoryTab, toggleLogSel, toggleSelectAllLogs, showMoreHistory, clearLogSelection, deleteSelectedLogs, refreshHistory,
-      promptAiFilter, runSpecificAi, approveStaff, removeStaff
+      promptAiFilter, runSpecificAi, approveStaff, removeStaff, shareEntry, shareLog
     });
 
     const sheetBodyEl = document.getElementById("sheetTableBody");
