@@ -63,7 +63,7 @@
     .confirm-actions button { flex: 1; padding: 8px; border: none; border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer; }
 
     /* Autocomplete popup */
-    .ac-popup { position: absolute; bottom: 50px; left: 0; right: 52px; background: #fff; border: 1px solid #94a3b8; border-radius: 10px; max-height: 170px; overflow-y: auto; z-index: 120; box-shadow: 0 -4px 12px rgba(0,0,0,0.15); display: none; }
+    .ac-popup { position: absolute; bottom: 50px; left: 0; right: 52px; background: #fff; border: 1px solid #94a3b8; border-radius: 10px; max-height: 230px; overflow-y: auto; z-index: 120; box-shadow: 0 -4px 12px rgba(0,0,0,0.15); display: none; }
     .ac-row { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; cursor: pointer; }
     .ac-row:hover { background: #e0f2fe; }
 
@@ -104,7 +104,7 @@
     .bill-row input { margin-bottom: 0; padding: 9px 8px; }
     .bill-no { font-size: 12px; font-weight: 800; color: #64748b; width: 18px; flex-shrink: 0; text-align: center; }
     .bill-info { font-size: 11.5px; margin-top: 5px; color: #64748b; }
-    .bill-sugg { background: #fff; border: 1px solid #94a3b8; border-radius: 8px; margin-top: 5px; max-height: 170px; overflow-y: auto; display: none; }
+    .bill-sugg { background: #fff; border: 1px solid #94a3b8; border-radius: 8px; margin-top: 5px; max-height: 230px; overflow-y: auto; display: none; }
     .muted { color: #64748b; font-size: 12px; }
     .ai-reply-box { background: #f8fafc; border-left: 4px solid #4f46e5; padding: 12px; border-radius: 8px; margin-top: 10px; font-size: 13px; line-height: 1.6; }
     .ai-reply-box h4 { color: #3730a3; margin: 8px 0 4px; }
@@ -402,6 +402,7 @@
     let pendingChatDraft = null;
     let lastSheetUndo = null;
     let acState = null;
+    let acReplaceWords = 1;
     let pendingConfirmBox = null;
     let unsubscribers = [];
 
@@ -776,19 +777,87 @@
       document.getElementById("chatAcPopup").style.display = "none";
     }
 
+    // ---------- SMART MATERIAL SEARCH ----------
+    // Finds a material by ANY word typed, in any order, anywhere in the name ("hettich" finds 18" Hettich Chanel).
+    // Also forgives small spelling mistakes (hettich/hettic, chanel/channel) and ignores quote marks (18" = 18).
+    function searchNorm(s) {
+      return flat(s).replace(/["'`“”‘’″′]/g, "").replace(/[^a-z0-9\u0980-\u09FF ]+/g, " ").replace(/\s+/g, " ").trim();
+    }
+    function collapseRepeats(s) { return s.replace(/(.)\1+/g, "$1"); }
+    function lev(a, b, max) {
+      if (Math.abs(a.length - b.length) > max) return max + 1;
+      let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) {
+        const cur = [i];
+        let rowMin = i;
+        for (let j = 1; j <= b.length; j++) {
+          const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+          cur[j] = v;
+          if (v < rowMin) rowMin = v;
+        }
+        if (rowMin > max) return max + 1;
+        prev = cur;
+      }
+      return prev[b.length];
+    }
+    // 0 = word starts with it, 1 = found inside, 2 = same after removing double letters, 3 = small spelling difference, null = no match
+    function tokenScore(tok, n, nameTokens, nameCollapsed) {
+      if (n.includes(tok)) return nameTokens.some(t => t.startsWith(tok)) ? 0 : 1;
+      const ct = collapseRepeats(tok);
+      if (ct.length >= 3 && nameCollapsed.includes(ct)) return 2;
+      if (tok.length >= 4) {
+        const max = tok.length >= 7 ? 2 : 1;
+        for (const t of nameTokens) {
+          if (t.length < 3) continue;
+          if (lev(tok, t, max) <= max) return 3;
+          if (t.length > tok.length && lev(tok, t.slice(0, tok.length), max) <= max) return 3;
+        }
+      }
+      return null;
+    }
+    // Returns a function(name) -> score (lower is better) or null when the name does not match every typed word
+    function makeNameMatcher(query) {
+      const tokens = searchNorm(query).split(" ").filter(Boolean);
+      if (!tokens.length) return null;
+      return function (name) {
+        const n = searchNorm(name);
+        const nameTokens = n.split(" ");
+        const nc = collapseRepeats(n);
+        let total = 0;
+        for (const t of tokens) {
+          const sc = tokenScore(t, n, nameTokens, nc);
+          if (sc === null) return null;
+          total += sc;
+        }
+        return total;
+      };
+    }
+    function smartSearch(items, query, getName) {
+      const m = makeNameMatcher(query);
+      if (!m) return [];
+      const out = [];
+      items.forEach(it => { const sc = m(getName(it)); if (sc !== null) out.push({ it, sc }); });
+      out.sort((a, b) => (a.sc - b.sc) || String(getName(a.it)).localeCompare(String(getName(b.it)), undefined, { numeric: true }));
+      return out.map(x => x.it);
+    }
+
     function handleChatTyping(val) {
       const pop = document.getElementById("chatAcPopup");
-      const q = flat(val);
-      if (q.length < 2 || /\s$/.test(val)) return hideAc();
+      if (/\s$/.test(val) || val.trim().length < 2) return hideAc();
       const words = val.trim().split(/\s+/);
-      const last = flat(words[words.length - 1]);
-      if (last.length < 2) return hideAc();
-
-      const matches = cachedStocks
-        .filter(s => docSheetId(s) === activeChatSheet && flat(s.name).includes(last))
-        .slice(0, 6);
+      const rows = cachedStocks.filter(s => docSheetId(s) === activeChatSheet);
+      // first try everything typed so far ("hettich chanel"), then only the last word
+      let matches = smartSearch(rows, words.join(" "), s => s.name);
+      let used = words.length;
+      const lastWord = words[words.length - 1];
+      if (!matches.length && words.length > 1 && !/^\d+(\.\d+)?$/.test(lastWord)) {
+        matches = smartSearch(rows, lastWord, s => s.name);
+        used = 1;
+      }
       if (!matches.length) return hideAc();
+      matches = matches.slice(0, 40);
       acState = matches;
+      acReplaceWords = used;
       pop.innerHTML = matches.map((m, i) => `
         <div class="ac-row" onclick="pickChatSuggestion(${i})">
           <span><b>${escapeHtml(m.name)}</b></span>
@@ -802,7 +871,7 @@
       if (!acState || !acState[i]) return;
       const inp = document.getElementById("chatInput");
       const parts = inp.value.trim().split(/\s+/);
-      parts.pop();
+      parts.splice(Math.max(0, parts.length - acReplaceWords));
       inp.value = (parts.length ? parts.join(" ") + " " : "") + acState[i].name + " ";
       hideAc();
       inp.focus();
@@ -1214,13 +1283,7 @@
       return m;
     }
     function billSuggestions(q) {
-      const tokens = flat(q).split(" ").filter(Boolean);
-      if (!tokens.length) return [];
-      const first = tokens[0];
-      return Array.from(billIndex().values())
-        .filter(m => { const k = flat(m.name); return tokens.every(t => k.includes(t)); })
-        .sort((a, b) => ((flat(a.name).startsWith(first) ? 0 : 1) - (flat(b.name).startsWith(first) ? 0 : 1)) || String(a.name).localeCompare(String(b.name), undefined, { numeric: true }))
-        .slice(0, 8);
+      return smartSearch(Array.from(billIndex().values()), q, m => m.name).slice(0, 40);
     }
 
     function fillBillLists() {
@@ -1616,6 +1679,7 @@
       if (filterText === undefined && sheetFocused()) { sheetRenderPending = true; return; }
       if (filterText === undefined) filterText = searchEl.value;
       const q = flat(filterText);
+      const nameMatch = makeNameMatcher(filterText);
 
       const savedEdits = {};
       tbody.querySelectorAll("tr[data-id]").forEach(tr => {
@@ -1678,7 +1742,7 @@
         const g = groupOf(r);
         if (gf === "__none__") { if (g) return false; }
         else if (gf && g !== gf) return false;
-        return !q || flat(r.name).includes(q) || flat(r.unit).includes(q) || flat(r.weight).includes(q) || flat(g).includes(q);
+        return !q || (nameMatch ? nameMatch(r.name) !== null : flat(r.name).includes(q)) || flat(r.unit).includes(q) || flat(r.weight).includes(q) || flat(g).includes(q);
       });
 
       document.getElementById("sheetCountBadge").innerText = `${sheetRows.length} Rows`;
