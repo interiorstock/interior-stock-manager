@@ -200,8 +200,19 @@
       <div id="billRows"></div>
       <button type="button" class="btn-outline" style="width:100%; margin-bottom:8px; padding:10px;" onclick="addBillRow(true)">+ Add Material</button>
       <div id="billSummary" class="muted" style="margin-bottom:8px;"></div>
-      <button type="button" id="billSaveBtn" class="btn btn-primary" style="background:#16a34a;" onclick="saveBill()">✅ Save Bill</button>
+      <button type="button" id="billSaveBtn" class="btn btn-primary" style="background:#16a34a;" onclick="reviewBill()">✅ Save Bill</button>
       <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="clearBill()">🗑️ Clear Form</button>
+    </div>
+  </div>
+
+  <!-- BILL REVIEW (confirm or edit before anything is saved) -->
+  <div id="billReviewModal" class="overlay" style="display:none; z-index:140;">
+    <div class="overlay-box" style="padding:14px;">
+      <h2 style="margin-bottom:6px;">🧾 Review Bill</h2>
+      <p class="muted" style="margin-bottom:8px;">Check once more. Nothing is saved until you tap <b>Confirm &amp; Save</b>.</p>
+      <div id="billReviewBody"></div>
+      <button type="button" id="billConfirmBtn" class="btn btn-primary" style="background:#16a34a; margin-top:10px;" onclick="confirmBillSave()">✅ Confirm &amp; Save</button>
+      <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="editBill()">✏️ Edit Bill</button>
     </div>
   </div>
 
@@ -349,14 +360,16 @@
         <p class="muted" style="margin-bottom:10px;">Tap a button below or type a Mistri/Receiver, Staff/Admin, Site, or Material name:</p>
         <div class="chat-chips" style="flex-wrap:wrap;">
           <button type="button" class="c-chip" style="background:#fee2e2; color:#991b1b; border-color:#fca5a5;" onclick="runSpecificAi('DUPLICATE')">1. 🔁 Check Duplicate Entries</button>
-          <button type="button" class="c-chip" style="background:#e0e7ff; color:#3730a3; border-color:#a5b4fc;" onclick="promptAiFilter('PERSON')">2. 👷 Person / Biller History</button>
-          <button type="button" class="c-chip" style="background:#dcfce7; color:#166534; border-color:#86efac;" onclick="promptAiFilter('SITE')">3. 📍 Site History</button>
-          <button type="button" class="c-chip" style="background:#fef3c7; color:#92400e; border-color:#fcd34d;" onclick="promptAiFilter('MATERIAL')">4. 📦 Material History</button>
+          <button type="button" class="c-chip" style="background:#e0e7ff; color:#3730a3; border-color:#a5b4fc;" id="aiChipPERSON" onclick="setAiMode('PERSON')">2. 👷 Person / Biller History</button>
+          <button type="button" class="c-chip" style="background:#dcfce7; color:#166534; border-color:#86efac;" id="aiChipSITE" onclick="setAiMode('SITE')">3. 📍 Site History</button>
+          <button type="button" class="c-chip" style="background:#fef3c7; color:#92400e; border-color:#fcd34d;" id="aiChipMATERIAL" onclick="setAiMode('MATERIAL')">4. 📦 Material History</button>
         </div>
-        <div style="display:flex; gap:6px; margin-top:6px;">
-          <input type="text" id="aiQueryInput" placeholder="Type Mistri, Staff/Admin, Site, or Material..." style="margin:0;">
-          <button type="button" class="btn btn-ai" style="width:auto; padding:0 16px;" onclick="runSpecificAi('SEARCH')">Search</button>
+        <div id="aiModeLabel" class="muted" style="margin:8px 0 4px; font-weight:700;">Mode: 🔎 All — type any part of a Material, Site or Person name</div>
+        <div style="display:flex; gap:6px; margin-top:2px;">
+          <input type="text" id="aiQueryInput" autocomplete="off" oninput="aiTyping()" onfocus="aiTyping()" placeholder="Type any part of a name..." style="margin:0;">
+          <button type="button" class="btn btn-ai" style="width:auto; padding:0 16px;" onclick="runAiFromInput()">Search</button>
         </div>
+        <div id="aiSuggBox" class="bill-sugg" style="margin-top:6px;"></div>
         <div id="aiResponseBox" class="ai-reply-box" style="display:none;"></div>
       </div>
     </div>
@@ -819,16 +832,20 @@
     function makeNameMatcher(query) {
       const tokens = searchNorm(query).split(" ").filter(Boolean);
       if (!tokens.length) return null;
+      const memo = new Map();
       return function (name) {
-        const n = searchNorm(name);
+        const key = String(name ?? "");
+        if (memo.has(key)) return memo.get(key);
+        const n = searchNorm(key);
         const nameTokens = n.split(" ");
         const nc = collapseRepeats(n);
         let total = 0;
         for (const t of tokens) {
           const sc = tokenScore(t, n, nameTokens, nc);
-          if (sc === null) return null;
+          if (sc === null) { total = null; break; }
           total += sc;
         }
+        memo.set(key, total);
         return total;
       };
     }
@@ -1544,7 +1561,10 @@
       resetBillForm();
     }
 
-    async function saveBill() {
+    let billPlan = null;
+
+    // Step 1: check everything and show the review screen. Nothing is saved yet.
+    function reviewBill() {
       if (billSaving) return;
       if (!requireOnline()) return;
       const action = billAction;
@@ -1584,19 +1604,50 @@
         const qty = Number(billVal("bq_" + r.rid));
         const look = idx.get(k);
         if (!groups.has(k)) {
-          groups.set(k, { name: look ? look.name : typed, qty: 0, unit: look ? look.unit : billNiceUnit(billVal("bu_" + r.rid)), rids: [] });
+          groups.set(k, { name: look ? look.name : typed, qty: 0, unit: look ? look.unit : billNiceUnit(billVal("bu_" + r.rid)), isNew: !look, rids: [] });
         }
         const g = groups.get(k);
         g.qty = round3(g.qty + qty);
         g.rids.push(r.rid);
       });
       const items = Array.from(groups.values());
+      billPlan = { sh, sheetName: sheetLabel(sh), action, siteName, fromSite, toSite, person, items, date: todayStr() };
+
+      const shBadge = sh === 2 ? "badge-sh2" : "badge-sh1";
+      const siteLine = action === "TRANSFER"
+        ? `<div><b>From Site:</b> ${escapeHtml(fromSite)} ➔ <b>To Site:</b> ${escapeHtml(toSite)}</div>`
+        : `<div><b>Site:</b> ${escapeHtml(siteName)}</div>`;
+      document.getElementById("billReviewBody").innerHTML = `
+        <div style="margin-bottom:6px;"><span class="badge ${shBadge}">${escapeHtml(billPlan.sheetName)}</span> <span class="badge ${badgeClass(action)}">${action}</span></div>
+        <div class="confirm-card">
+          ${siteLine}
+          <div><b>Person (Receiver/Mistri):</b> ${escapeHtml(person)}</div>
+          <div><b>Entered By (Biller):</b> ${escapeHtml(currentUser.userName)} • <b>Date:</b> ${billPlan.date}</div>
+        </div>
+        <div style="margin:8px 0 4px; font-weight:800;">Materials (${items.length})</div>
+        <ol style="margin:0 0 0 20px; padding:0; font-size:14px;">
+          ${items.map(it => `<li style="margin-bottom:4px;"><b>${escapeHtml(it.name)}</b> — <b>${it.qty} ${escapeHtml(it.unit)}</b>${it.isNew ? ' <span class="badge badge-in">NEW</span>' : ""}${it.rids.length > 1 ? ` <span class="muted">(${it.rids.length} rows added together)</span>` : ""}</li>`).join("")}
+        </ol>`;
+      document.getElementById("billReviewModal").style.display = "flex";
+    }
+    function editBill() {
+      billPlan = null;
+      document.getElementById("billReviewModal").style.display = "none";
+    }
+
+    // Step 2: the user confirmed — now save every material
+    async function confirmBillSave() {
+      if (billSaving || !billPlan) return;
+      if (!requireOnline()) return;
+      const plan = billPlan;
+      billPlan = null;
+      document.getElementById("billReviewModal").style.display = "none";
+      const { sh, action, siteName, fromSite, toSite, person, items, date } = plan;
 
       billSaving = true;
       const btn = document.getElementById("billSaveBtn");
       if (btn) btn.disabled = true;
       const billId = "b" + Date.now();
-      const date = todayStr();
       const savedNow = [];
       let failed = 0;
 
@@ -2196,13 +2247,16 @@
     function getFilteredLogs() {
       const shFilter = document.getElementById("histSheetFilter")?.value || "";
       const tFilter = document.getElementById("histTypeFilter").value;
-      const q = flat(document.getElementById("histSearchInput").value);
+      const rawQ = document.getElementById("histSearchInput").value;
+      const q = flat(rawQ);
+      const nm = makeNameMatcher(rawQ);
+      const hit = v => nm ? nm(v) !== null : flat(v).includes(q);
       return cachedLogs.filter(l => {
         if (shFilter && String(docSheetId(l)) !== shFilter) return false;
         if (tFilter && l.type !== tFilter) return false;
         if (!q) return true;
         const shName = sheetLabel(docSheetId(l));
-        return flat(l.name).includes(q) || flat(l.site).includes(q) || flat(l.person).includes(q) || flat(l.by).includes(q) || flat(l.date).includes(q) || flat(shName).includes(q);
+        return hit(l.name) || hit(l.site) || hit(l.person) || hit(l.by) || flat(l.date).includes(q) || flat(shName).includes(q);
       });
     }
 
@@ -2298,21 +2352,133 @@
     }
 
     // ---------- 4. UNIFIED AI STOCK MANAGER ----------
-    function promptAiFilter(mode) {
-      const label = mode === "PERSON" ? "Enter Mistri/Receiver or Staff/Admin Name:" : mode === "SITE" ? "Enter Site Name:" : "Enter Material Name:";
-      const val = prompt(label);
-      if (val && val.trim()) {
-        document.getElementById("aiQueryInput").value = val.trim();
-        runSpecificAi(mode);
-      }
+    let aiMode = "SEARCH";
+    let aiSuggCache = [];
+
+    function setAiMode(mode) {
+      aiMode = mode;
+      const labels = {
+        PERSON: "Mode: 👷 Person / Biller History — type any part of the name",
+        SITE: "Mode: 📍 Site History — type any part of the site name",
+        MATERIAL: "Mode: 📦 Material History — type any part of the material name"
+      };
+      const lab = document.getElementById("aiModeLabel");
+      if (lab) lab.textContent = labels[mode] || "Mode: 🔎 All — type any part of a Material, Site or Person name";
+      ["PERSON", "SITE", "MATERIAL"].forEach(m => {
+        const c = document.getElementById("aiChip" + m);
+        if (c) c.style.boxShadow = m === mode ? "0 0 0 3px #0f172a" : "none";
+      });
+      const inp = document.getElementById("aiQueryInput");
+      inp.value = "";
+      if (inp.focus) inp.focus();
+      aiTyping();
     }
 
-    function runSpecificAi(mode) {
+    function liveRowsAll() {
+      const m = new Map();
+      cachedStocks.forEach(s => m.set(docSheetId(s) + "|" + flat(s.name), { sheetId: docSheetId(s), name: s.name, unit: s.unit || "Pcs", fresh: Number(s.qty) || 0, used: 0, group: s.group || "" }));
+      cachedUsed.forEach(u => {
+        const k = docSheetId(u) + "|" + flat(u.name);
+        const e = m.get(k);
+        if (e) e.used = Number(u.qty) || 0;
+        else m.set(k, { sheetId: docSheetId(u), name: u.name, unit: u.unit || "Pcs", fresh: 0, used: Number(u.qty) || 0, group: u.group || "" });
+      });
+      return Array.from(m.values());
+    }
+
+    // Names found in the Live Sheet AND in App History, with what is beside them
+    function aiSuggestions(mode, text) {
+      const q = String(text || "").trim();
+      const match = makeNameMatcher(q);
+      const mats = new Map(), sites = new Map(), persons = new Map();
+      liveRowsAll().forEach(r => {
+        mats.set(r.sheetId + "|" + flat(r.name), { kind: "MATERIAL", label: r.name, sheetId: r.sheetId, unit: r.unit, fresh: r.fresh, used: r.used, inSheet: true, count: 0 });
+      });
+      const bump = (map, label, extra) => {
+        const t = String(label || "").trim();
+        if (!t || t === "-") return;
+        const k = (extra || "") + flat(t);
+        const e = map.get(k);
+        if (e) e.count++; else map.set(k, { label: t, count: 1 });
+      };
+      cachedLogs.forEach(l => {
+        if (l.type === "IMPORT") return;
+        const sh = docSheetId(l);
+        const mk = sh + "|" + flat(l.name);
+        const me = mats.get(mk);
+        if (me) me.count++;
+        else if (l.name) mats.set(mk, { kind: "MATERIAL", label: l.name, sheetId: sh, unit: l.unit || "", fresh: 0, used: 0, inSheet: false, count: 1 });
+        if (l.type === "ADJUSTMENT") return;      // their "site" holds a note, not a site name
+        [l.site, l.fromSite, l.toSite].forEach(x => { if (x && String(x).trim() !== "General" && !String(x).includes("➔")) bump(sites, x); });
+        bump(persons, l.person);
+        bump(persons, l.by);
+      });
+
+      const pick = (map, kind, limit) => {
+        let arr = Array.from(map.values()).map(e => ({ ...e, kind: e.kind || kind }));
+        if (match) {
+          arr = arr.map(e => ({ e, sc: match(e.label) })).filter(x => x.sc !== null);
+          arr.sort((a, b) => (a.sc - b.sc) || (b.e.count - a.e.count) || String(a.e.label).localeCompare(String(b.e.label), undefined, { numeric: true }));
+          arr = arr.map(x => x.e);
+        } else {
+          arr.sort((a, b) => (b.count - a.count) || String(a.label).localeCompare(String(b.label), undefined, { numeric: true }));
+        }
+        return arr.slice(0, limit);
+      };
+      if (mode === "MATERIAL") return pick(mats, "MATERIAL", 40);
+      if (mode === "SITE") return pick(sites, "SITE", 40);
+      if (mode === "PERSON") return pick(persons, "PERSON", 40);
+      return pick(mats, "MATERIAL", 20).concat(pick(sites, "SITE", 8), pick(persons, "PERSON", 8));
+    }
+
+    function aiTyping() {
+      const box = document.getElementById("aiSuggBox");
+      if (!box) return;
+      const text = document.getElementById("aiQueryInput").value;
+      if (aiMode === "SEARCH" && !text.trim()) { box.style.display = "none"; box.innerHTML = ""; return; }
+      const list = aiSuggestions(aiMode, text);
+      aiSuggCache = list;
+      if (!list.length) {
+        box.innerHTML = `<div class="muted" style="padding:8px;">No matching name found in the Live Sheet or App History.</div>`;
+        box.style.display = "block";
+        return;
+      }
+      box.innerHTML = list.map((e, i) => {
+        let icon = "📦", detail = "";
+        if (e.kind === "MATERIAL") {
+          detail = e.inSheet ? `${escapeHtml(sheetLabel(e.sheetId))}: Fresh ${e.fresh} | Used ${e.used} ${escapeHtml(e.unit)} • ${e.count} entries`
+            : `${escapeHtml(sheetLabel(e.sheetId))}: not in Live Sheet • ${e.count} entries`;
+        } else if (e.kind === "SITE") { icon = "📍"; detail = `Site • ${e.count} entries`; }
+        else { icon = "👷"; detail = `Person / Biller • ${e.count} entries`; }
+        return `<div class="ac-row" onclick="pickAiSuggestion(${i})"><span><b>${icon} ${escapeHtml(e.label)}</b></span><span class="muted" style="text-align:right;">${detail}</span></div>`;
+      }).join("");
+      box.style.display = "block";
+    }
+    function aiHideSugg() {
+      const box = document.getElementById("aiSuggBox");
+      if (box) { box.style.display = "none"; box.innerHTML = ""; }
+    }
+    function pickAiSuggestion(i) {
+      const e = aiSuggCache[i];
+      if (!e) return;
+      document.getElementById("aiQueryInput").value = e.label;
+      aiHideSugg();
+      runSpecificAi(e.kind, e);
+    }
+    function runAiFromInput() {
+      aiHideSugg();
+      runSpecificAi(aiMode);
+    }
+
+    // mode: DUPLICATE | PERSON | SITE | MATERIAL | SEARCH.  exact: a tapped suggestion -> only that exact name
+    function runSpecificAi(mode, exact) {
       const box = document.getElementById("aiResponseBox");
-      const query = flat(document.getElementById("aiQueryInput").value);
+      const rawQuery = document.getElementById("aiQueryInput").value;
+      const query = flat(rawQuery);
       if (mode !== "DUPLICATE" && !query) return alert("Please type a Mistri/Receiver, Staff/Admin, Site, or Material name.");
 
       if (mode === "DUPLICATE") {
+        aiHideSugg();
         const sorted = [...cachedLogs].filter(l => l.type !== "ADJUSTMENT" && l.type !== "IMPORT").sort((a, b) => (a.time || 0) - (b.time || 0));
         const dups = [];
         for (let i = 1; i < sorted.length; i++) {
@@ -2329,41 +2495,75 @@
         return;
       }
 
-      let matches = [];
-      let title = "";
+      const nm = makeNameMatcher(rawQuery);
+      const hit = v => nm ? nm(v) !== null : flat(v).includes(query);
+      const sameName = (a, b) => flat(a) === flat(b);
 
-      if (mode === "PERSON") {
-        title = `2. 👷 Complete History for Person / Biller: "${escapeHtml(query)}"`;
-        matches = cachedLogs.filter(l => flat(l.person).includes(query) || flat(l.by).includes(query));
+      // which history rows and which Live Sheet rows belong to this search
+      let logTest, sheetTest, title;
+      const qShow = escapeHtml(exact ? exact.label : rawQuery.trim());
+      if (exact && exact.kind === "MATERIAL") {
+        title = `4. 📦 Complete History for Material: "${qShow}" [${escapeHtml(sheetLabel(exact.sheetId))}]`;
+        logTest = l => docSheetId(l) === exact.sheetId && sameName(l.name, exact.label);
+        sheetTest = r => r.sheetId === exact.sheetId && sameName(r.name, exact.label);
+      } else if (exact && exact.kind === "SITE") {
+        title = `3. 📍 Complete History for Site: "${qShow}"`;
+        logTest = l => l.type !== "ADJUSTMENT" && [l.site, l.fromSite, l.toSite].some(x => x && sameName(x, exact.label));
+        sheetTest = null;
+      } else if (exact && exact.kind === "PERSON") {
+        title = `2. 👷 Complete History for Person / Biller: "${qShow}"`;
+        logTest = l => l.type !== "ADJUSTMENT" && (sameName(l.person, exact.label) || sameName(l.by, exact.label));
+        sheetTest = null;
+      } else if (mode === "PERSON") {
+        title = `2. 👷 Complete History for Person / Biller: "${qShow}"`;
+        logTest = l => l.type !== "ADJUSTMENT" && (hit(l.person) || hit(l.by));
+        sheetTest = null;
       } else if (mode === "SITE") {
-        title = `3. 📍 Complete History for Site: "${escapeHtml(query)}"`;
-        matches = cachedLogs.filter(l => flat(l.site).includes(query));
+        title = `3. 📍 Complete History for Site: "${qShow}"`;
+        logTest = l => l.type !== "ADJUSTMENT" && [l.site, l.fromSite, l.toSite].some(x => x && x !== "-" && hit(x));
+        sheetTest = null;
       } else if (mode === "MATERIAL") {
-        title = `4. 📦 Complete History for Material: "${escapeHtml(query)}"`;
-        matches = cachedLogs.filter(l => flat(l.name).includes(query));
+        title = `4. 📦 Complete History for Material: "${qShow}"`;
+        logTest = l => hit(l.name);
+        sheetTest = r => hit(r.name);
       } else {
-        title = `🔎 Complete History Matching: "${escapeHtml(query)}"`;
-        matches = cachedLogs.filter(l => flat(l.name).includes(query) || flat(l.site).includes(query) || flat(l.person).includes(query) || flat(l.by).includes(query));
+        title = `🔎 Complete History Matching: "${qShow}"`;
+        logTest = l => hit(l.name) || (l.type !== "ADJUSTMENT" && (hit(l.site) || hit(l.person) || hit(l.by)));
+        sheetTest = r => hit(r.name);
       }
 
+      const matches = cachedLogs.filter(l => l.type !== "IMPORT" && logTest(l));
+      const liveRows = sheetTest ? liveRowsAll().filter(sheetTest).sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true })) : [];
+
+      const liveHtml = liveRows.length ? `
+        <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:12.5px;">
+          <b>📊 In Live Sheet (${liveRows.length}):</b>
+          ${liveRows.slice(0, 30).map(r => `<div style="margin-top:3px;"><span class="badge ${r.sheetId === 2 ? "badge-sh2" : "badge-sh1"}">${escapeHtml(sheetLabel(r.sheetId))}</span> <b>${escapeHtml(r.name)}</b> — Fresh ${r.fresh} | Used ${r.used} ${escapeHtml(r.unit)}${r.group ? ` • ${escapeHtml(r.group)}` : ""}</div>`).join("")}
+          ${liveRows.length > 30 ? `<div class="muted">…and ${liveRows.length - 30} more</div>` : ""}
+        </div>` : "";
+
       if (!matches.length) {
-        box.innerHTML = `<h4>${title}</h4><p class="muted">No history records found for "${escapeHtml(query)}".</p>`;
+        box.innerHTML = `<h4>${title}</h4>${liveHtml}<p class="muted">No history records found for "${qShow}".</p>`;
         box.style.display = "block";
         return;
       }
 
       const totals = {};
       matches.forEach(m => {
+        if (m.type === "ADJUSTMENT") return;
         const k = `${m.type} (${m.unit})`;
         totals[k] = round3((totals[k] || 0) + Number(m.qty || 0));
       });
       const summaryStr = Object.entries(totals).map(([k, v]) => `<b>${escapeHtml(k)}:</b> ${v}`).join(" | ");
+      const MAX_SHOW = 300;
+      const shown = matches.slice(0, MAX_SHOW);
 
       box.innerHTML = `
         <h4>${title} (${matches.length} Records)</h4>
-        <div style="background:#e0e7ff; padding:7px 10px; border-radius:6px; margin-bottom:8px; font-size:12px;">${summaryStr}</div>
+        ${liveHtml}
+        ${summaryStr ? `<div style="background:#e0e7ff; padding:7px 10px; border-radius:6px; margin-bottom:8px; font-size:12px;">${summaryStr}</div>` : ""}
         <ul>
-          ${matches.map(m => {
+          ${shown.map(m => {
             const shName = sheetLabel(docSheetId(m));
             return `
             <li style="margin-bottom:5px;">
@@ -2372,6 +2572,7 @@
             </li>`;
           }).join("")}
         </ul>
+        ${matches.length > MAX_SHOW ? `<p class="muted">Showing the latest ${MAX_SHOW} of ${matches.length} records.</p>` : ""}
       `;
       box.style.display = "block";
     }
@@ -2447,9 +2648,10 @@
       openImportModal, closeImportModal, handleCsvFileUpload, processBulkImport, downloadCSV,
       renderEditableSheet, saveSheetRow, deleteSheetRow, undoLastSheetEdit, addNewRowPrompt,
       renderHistoryTab, toggleLogSel, toggleSelectAllLogs, showMoreHistory, clearLogSelection, deleteSelectedLogs, refreshHistory,
-      promptAiFilter, runSpecificAi, approveStaff, removeStaff, shareEntry, shareLog,
+      runSpecificAi, approveStaff, removeStaff, shareEntry, shareLog,
       openBillModal, closeBillModal, billSelectSheet, setBillAction, addBillRow, removeBillRow,
-      billNameInput, pickBillMaterial, billKey, billHideSugg, billRowCheck, saveBill, clearBill
+      billNameInput, pickBillMaterial, billKey, billHideSugg, billRowCheck, reviewBill, confirmBillSave, editBill, clearBill,
+      setAiMode, aiTyping, pickAiSuggestion, runAiFromInput
     });
 
     const sheetBodyEl = document.getElementById("sheetTableBody");
@@ -2464,7 +2666,7 @@
     });
 
     document.getElementById("chatInput").addEventListener("keydown", e => { if (e.key === "Enter") prepareChatEntry(); });
-    document.getElementById("aiQueryInput").addEventListener("keydown", e => { if (e.key === "Enter") runSpecificAi("SEARCH"); });
+    document.getElementById("aiQueryInput").addEventListener("keydown", e => { if (e.key === "Enter") runAiFromInput(); });
 
     if (currentUser) initWorkspace();
   </script>
