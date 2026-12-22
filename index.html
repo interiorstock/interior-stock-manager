@@ -162,10 +162,10 @@
   <div id="importModal" class="overlay" style="display:none;">
     <div class="overlay-box">
       <h2 style="margin-bottom:8px;">📤 Import into <span id="importTargetSheetName">Ply Shop</span></h2>
-      <p class="muted" style="margin-bottom:8px;">Upload a CSV file or paste up to 1,000+ rows copied from Google Sheets / Excel.<br>Columns: <b>Material Name | Unit | Current Qty (Fresh) | Used Qty | Kg / Gram | Group (optional)</b></p>
+      <p class="muted" style="margin-bottom:8px;">Upload a CSV file or paste up to 1,000+ rows copied from Google Sheets / Excel.<br>Columns: <b>Material Name | Unit | Current Qty (Fresh) | Used Qty | Gram | Group (optional)</b></p>
       <p style="margin-bottom:8px; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; padding:8px; border-radius:8px; font-size:12px; font-weight:700;">⚠️ Import REPLACES only the selected sheet (<span id="importTargetSheetWarn">Ply Shop</span>). The other sheet and History are not touched.</p>
       <input type="file" id="csvFileInput" accept=".csv,.txt" onchange="handleCsvFileUpload(event)">
-      <textarea id="pasteSheetArea" rows="6" placeholder="Paste rows from Excel or Google Sheets here...&#10;Example:&#10;Astro light, Pcs, 10, 0, -, Lights&#10;1.5mm wire, Kg, 5, 0.5, 5 Kg, Wire"></textarea>
+      <textarea id="pasteSheetArea" rows="6" placeholder="Paste rows from Excel or Google Sheets here...&#10;Example:&#10;Astro light, Pcs, 10, 0, -, Lights&#10;1.5mm wire, Gm, 5000, 500, -, Wire"></textarea>
       <button type="button" id="importRunBtn" class="btn btn-primary" onclick="processBulkImport()">Replace Sheet with this Import</button>
       <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="closeImportModal()">Cancel</button>
     </div>
@@ -250,7 +250,7 @@
             • <b>With Mistri/Receiver Name:</b> <code>4" PVC BUFFER 2 Pcs Emami Raju FRESH OUT</code><br>
             • <b>Without Receiver Name (shows Person: -):</b> <code>4" PVC BUFFER 2 Pcs Emami FRESH OUT</code><br>
             • <b>Fresh Stock In (Vendor / No Site):</b> <code>Astro light 10 Pcs FRESH IN</code><br>
-            • <b>Leftover/Used Stock In:</b> <code>1.5mm wire 0.015 Kg Emami Pritam USED IN</code><br>
+            • <b>Leftover/Used Stock In:</b> <code>1.5mm wire 15 Gm Emami Pritam USED IN</code><br>
             • <b>Transfer between Sites:</b> <code>Astro light 5 Pcs Godown TRANSFER to Emami Raju</code><br>• <b>Many materials at once:</b> tap the green <b>🧾 New Bill</b> button.<br><br>
             <i>Powered by Firebase Realtime Database — unlimited reads within 10GB/mo free tier &amp; instant sync.</i>
           </div>
@@ -289,7 +289,6 @@
           <button type="button" class="btn-outline" style="background:#fef3c7; color:#92400e; border-color:#fcd34d;" onclick="openImportModal()">📤 Import / Paste Sheet</button>
           <button type="button" class="btn-outline" style="background:#dcfce7; color:#166534; border-color:#86efac;" onclick="downloadCSV('stock')">📥 Download Excel / Sheets (.csv)</button>
           <button type="button" class="btn-outline" onclick="addNewRowPrompt()">+ Add Row</button>
-          <button type="button" class="btn-outline" onclick="convertKgToGm()">⚖️ Convert Kg → Gram</button>
           <button type="button" class="btn-outline" style="color:#dc2626;" onclick="undoLastSheetEdit()">↩️ Undo Last Edit</button>
         </div>
         <select id="sheetGroupFilter" onchange="renderEditableSheet()"><option value="">All Groups</option></select>
@@ -305,7 +304,7 @@
                 <th>B: Unit</th>
                 <th>C: Current Qty (Fresh)</th>
                 <th>D: Used Qty</th>
-                <th>E: Kg / Gram</th>
+                <th>E: Gram</th>
                 <th>F: Group</th>
                 <th>Action</th>
               </tr>
@@ -742,14 +741,14 @@
       }, onListenError));
 
       unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/stock`), snap => {
-        cachedStocks = snap.exists() ? mapObjToArray(snap.val()) : [];
+        cachedStocks = snap.exists() ? gramRows("stock", mapObjToArray(snap.val())) : [];
         updateOnlineBadge();
         scheduleSheetRender();
         if (document.getElementById("billModal") && document.getElementById("billModal").style.display === "flex") billRefreshAll();
       }, onListenError));
 
       unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/used_stock`), snap => {
-        cachedUsed = snap.exists() ? mapObjToArray(snap.val()) : [];
+        cachedUsed = snap.exists() ? gramRows("used_stock", mapObjToArray(snap.val())) : [];
         scheduleSheetRender();
         if (document.getElementById("billModal") && document.getElementById("billModal").style.display === "flex") billRefreshAll();
       }, onListenError));
@@ -1120,24 +1119,45 @@
     }
     function weightText(qty, unit) {
       qty = round3(Number(qty) || 0);
-      if (isGmUnit(unit)) return `${qty} Gm` + (qty >= 1000 ? ` (${round3(qty / 1000)} Kg)` : "");
-      if (isKgUnit(unit)) return `${qty} Kg`;
+      if (isGmUnit(unit)) return `${qty} Gm`;
+      if (isKgUnit(unit)) return `${round3(qty * 1000)} Gm`;
       return "-";
     }
     // "3450 Gm (3.45 Kg)" for grams, "5 Set" for everything else
-    // Packet materials count their Used stock (Used In / Used Out) in Pcs
+    // Used stock (Used In / Used Out): Packet materials are counted in Pcs, Coil materials in Gm
     function isPacketUnit(u) { return /^(packets?|pac?kts?|pack|পেকেট|প্যাকেট)$/.test(norm(u)); }
-    function usedUnit(u) { return isPacketUnit(u) ? "Pcs" : u; }
+    function isCoilUnit(u) { return /^(coils?|কয়েল)$/.test(norm(u)); }
+    function usedUnit(u) { return isPacketUnit(u) ? "Pcs" : isCoilUnit(u) ? "Gm" : u; }
     function actionUnit(action, unit) { return String(action).startsWith("USED") ? usedUnit(unit) : unit; }
     // History is always shown in Gm (old Kg entries too) and Used entries of Packet materials in Pcs
     function viewLog(l) {
-      const x = Object.assign({}, l, { unit: actionUnit(l.type, l.unit) });
+      const x = Object.assign({}, l, { unit: isPacketUnit(l.unit) ? actionUnit(l.type, l.unit) : l.unit });
       if (isKgUnit(x.unit)) { x.qty = round3((Number(x.qty) || 0) * 1000); x.unit = "Gm"; x.weight = weightText(x.qty, "Gm"); }
+      x.weight = cleanWeight(x.weight);
       return x;
+    }
+    function cleanWeight(w) {
+      return String(w || "-").replace(/\s*\([\d.]+\s*Kg\)/i, "").replace(/^\s*([\d.]+)\s*kgs?\s*$/i, (m, n) => `${round3(Number(n) * 1000)} Gm`);
+    }
+    function toGm(d) {
+      if (!d || !isKgUnit(d.unit)) return d;
+      const x = Object.assign({}, d, { qty: round3((Number(d.qty) || 0) * 1000), unit: "Gm" });
+      if ("weight" in x) x.weight = weightText(x.qty, "Gm");
+      return x;
+    }
+    // Rows still saved in Kg are changed to Gm in the database automatically.
+    // A transaction re-checks the unit, so a row can never be multiplied twice.
+    function gramRows(node, arr) {
+      arr.filter(x => isKgUnit(x.unit)).forEach(x => {
+        runTransaction(ref(rtdb, `saas_companies/${currentUser.companyId}/${node}/${x.id}`),
+          cur => (cur === null ? null : isKgUnit(cur.unit) ? toGm(cur) : undefined))
+          .catch(e => console.warn("Kg to Gm failed", e));
+      });
+      return arr.map(x => { const y = toGm(x); if ("weight" in y) y.weight = cleanWeight(y.weight); return y; });
     }
     function showQty(qty, unit) {
       qty = Number(qty) || 0;
-      if (isGmUnit(unit) && qty >= 1000) return `${qty} Gm (${round3(qty / 1000)} Kg)`;
+      if (isKgUnit(unit)) return `${round3(qty * 1000)} Gm`;
       return `${qty} ${unit || ""}`.trim();
     }
     function isLowStock(r) { return Number(r.fresh) <= (isGmUnit(r.unit) ? LOW_STOCK_LIMIT_GM : LOW_STOCK_LIMIT); }
@@ -1295,6 +1315,7 @@
       const finalUnit = matchedStockDoc ? matchedStockDoc.unit : (matchedUsedDoc ? matchedUsedDoc.unit : p.unit);
       const key = matchedStockDoc ? matchedStockDoc.id : (matchedUsedDoc ? matchedUsedDoc.id : resolveDocKey(p.matName, finalUnit, sh));
       // same rule as the entry screens (safe to repeat): convert Kg <-> Gm to the material's own unit
+      if (p.action.startsWith("USED") && isCoilUnit(finalUnit) && isKgUnit(p.unit)) { p.qty = round3(p.qty * 1000); p.unit = "Gm"; }
       const wu = applyWeightUnit(p.qty, p.unit, (matchedStockDoc || matchedUsedDoc) ? finalUnit : "");
       p.qty = wu.qty;
       p.unit = wu.unit;
@@ -1334,6 +1355,7 @@
 
       const tx = await withTimeout(runTransaction(mainRef, (cur) => {
         blocked = "";
+        cur = toGm(cur);
         const exists = cur !== null && typeof cur === "object";
         // A null here can be only a guess (value not loaded yet). Write nothing: the SDK then retries with the real value.
         if (!exists && needsExisting) return null;
@@ -2015,7 +2037,7 @@
           <td><input type="text" data-f="n" class="cell-inp" id="sh_n_${i}" value="${escapeHtml(r.name)}" style="min-width:155px; font-weight:700;"></td>
           <td><input type="text" data-f="u" class="cell-inp" id="sh_u_${i}" value="${escapeHtml(r.unit)}" style="width:65px;"></td>
           <td><input type="number" data-f="f" step="any" min="0" class="cell-inp cell-num" id="sh_f_${i}" value="${r.fresh}"></td>
-          <td><input type="number" data-f="us" step="any" min="0" class="cell-inp cell-num" id="sh_us_${i}" value="${r.used}">${isPacketUnit(r.unit) ? '<div class="muted">Pcs</div>' : ""}</td>
+          <td><input type="number" data-f="us" step="any" min="0" class="cell-inp cell-num" id="sh_us_${i}" value="${r.used}">${usedUnit(r.unit) !== r.unit ? `<div class="muted">${usedUnit(r.unit)}</div>` : ""}</td>
           <td><input type="text" data-f="w" class="cell-inp" id="sh_w_${i}" value="${escapeHtml(r.weight)}" style="width:75px;"></td>
           <td><input type="text" data-f="g" class="cell-inp" id="sh_g_${i}" list="groupList" placeholder="Group" value="${escapeHtml(g)}" style="width:100px;"></td>
           <td class="sheet-edit-col" style="white-space:nowrap;">
@@ -2103,7 +2125,7 @@
         if (nameChanged) changes.push(`Name: ${oldRow.name} → ${newName}`);
         if (group !== groupOf(oldRow)) changes.push(`Group: ${groupOf(oldRow) || "-"} → ${group || "-"}`);
         if (unit !== oldRow.unit) changes.push(`Unit: ${oldRow.unit} → ${unit}`);
-        if (weight !== (oldRow.weight || "-")) changes.push(`Kg/Gram: ${oldRow.weight || "-"} → ${weight}`);
+        if (weight !== (oldRow.weight || "-")) changes.push(`Gram: ${oldRow.weight || "-"} → ${weight}`);
         changes.push(`Fresh: ${oldRow.fresh} → ${fresh} | Used: ${oldRow.used} → ${used}`);
 
         const multiUpdates = {};
@@ -2180,43 +2202,6 @@
       }
     }
 
-    // Old rows saved in Kg (3.450) become grams (3450) in both sheets
-    async function convertKgToGm() {
-      if (!isAdmin() || !requireOnline()) return;
-      const cid = currentUser.companyId;
-      const kgStocks = cachedStocks.filter(x => isKgUnit(x.unit));
-      const kgUsed = cachedUsed.filter(x => isKgUnit(x.unit));
-      if (!kgStocks.length && !kgUsed.length) return alert("No rows with unit Kg were found. Nothing to convert.");
-      const names = new Set(kgStocks.concat(kgUsed).map(x => flat(x.name)));
-      if (!confirm(`Convert ${names.size} Kg material${names.size === 1 ? "" : "s"} (both sheets) to Gram?\n\nExample: 3.45 Kg  →  3450 Gm.\nOld History entries are not changed.`)) return;
-      try {
-        const u = {};
-        kgStocks.forEach(x => {
-          const g = round3((Number(x.qty) || 0) * 1000);
-          u[`stock/${x.id}/qty`] = g;
-          u[`stock/${x.id}/unit`] = "Gm";
-          u[`stock/${x.id}/weight`] = weightText(g, "Gm");
-          try {
-            const sm = x.siteMap ? JSON.parse(x.siteMap) : {};
-            Object.keys(sm).forEach(k => { sm[k] = round3(sm[k] * 1000); });
-            u[`stock/${x.id}/siteMap`] = JSON.stringify(sm);
-          } catch (e) {}
-        });
-        kgUsed.forEach(x => {
-          u[`used_stock/${x.id}/qty`] = round3((Number(x.qty) || 0) * 1000);
-          u[`used_stock/${x.id}/unit`] = "Gm";
-        });
-        const now = Date.now();
-        u[`logs/${now}_${uid()}`] = {
-          sheetId: 1, sheetName: sheetLabel(1), type: "ADJUSTMENT", name: "Unit Conversion (Kg → Gm)", itemId: "", qty: names.size, unit: "Rows",
-          weight: "-", site: `Kg → Gm [${kgStocks.map(x => `${x.name} (Fresh): ${x.qty} Kg → ${round3((Number(x.qty) || 0) * 1000)} Gm`).concat(kgUsed.map(x => `${x.name} (Used): ${x.qty} Kg → ${round3((Number(x.qty) || 0) * 1000)} Gm`)).join(" | ")}]`, person: "-", date: todayStr(), by: currentUser.userName, time: now
-        };
-        await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), u), 30000);
-        showToast(`⚖️ ${names.size} material${names.size === 1 ? "" : "s"} converted to Gram`, 3500);
-      } catch (e) {
-        alert("Conversion failed: " + errMsg(e) + "\n\nNothing was changed.");
-      }
-    }
 
     async function undoLastSheetEdit() {
       if (!lastSheetUndo) return showToast("Nothing to undo in sheet.");
@@ -2239,7 +2224,7 @@
         if (cur && cur.name !== r.name) diff.push(`Name: ${cur.name} → ${r.name}`);
         if (cur && cur.unit !== r.unit) diff.push(`Unit: ${cur.unit} → ${r.unit}`);
         if (cur && (cur.group || "") !== (r.group || "")) diff.push(`Group: ${cur.group || "-"} → ${r.group || "-"}`);
-        if (curS && (curS.weight || "-") !== (r.weight || "-")) diff.push(`Kg/Gram: ${curS.weight || "-"} → ${r.weight || "-"}`);
+        if (curS && (curS.weight || "-") !== (r.weight || "-")) diff.push(`Gram: ${curS.weight || "-"} → ${r.weight || "-"}`);
 
         const multiUpdates = {};
         multiUpdates[`stock/${stockKey}`] = {
@@ -2274,7 +2259,7 @@
       const shName = sheetLabel(sh);
       const name = prompt(`Add to ${shName} — 1. Material Name:`);
       if (!name || !name.trim()) return;
-      const unit = prompt("2. Unit (Pcs / Set / Coil / Kg):", "Pcs") || "Pcs";
+      const unit = prompt("2. Unit (Pcs / Set / Coil / Packet / Gm):", "Pcs") || "Pcs";
       const rawQty = prompt("3. Current Fresh Quantity:", "0");
       if (rawQty === null || isNaN(Number(rawQty)) || Number(rawQty) < 0) return alert("Invalid quantity.");
       const qty = round3(Number(rawQty));
@@ -2462,12 +2447,12 @@
     function downloadCSV(kind) {
       let rows = [];
       if (kind === "stock") {
-        rows.push(["Material Name", "Unit", "Current Qty (Fresh)", "Used Qty", "Kg / Gram", "Group"]);
+        rows.push(["Material Name", "Unit", "Current Qty (Fresh)", "Used Qty", "Gram", "Group"]);
         sheetRows.forEach(r => {
           rows.push([r.name, r.unit, r.fresh, r.used, r.weight, groupOf(r)]);
         });
       } else {
-        rows.push(["Sheet", "Date", "Time", "Action", "Material Name", "Qty", "Unit", "Kg / Gram", "Site Name", "Person (Mistri/Receiver)", "Entered By (Biller)"]);
+        rows.push(["Sheet", "Date", "Time", "Action", "Material Name", "Qty", "Unit", "Gram", "Site Name", "Person (Mistri/Receiver)", "Entered By (Biller)"]);
         cachedLogs.forEach(l => {
           const shName = sheetLabel(docSheetId(l));
           rows.push([shName, l.date || (l.time ? new Date(l.time).toLocaleDateString("en-GB") : ""), fmtTime(l.time), l.type, l.name, l.qty, l.unit, l.weight || "-", l.site || "-", l.person || "-", l.by || "-"]);
@@ -2939,7 +2924,7 @@
       openImportModal, closeImportModal, handleCsvFileUpload, processBulkImport, downloadCSV,
       renderEditableSheet, saveSheetRow, deleteSheetRow, undoLastSheetEdit, addNewRowPrompt,
       renderHistoryTab, toggleLogSel, toggleSelectAllLogs, showMoreHistory, clearLogSelection, refreshHistory,
-      runSpecificAi, approveStaff, removeStaff, shareEntry, shareEntryAny, printEntry80mm, printLog80mm, shareLog, shareHistory, deleteAllHistory, convertKgToGm,
+      runSpecificAi, approveStaff, removeStaff, shareEntry, shareEntryAny, printEntry80mm, printLog80mm, shareLog, shareHistory, deleteAllHistory,
       openBillModal, closeBillModal, billSelectSheet, setBillAction, addBillRow, removeBillRow,
       billNameInput, pickBillMaterial, billKey, billHideSugg, billRowCheck, reviewBill, confirmBillSave, editBill, clearBill,
       setAiMode, aiTyping, pickAiSuggestion, runAiFromInput
