@@ -2091,6 +2091,8 @@
         const changes = [];
         if (nameChanged) changes.push(`Name: ${oldRow.name} → ${newName}`);
         if (group !== groupOf(oldRow)) changes.push(`Group: ${groupOf(oldRow) || "-"} → ${group || "-"}`);
+        if (unit !== oldRow.unit) changes.push(`Unit: ${oldRow.unit} → ${unit}`);
+        if (weight !== (oldRow.weight || "-")) changes.push(`Kg/Gram: ${oldRow.weight || "-"} → ${weight}`);
         changes.push(`Fresh: ${oldRow.fresh} → ${fresh} | Used: ${oldRow.used} → ${used}`);
 
         const multiUpdates = {};
@@ -2146,7 +2148,7 @@
         if (usedId !== row.id) multiUpdates[`used_stock/${row.id}`] = null;
         multiUpdates[`logs/${logId}`] = {
           sheetId: row.sheetId, sheetName: shName, type: "ADJUSTMENT", name: row.name, itemId: row.id, qty: row.fresh, unit: row.unit,
-          weight: row.weight || "-", site: `Row Deleted [Fresh: ${row.fresh} | Used: ${row.used}]`,
+          weight: row.weight || "-", site: `Row Deleted [Fresh: ${row.fresh} → 0 | Used: ${row.used} → 0]`,
           person: "-", date: todayStr(), freshAfter: 0, usedAfter: 0,
           by: currentUser.userName, time: now
         };
@@ -2196,7 +2198,7 @@
         const now = Date.now();
         u[`logs/${now}_${uid()}`] = {
           sheetId: 1, sheetName: sheetLabel(1), type: "ADJUSTMENT", name: "Unit Conversion (Kg → Gm)", itemId: "", qty: names.size, unit: "Rows",
-          weight: "-", site: `Converted ${names.size} materials from Kg to Gm`, person: "-", date: todayStr(), by: currentUser.userName, time: now
+          weight: "-", site: `Kg → Gm [${kgStocks.map(x => `${x.name} (Fresh): ${x.qty} Kg → ${round3((Number(x.qty) || 0) * 1000)} Gm`).concat(kgUsed.map(x => `${x.name} (Used): ${x.qty} Kg → ${round3((Number(x.qty) || 0) * 1000)} Gm`)).join(" | ")}]`, person: "-", date: todayStr(), by: currentUser.userName, time: now
         };
         await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), u), 30000);
         showToast(`⚖️ ${names.size} material${names.size === 1 ? "" : "s"} converted to Gram`, 3500);
@@ -2219,6 +2221,15 @@
         const logId = `${now}_${uid()}`;
         const shName = sheetLabel(r.sheetId);
 
+        const curS = cachedStocks.find(x => x.id === stockKey);
+        const curU = cachedUsed.find(x => x.id === usedKey);
+        const cur = curS || curU;
+        const diff = [`Fresh: ${curS ? curS.qty : 0} → ${r.fresh}`, `Used: ${curU ? curU.qty : 0} → ${r.used}`];
+        if (cur && cur.name !== r.name) diff.push(`Name: ${cur.name} → ${r.name}`);
+        if (cur && cur.unit !== r.unit) diff.push(`Unit: ${cur.unit} → ${r.unit}`);
+        if (cur && (cur.group || "") !== (r.group || "")) diff.push(`Group: ${cur.group || "-"} → ${r.group || "-"}`);
+        if (curS && (curS.weight || "-") !== (r.weight || "-")) diff.push(`Kg/Gram: ${curS.weight || "-"} → ${r.weight || "-"}`);
+
         const multiUpdates = {};
         multiUpdates[`stock/${stockKey}`] = {
           sheetId: r.sheetId, name: r.name, unit: r.unit, qty: r.fresh, weight: r.weight, siteMap: r.siteMap || "{}", group: r.group || "", sortOrder: r.sortOrder, updatedAt: now
@@ -2228,7 +2239,7 @@
         };
         multiUpdates[`logs/${logId}`] = {
           sheetId: r.sheetId, sheetName: shName, type: "ADJUSTMENT", name: r.name, itemId: stockKey, qty: r.fresh, unit: r.unit,
-          weight: r.weight, site: `UNDO Edit [Reverted to Fresh: ${r.fresh} | Used: ${r.used}]`,
+          weight: r.weight, site: `UNDO [${diff.join(" | ")}]`,
           person: "-", date: todayStr(), freshAfter: r.fresh, usedAfter: r.used,
           by: currentUser.userName, time: now
         };
@@ -2285,8 +2296,8 @@
           sheetId: sh, name: name.trim(), unit: wQty.unit, qty: wUsed.qty, group, sortOrder: nextOrder, updatedAt: now
         };
         multiUpdates[`logs/${logId}`] = {
-          sheetId: sh, sheetName: shName, type: "FRESH IN", name: name.trim(), itemId: key, qty: wQty.qty, unit: wQty.unit,
-          weight: "-", site: "-", person: "-", date, by: currentUser.userName, time: now
+          sheetId: sh, sheetName: shName, type: "ADJUSTMENT", name: name.trim(), itemId: key, freshAfter: wQty.qty, usedAfter: wUsed.qty, qty: wQty.qty, unit: wQty.unit,
+          weight: "-", site: `New Row [Fresh: 0 → ${wQty.qty} | Used: 0 → ${wUsed.qty} | Unit: ${wQty.unit}${group ? ` | Group: ${group}` : ""}]`, person: "-", date, by: currentUser.userName, time: now
         };
 
         await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), multiUpdates), 20000);
@@ -2413,9 +2424,9 @@
         });
         stalePaths.forEach(p => { allUpdates[p] = null; });
         allUpdates[`logs/${now}_${uid()}`] = {
-          sheetId: sh, sheetName: shName, type: "IMPORT", name: `Bulk Import (${shName})`, itemId: "",
+          sheetId: sh, sheetName: shName, type: "ADJUSTMENT", name: `Bulk Import (${shName})`, itemId: "",
           qty: itemsToImport.length, unit: "Rows", weight: "-",
-          site: `${shName} replaced: ${itemsToImport.length} new rows, ${oldRows} old rows removed`,
+          site: `Import: ${shName} replaced [Rows: ${oldRows} → ${itemsToImport.length}]`,
           person: "-", date: todayStr(), by: currentUser.userName, time: now
         };
         if (btn) btn.innerText = `Importing ${itemsToImport.length} rows...`;
@@ -2671,7 +2682,7 @@
         if (e) e.count++; else map.set(k, { label: t, count: 1 });
       };
       cachedLogs.forEach(l => {
-        if (l.type === "IMPORT") return;
+        if (l.type === "IMPORT" || String(l.name).startsWith("Bulk Import (")) return;
         const sh = docSheetId(l);
         const mk = sh + "|" + flat(l.name);
         const me = mats.get(mk);
@@ -2801,7 +2812,7 @@
         sheetTest = r => hit(r.name);
       }
 
-      const matches = cachedLogs.filter(l => l.type !== "IMPORT" && logTest(l));
+      const matches = cachedLogs.filter(l => l.type !== "IMPORT" && !String(l.name).startsWith("Bulk Import (") && logTest(l));
       const liveRows = sheetTest ? liveRowsAll().filter(sheetTest).sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true })) : [];
 
       const liveHtml = liveRows.length ? `
