@@ -113,6 +113,10 @@
     .overlay-box { background: #fff; border-radius: 14px; padding: 20px; max-width: 460px; width: 100%; max-height: 90vh; overflow-y: auto; }
     .toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 200; max-width: 90%; text-align: center; }
     body.is-supervisor .admin-only { display: none !important; }
+    body.is-supervisor .live-sheet input { pointer-events: none; background: #f8fafc; }
+    body.is-supervisor .sheet-toolbar,
+    body.is-supervisor .sheet-edit-col { display: none !important; }
+    .btn-print-80 { background: #0f172a; color: #fff; }
   </style>
 </head>
 <body>
@@ -131,16 +135,16 @@
     <div class="card">
       <h2>🏢 Company / Staff Login</h2>
       <input type="text" id="companyNameInput" placeholder="Company Name (e.g., Interiorhubs)">
-      <input type="text" id="userNameInput" placeholder="Your Name (Admin / Supervisor)">
+      <input type="text" id="userNameInput" placeholder="Your Name (Admin / Staff)">
       <input type="email" id="companyEmailInput" placeholder="Company Admin Gmail ID">
       <select id="userRoleInput">
         <option value="admin">Role: Company Owner / Admin</option>
-        <option value="supervisor">Role: Site Supervisor</option>
+        <option value="supervisor">Role: Staff</option>
       </select>
       <input type="password" id="adminPinInput" maxlength="6" inputmode="numeric" placeholder="Security PIN (4-6 digits)">
       <button type="button" id="loginBtn" class="btn btn-primary" onclick="handleLogin()">Continue to Workspace</button>
       <div id="statusMsg" class="muted" style="margin-top:8px; text-align:center;"></div>
-      <p class="muted" style="margin-top:8px;">Staff: Select Site Supervisor, enter your name, Admin's Gmail, and create a PIN. Admin approval required (Max 3 Staff).</p>
+      <p class="muted" style="margin-top:8px;">Staff: Select Role: Staff, enter your name, Admin's Gmail, and create a PIN. Admin approval required (Max 12 Staff).</p>
     </div>
   </div>
 
@@ -220,10 +224,10 @@
   <div id="appScreen" class="container" style="display:none;">
     <div class="tabs">
       <button type="button" class="tab-btn active" onclick="switchTab('chatTab', this)">💬 Chat Entry</button>
-      <button type="button" class="tab-btn admin-only" onclick="switchTab('sheetTab', this)">📊 Live Sheet</button>
-      <button type="button" class="tab-btn admin-only" onclick="switchTab('historyTab', this)">📋 App History</button>
-      <button type="button" class="tab-btn admin-only" onclick="switchTab('aiTab', this)">🤖 AI Manager</button>
-      <button type="button" class="tab-btn admin-only" id="staffTabBtn" onclick="switchTab('staffTab', this)">👥 Staff (Max 3)</button>
+      <button type="button" class="tab-btn" onclick="switchTab('sheetTab', this)">📊 Live Sheet</button>
+      <button type="button" class="tab-btn" onclick="switchTab('historyTab', this)">📋 App History</button>
+      <button type="button" class="tab-btn" onclick="switchTab('aiTab', this)">🤖 AI Manager</button>
+      <button type="button" class="tab-btn admin-only" id="staffTabBtn" onclick="switchTab('staffTab', this)">👥 Staff (Max 12)</button>
     </div>
 
     <!-- 1. CHAT BASED AUTOMATIC ENTRY -->
@@ -285,6 +289,7 @@
           <button type="button" class="btn-outline" style="background:#fef3c7; color:#92400e; border-color:#fcd34d;" onclick="openImportModal()">📤 Import / Paste Sheet</button>
           <button type="button" class="btn-outline" style="background:#dcfce7; color:#166534; border-color:#86efac;" onclick="downloadCSV('stock')">📥 Download Excel / Sheets (.csv)</button>
           <button type="button" class="btn-outline" onclick="addNewRowPrompt()">+ Add Row</button>
+          <button type="button" class="btn-outline" onclick="convertKgToGm()">⚖️ Convert Kg → Gram</button>
           <button type="button" class="btn-outline" style="color:#dc2626;" onclick="undoLastSheetEdit()">↩️ Undo Last Edit</button>
         </div>
         <select id="sheetGroupFilter" onchange="renderEditableSheet()"><option value="">All Groups</option></select>
@@ -346,9 +351,14 @@
             <input type="checkbox" id="histSelectAll" onchange="toggleSelectAllLogs(this.checked)" style="width:18px; height:18px; margin:0;">
             Select all (<span id="histFilteredCount">0</span>)
           </label>
-          <button type="button" id="histDelBtn" class="mini-btn mini-no" style="padding:9px 12px; font-size:12px;" onclick="deleteSelectedLogs()">🗑️ Delete Selected (<span id="histSelCount">0</span>)</button>
+          <span class="muted" style="font-size:12px;"><span id="histSelCount">0</span> ticked</span>
         </div>
-        <p class="muted" style="margin-bottom:8px;">Deleting History does <b>not</b> change the Live Sheet stock.</p>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <button type="button" class="mini-btn" style="flex:1; background:#25D366; padding:10px 6px; font-size:12px;" onclick="shareHistory()">💬 WhatsApp (selected / all shown)</button>
+          <button type="button" class="mini-btn" style="flex:1; background:#0284c7; padding:10px 6px; font-size:12px;" onclick="shareHistory('any')">📤 Share… (selected / all shown)</button>
+        </div>
+        <button type="button" id="histDelBtn" class="mini-btn mini-no" style="width:100%; padding:11px; font-size:12.5px; margin-bottom:4px;" onclick="deleteAllHistory()">🗑️ Delete History</button>
+        <p id="histLockNote" class="muted" style="margin-bottom:8px;">Deleting History does <b>not</b> change the Live Sheet stock.</p>
         <div id="fullHistoryList"></div>
       </div>
     </div>
@@ -374,11 +384,11 @@
       </div>
     </div>
 
-    <!-- 5. STAFF ACCESS (MAX 3 STAFF) -->
+    <!-- 5. STAFF ACCESS (MAX 12 STAFF) -->
     <div id="staffTab" style="display:none;">
       <div class="card">
-        <h2>👥 Staff Access Control (Max 3 Staff)</h2>
-        <p class="muted" style="margin-bottom:8px;">Maximum 3 active supervisors allowed. Remove an active member before approving a new request.</p>
+        <h2>👥 Staff Access Control (Max 12 Staff)</h2>
+        <p class="muted" style="margin-bottom:8px;">Maximum 12 active staff allowed. Remove an active member before approving a new request.</p>
         <div id="staffManageList"><p class="muted">Loading staff...</p></div>
       </div>
     </div>
@@ -395,9 +405,11 @@
     const app = initializeApp({ databaseURL: DATABASE_URL });
     const rtdb = getDatabase(app);
 
-    const LOW_STOCK_LIMIT = 5;
-    const MAX_STAFF = 3;
+    const LOW_STOCK_LIMIT = 5;          // pieces / sets etc.
+    const LOW_STOCK_LIMIT_GM = 5000;    // 5 Kg when the unit is Gram
+    const MAX_STAFF = 12;
     const DUPLICATE_WINDOW_MS = 120000;
+    const ALLOWED_EMAILS = new Set(["interiorhubsstock@gmail.com", "interiorstock2026@gmail.com"]);
 
     let currentUser = null;
     try { currentUser = JSON.parse(localStorage.getItem("is_user") || "null"); } catch (e) {}
@@ -595,6 +607,7 @@
       };
 
       if (!email || !userName) return fail("Please enter Your Name and Company Email.");
+      if (!ALLOWED_EMAILS.has(email)) return fail("Access denied: This private app is restricted to approved Gmail accounts only.");
       if (!/^\d{4,6}$/.test(pin)) return fail("Security PIN must be 4-6 digits.");
 
       btn.disabled = true;
@@ -723,7 +736,9 @@
         const d = snap.val();
         sheetNames[1] = d.sheet1Name || "Ply Shop";
         sheetNames[2] = d.sheet2Name || "Office";
+        companyData.historyClearedAt = Number(d.historyClearedAt) || 0;
         updateSheetLabelsUi();
+        renderHistoryTab();
       }, onListenError));
 
       unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/stock`), snap => {
@@ -740,9 +755,7 @@
       }, onListenError));
 
       // Admin gets the complete history. Staff phones only need the latest entries (saves data).
-      const logsSource = isAdmin()
-        ? ref(rtdb, `saas_companies/${cid}/logs`)
-        : query(ref(rtdb, `saas_companies/${cid}/logs`), orderByKey(), limitToLast(100));
+      const logsSource = ref(rtdb, `saas_companies/${cid}/logs`);
       unsubscribers.push(onValue(logsSource, snap => {
         const arr = snap.exists() ? mapObjToArray(snap.val()) : [];
         cachedLogs = arr.sort((a, b) => (b.time || 0) - (a.time || 0));
@@ -750,6 +763,17 @@
         selectedLogIds.forEach(id => { if (!validIds.has(id)) selectedLogIds.delete(id); });
         renderHistoryTab();
       }, onListenError));
+
+      if (!isAdmin()) {
+        unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/staff/${currentUser.staffKey}`), snap => {
+          if (snap.exists() && snap.val().status === "active") return;
+          stopListeners();
+          closeBillModal();
+          document.getElementById("billReviewModal").style.display = "none";
+          billPlan = null;
+          checkStatusNow();
+        }, onListenError));
+      }
 
       if (isAdmin()) {
         unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/staff`), snap => {
@@ -760,7 +784,7 @@
     }
 
     // ---------- 1. CHAT ENTRY ----------
-    const KNOWN_UNITS = new Set(["pcs", "pc", "set", "sets", "coil", "coils", "kg", "kgs", "gm", "gram", "grams", "sheet", "sheets", "box", "boxes", "bag", "bags", "ltr", "mtr", "ft", "sqft", "roll", "pair", "pkt"]);
+    const KNOWN_UNITS = new Set(["pcs", "pc", "set", "sets", "coil", "coils", "kg", "kgs", "gm", "gms", "g", "gram", "grams", "sheet", "sheets", "box", "boxes", "bag", "bags", "ltr", "mtr", "ft", "sqft", "roll", "pair", "pkt"]);
 
     function detectExplicitAction(text) {
       const low = flat(text);
@@ -911,8 +935,9 @@
       if (numIdx === -1) {
         return { error: "Valid quantity number missing! Format: 1. Material Name  2. Qty & Unit  3. Site  4. Mistri/Receiver (optional)" };
       }
-      const qty = round3(parseFloat(tokens[numIdx].match(numRe)[1]));
-      if (qty <= 0) return { error: "Quantity must be greater than 0!" };
+      const qty0 = round3(parseFloat(tokens[numIdx].match(numRe)[1]));
+      if (qty0 <= 0) return { error: "Quantity must be greater than 0!" };
+      const qty = qty0;
 
       let matName = tokens.slice(0, numIdx).join(" ").trim();
       const existingMat = cachedStocks.find(s => docSheetId(s) === activeChatSheet && flat(s.name) === flat(matName))
@@ -925,11 +950,9 @@
       if (!unit) unit = existingMat ? existingMat.unit : "Pcs";
       unit = unit.charAt(0).toUpperCase() + unit.slice(1).toLowerCase();
 
-      let weightCol = "-";
-      if (norm(unit) === "kg" || norm(unit) === "kgs") weightCol = qty + " Kg";
-      else if (norm(unit) === "gm" || norm(unit) === "gram" || norm(unit) === "grams") weightCol = qty + " Gm";
-
-      return { matName, qty, unit, weightCol, afterNum };
+      // Gram system: a bare number for a gram-material is grams; an explicit Kg is converted
+      const w = applyWeightUnit(qty, unit, existingMat ? existingMat.unit : "");
+      return { matName, qty: w.qty, unit: w.unit, weightCol: weightText(w.qty, w.unit), afterNum };
     }
 
     function parseOrderedChat(rawText) {
@@ -1013,7 +1036,12 @@
       const us = cachedUsed.find(x => docSheetId(x) === sh && flat(x.name) === n);
       if (us) return us.id;
       const prefix = sh === 2 ? "sh2_" : "";
-      return prefix + makeKey(n + "|" + norm(unit));
+      const base = prefix + makeKey(n + "|" + norm(unit));
+      // a renamed row keeps its old key, so never reuse a key that now belongs to another material
+      const taken = k => cachedStocks.concat(cachedUsed).some(x => x.id === k && flat(x.name) !== n);
+      let key = base;
+      for (let i = 2; taken(key); i++) key = base + "_" + i;
+      return key;
     }
 
     function addChatBubble(html, isUser) {
@@ -1059,7 +1087,7 @@
         <div class="confirm-card">
           <div><b>Target Sheet:</b> <span class="badge ${shBadge}">${escapeHtml(parsed.sheetName)}</span> &nbsp; <span class="badge ${badgeClass(parsed.action)}">${parsed.action}</span></div>
           <div><b>1. Material:</b> ${escapeHtml(parsed.matName)}</div>
-          <div><b>2. Qty &amp; Unit:</b> ${parsed.qty} ${escapeHtml(parsed.unit)} (${escapeHtml(parsed.weightCol)})</div>
+          <div><b>2. Qty &amp; Unit:</b> ${escapeHtml(showQty(parsed.qty, parsed.unit))}</div>
           <div><b>3. Site Name:</b> ${escapeHtml(parsed.siteName)}</div>
           <div><b>4. Person (Receiver/Mistri):</b> ${escapeHtml(parsed.personName)}</div>
           <div><b>Entered By (Biller):</b> ${escapeHtml(parsed.enteredBy)} • <b>Date:</b> ${parsed.date}</div>
@@ -1074,7 +1102,37 @@
       pendingConfirmBox = bubble.querySelector(".confirm-card");
     }
 
-    // ---------- WhatsApp share (opens WhatsApp with the message ready; you pick the chat and press Send) ----------
+    // ---------- GRAM SYSTEM: weight materials use Gm.  3450 means 3450 Gm (= 3.45 Kg) ----------
+    function isKgUnit(u) { const x = norm(u); return x === "kg" || x === "kgs" || x === "kilo" || x === "kilogram"; }
+    function isGmUnit(u) { const x = norm(u); return x === "gm" || x === "gms" || x === "g" || x === "gram" || x === "grams"; }
+    // existingUnit = the unit already used by this material in the sheet ("" for a new material)
+    function applyWeightUnit(qty, typedUnit, existingUnit) {
+      const t = String(typedUnit || "").trim();
+      const e = String(existingUnit || "").trim();
+      if (e) {
+        if (isGmUnit(e)) return { qty: isKgUnit(t) ? round3(qty * 1000) : qty, unit: e };
+        if (isKgUnit(e)) return { qty: isGmUnit(t) ? round3(qty / 1000) : qty, unit: e };
+        return { qty, unit: e };
+      }
+      if (isKgUnit(t)) return { qty: round3(qty * 1000), unit: "Gm" };
+      if (isGmUnit(t)) return { qty, unit: "Gm" };
+      return { qty, unit: t };
+    }
+    function weightText(qty, unit) {
+      qty = round3(Number(qty) || 0);
+      if (isGmUnit(unit)) return `${qty} Gm` + (qty >= 1000 ? ` (${round3(qty / 1000)} Kg)` : "");
+      if (isKgUnit(unit)) return `${qty} Kg`;
+      return "-";
+    }
+    // "3450 Gm (3.45 Kg)" for grams, "5 Set" for everything else
+    function showQty(qty, unit) {
+      qty = Number(qty) || 0;
+      if (isGmUnit(unit) && qty >= 1000) return `${qty} Gm (${round3(qty / 1000)} Kg)`;
+      return `${qty} ${unit || ""}`.trim();
+    }
+    function isLowStock(r) { return Number(r.fresh) <= (isGmUnit(r.unit) ? LOW_STOCK_LIMIT_GM : LOW_STOCK_LIMIT); }
+
+    // ---------- SHARE (WhatsApp directly, or any app through the phone's Share menu) ----------
     const shareTexts = {};
     function buildShareText(e) {
       const lines = [];
@@ -1082,7 +1140,7 @@
       if (e.sheetName) lines.push(`Sheet: ${e.sheetName}`);
       lines.push(`Action: ${e.action}`);
       lines.push(`Material: ${e.name}`);
-      lines.push(`Qty: ${e.qty} ${e.unit}`);
+      lines.push(`Qty: ${showQty(e.qty, e.unit)}`);
       if (e.site && e.site !== "-") lines.push(`Site: ${e.site}`);
       if (e.person && e.person !== "-") lines.push(`Person: ${e.person}`);
       if (e.by && e.by !== "-") lines.push(`Entered By: ${e.by}`);
@@ -1091,20 +1149,118 @@
     }
     function openWhatsApp(text) {
       const url = "https://wa.me/?text=" + encodeURIComponent(text);
+      if (url.length > 1900) {
+        // very long message: a WhatsApp link cannot carry it. Use the phone's Share menu (pick WhatsApp there)
+        if (navigator.share) {
+          showToast("Long message — pick WhatsApp in the Share menu", 4500);
+          shareAnywhere(text);
+          return;
+        }
+        // no Share menu on this browser: copy it and open WhatsApp — just paste
+        copyText(text).then(ok => {
+          showToast(ok ? "📋 Message copied — paste it in WhatsApp" : "Message is too long for a link", 4500);
+          window.open("https://wa.me/", "_blank");
+        });
+        return;
+      }
       const w = window.open(url, "_blank");
       if (!w) window.location.href = url;
+    }
+    async function copyText(text) {
+      try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
+    }
+    // Opens the phone's Share menu (WhatsApp, Telegram, SMS, Email, Drive, Copy ...)
+    async function shareAnywhere(text) {
+      if (navigator.share) {
+        try { await navigator.share({ text }); return; }
+        catch (e) { if (e && e.name === "AbortError") return; }
+      }
+      const ok = await copyText(text);
+      showToast(ok ? "📋 Copied — paste it in any app" : "Sharing is not supported on this browser", 3500);
+    }
+    function sendShare(text, mode) { return mode === "any" ? shareAnywhere(text) : openWhatsApp(text); }
+    function printThermal80mm(text) {
+      const win = window.open("", "_blank", "width=360,height=650");
+      if (!win) return alert("Pop-up blocked! Please allow pop-ups to print.");
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>80mm Receipt</title><style>@page{size:80mm auto;margin:2mm;}html,body{width:76mm;height:auto;margin:0;padding:0;background:#fff;color:#000;font-family:"Courier New",monospace;font-size:12px;line-height:1.35;}.receipt{white-space:pre-wrap;word-break:break-word;padding:2mm 0;}.sig-row{margin-top:18px;padding-top:6px;border-top:1px dashed #000;width:100%;display:table;}.sig-cell{display:table-cell;width:50%;text-align:center;vertical-align:bottom;font-size:11px;padding-top:24px;}.sig-line{border-top:1px solid #000;margin:0 6px;padding-top:3px;}@media print{button{display:none;}}</style></head><body><div class="receipt">${escapeHtml(text)}</div><div class="sig-row"><div class="sig-cell"><div class="sig-line">Issued By</div></div><div class="sig-cell"><div class="sig-line">Received By</div></div></div><br><button onclick="window.print()" style="width:100%;padding:8px;">Print Now (80mm)</button><script>window.onload=function(){window.print();};<\/script></body></html>`);
+      win.document.close();
+    }
+    function printEntry80mm(id) {
+      if (!shareTexts[id]) return showToast("Nothing to print.");
+      printThermal80mm(shareTexts[id]);
+    }
+    function printLog80mm(id) {
+      const l = cachedLogs.find(x => x.id === id);
+      if (!l) return showToast("Entry not found.");
+      printThermal80mm(buildShareText(logToShareEntry(l)));
+    }
+    function shareButtons(shareId) {
+      return `<div class="confirm-actions" style="margin-top:8px;">
+        <button type="button" style="background:#25D366; color:#fff;" onclick="shareEntry('${shareId}')">💬 WhatsApp</button>
+        <button type="button" style="background:#0284c7; color:#fff;" onclick="shareEntryAny('${shareId}')">📤 Share…</button>
+        <button type="button" class="btn-print-80" onclick="printEntry80mm('${shareId}')">🖨️ 80mm</button>
+      </div>`;
     }
     function shareEntry(id) {
       if (!shareTexts[id]) return showToast("Nothing to share.");
       openWhatsApp(shareTexts[id]);
     }
-    function shareLog(id) {
-      const l = cachedLogs.find(x => x.id === id);
-      if (!l) return showToast("Entry not found.");
-      openWhatsApp(buildShareText({
+    function shareEntryAny(id) {
+      if (!shareTexts[id]) return showToast("Nothing to share.");
+      shareAnywhere(shareTexts[id]);
+    }
+    function logToShareEntry(l) {
+      return {
         sheetName: sheetLabel(docSheetId(l)), action: l.type, name: l.name, qty: l.qty, unit: l.unit,
         site: l.site, person: l.person, by: l.by, date: l.date || (l.time ? new Date(l.time).toLocaleDateString("en-GB") : "")
-      }));
+      };
+    }
+    function shareLog(id, mode) {
+      const l = cachedLogs.find(x => x.id === id);
+      if (!l) return showToast("Entry not found.");
+      sendShare(buildShareText(logToShareEntry(l)), mode);
+    }
+    function buildHistoryShareText(list, note) {
+      const L = [];
+      L.push(`*${(currentUser && currentUser.companyName) || "Interior Stock"} — Stock History*`);
+      if (note) L.push(note);
+      L.push(`Entries: ${list.length}`);
+      L.push("");
+      list.forEach((l, i) => {
+        const date = l.date || (l.time ? new Date(l.time).toLocaleDateString("en-GB") : "");
+        L.push(`${i + 1}. ${date} • ${sheetLabel(docSheetId(l))} • ${l.type}`);
+        L.push(`   ${l.name} — ${showQty(l.qty, l.unit)}`);
+        if (l.type === "ADJUSTMENT" || l.type === "IMPORT") {
+          if (l.site && l.site !== "-") L.push(`   Note: ${l.site}`);
+        } else {
+          const bits = [];
+          if (l.site && l.site !== "-") bits.push(`Site: ${l.site}`);
+          if (l.person && l.person !== "-") bits.push(`Person: ${l.person}`);
+          if (l.by && l.by !== "-") bits.push(`By: ${l.by}`);
+          if (bits.length) L.push("   " + bits.join(" • "));
+        }
+      });
+      return L.join("\n");
+    }
+    // Shares the ticked entries; if nothing is ticked, everything shown by the current filter
+    const MAX_HISTORY_SHARE = 150;
+    function shareHistory(mode) {
+      const filtered = getFilteredLogs();
+      let list = filtered.filter(l => selectedLogIds.has(l.id));
+      let note = "";
+      if (!list.length) {
+        list = filtered;
+        const q = document.getElementById("histSearchInput").value.trim();
+        if (q) note = `Search: ${q}`;
+        if (!list.length) return showToast("No history entries to share.");
+        if (!confirm(`Nothing is ticked. Share all ${list.length} entries shown by the current filter?`)) return;
+      }
+      if (list.length > MAX_HISTORY_SHARE) {
+        if (!confirm(`A message can carry ${MAX_HISTORY_SHARE} entries. Share the newest ${MAX_HISTORY_SHARE} of ${list.length}?`)) return;
+        list = list.slice(0, MAX_HISTORY_SHARE);
+      }
+      list = list.slice().sort((a, b) => (a.time || 0) - (b.time || 0));
+      sendShare(buildHistoryShareText(list, note), mode);
     }
 
     function undoEditChatEntry() {
@@ -1128,7 +1284,11 @@
       const matchedUsedDoc = cachedUsed.find(u => docSheetId(u) === sh && flat(u.name) === flat(p.matName));
       const finalUnit = matchedStockDoc ? matchedStockDoc.unit : (matchedUsedDoc ? matchedUsedDoc.unit : p.unit);
       const key = matchedStockDoc ? matchedStockDoc.id : (matchedUsedDoc ? matchedUsedDoc.id : resolveDocKey(p.matName, finalUnit, sh));
-      p.unit = finalUnit;
+      // same rule as the entry screens (safe to repeat): convert Kg <-> Gm to the material's own unit
+      const wu = applyWeightUnit(p.qty, p.unit, (matchedStockDoc || matchedUsedDoc) ? finalUnit : "");
+      p.qty = wu.qty;
+      p.unit = wu.unit;
+      p.weightCol = weightText(p.qty, p.unit);
       const now = Date.now();
       const fallbackOrder = nextSortOrder(sh);
       const logId = `${now}_${uid()}`;
@@ -1138,6 +1298,24 @@
       const logRef = ref(rtdb, `saas_companies/${cid}/logs/${logId}`);
 
       // FRESH IN / FRESH OUT / TRANSFER change only the stock row. USED IN / USED OUT change only the used row.
+      // Site Transfer of an item NOT in Live Sheet: save to History/Record only, do not touch stock
+      if (p.action === "TRANSFER" && !matchedStockDoc) {
+        let logWarn = "";
+        try {
+          await withTimeout(set(logRef, {
+            sheetId: sh, sheetName: p.sheetName, type: p.action, name: p.matName, itemId: "",
+            qty: p.qty, unit: p.unit, weight: p.weightCol, site: p.siteName,
+            fromSite: p.fromSite, toSite: p.toSite,
+            ...(p.billId ? { billId: p.billId } : {}),
+            person: p.personName, date: p.date, freshAfter: 0, usedAfter: 0,
+            recordOnly: true, by: currentUser.userName, time: now
+          }), 15000);
+        } catch (e) {
+          logWarn = errMsg(e);
+        }
+        return { ok: true, freshQty: "-", usedQty: "-", logWarn };
+      }
+
       const isUsedAction = p.action === "USED IN" || p.action === "USED OUT";
       const mainRef = isUsedAction ? usedRef : stockRef;
       const needsExisting = p.action === "FRESH OUT" || p.action === "USED OUT" || p.action === "TRANSFER";
@@ -1178,9 +1356,7 @@
         if (isUsedAction) {
           return { sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: exists && cur.unit ? cur.unit : p.unit, qty, group, sortOrder, updatedAt: now };
         }
-        const uLow = norm(p.unit);
-        const finalWeight = (uLow === "kg" || uLow === "kgs") ? round3(qty) + " Kg"
-          : (uLow === "gm" || uLow === "gram" || uLow === "grams") ? round3(qty) + " Gm"
+        const finalWeight = (isKgUnit(p.unit) || isGmUnit(p.unit)) ? weightText(qty, p.unit)
           : (exists && cur.weight ? cur.weight : "-");
         return {
           sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: exists && cur.unit ? cur.unit : p.unit,
@@ -1249,13 +1425,13 @@
           sheetName: p.sheetName, action: p.action, name: p.matName, qty: p.qty, unit: p.unit,
           site: p.siteName, person: p.personName, by: p.enteredBy, date: p.date
         });
-        const shareBtn = `<div class="confirm-actions" style="margin-top:8px;"><button type="button" style="background:#25D366; color:#fff;" onclick="shareEntry('${shareId}')">📤 Share on WhatsApp</button></div>`;
+        const shareBtn = shareButtons(shareId);
 
         if (box) {
           box.style.background = "#dcfce7";
           box.style.borderColor = "#16a34a";
           const siteLabel = (p.siteName && p.siteName !== "-") ? ` • Site: ${escapeHtml(p.siteName)}` : "";
-          box.innerHTML = `✅ <b>Saved [${escapeHtml(p.sheetName)}] (${p.action})!</b> ${escapeHtml(p.matName)} (${p.qty} ${escapeHtml(p.unit)})${siteLabel} • Person: ${escapeHtml(p.personName)} • By: ${escapeHtml(p.enteredBy)}<br><span class="muted">Balance ➔ Fresh: ${r.freshQty} | Used: ${r.usedQty}</span>${logWarn}${shareBtn}`;
+          box.innerHTML = `✅ <b>Saved [${escapeHtml(p.sheetName)}] (${p.action})!</b> ${escapeHtml(p.matName)} (${escapeHtml(showQty(p.qty, p.unit))})${siteLabel} • Person: ${escapeHtml(p.personName)} • By: ${escapeHtml(p.enteredBy)}<br><span class="muted">Balance ➔ Fresh: ${r.freshQty} | Used: ${r.usedQty}</span>${logWarn}${shareBtn}`;
         }
         pendingChatDraft = null;
       } catch (e) {
@@ -1273,12 +1449,7 @@
     const billSuggCache = {};
 
     function billVal(id) { const e = document.getElementById(id); return e ? String(e.value || "") : ""; }
-    function billWeightCol(qty, unit) {
-      const u = norm(unit);
-      if (u === "kg" || u === "kgs") return qty + " Kg";
-      if (u === "gm" || u === "gram" || u === "grams") return qty + " Gm";
-      return "-";
-    }
+    function billWeightCol(qty, unit) { return weightText(qty, unit); }
     function billNiceUnit(u) {
       u = String(u || "").trim() || "Pcs";
       return u.charAt(0).toUpperCase() + u.slice(1).toLowerCase();
@@ -1288,7 +1459,7 @@
       const sh = activeChatSheet;
       const m = new Map();
       cachedStocks.forEach(s => {
-        if (docSheetId(s) === sh) m.set(flat(s.name), { name: s.name, unit: s.unit || "Pcs", fresh: Number(s.qty) || 0, used: 0 });
+        if (docSheetId(s) === sh) m.set(flat(s.name), { name: s.name, unit: s.unit || "Pcs", fresh: Number(s.qty) || 0, used: 0, inStock: true });
       });
       cachedUsed.forEach(u => {
         if (docSheetId(u) !== sh) return;
@@ -1423,7 +1594,7 @@
     function billRefreshAll() {
       const idx = billIndex();
       const action = billAction;
-      const needsExisting = action === "FRESH OUT" || action === "USED OUT" || action === "TRANSFER";
+      const needsExisting = action === "FRESH OUT" || action === "USED OUT";
       const sheetName = sheetLabel(activeChatSheet);
 
       const totals = {}, counts = {};
@@ -1450,8 +1621,11 @@
         const look = k ? idx.get(k) : null;
 
         if (unitEl) {
-          if (look) { unitEl.value = look.unit; unitEl.readOnly = true; }
-          else unitEl.readOnly = false;
+          if (look) { unitEl.value = look.unit; unitEl.readOnly = true; unitEl.dataset.auto = "1"; }
+          else {
+            if (unitEl.dataset.auto === "1") { unitEl.value = ""; unitEl.dataset.auto = ""; }
+            unitEl.readOnly = false;
+          }
         }
 
         let state = "ok", msg = "", cls = "bill-row";
@@ -1465,14 +1639,23 @@
           state = "ok"; msg = "Select an action above.";
         } else if (!look) {
           if (needsExisting) { state = "err"; msg = `"${nameRaw}" is not in ${sheetName}. Pick it from the suggestions.`; }
-          else msg = `🆕 NEW material — will be added to ${sheetName}`;
+          else if (action === "TRANSFER") {
+            msg = `ℹ️ Not in Live Sheet — will be saved in History/Record only (no stock change)`;
+          }
+          else {
+            const wu = applyWeightUnit(qty, billVal("bu_" + r.rid), "");
+            msg = `🆕 NEW material — will be added to ${sheetName}` + (isGmUnit(wu.unit) && qty > 0 ? ` as ${showQty(wu.qty, wu.unit)}` : "");
+          }
         } else {
           const total = totals[k] || qty;
           const available = action === "USED OUT" ? look.used : look.fresh;
-          if (needsExisting && total > available) {
+          const checkQty = needsExisting || (action === "TRANSFER" && look.inStock);
+          if (checkQty && total > available) {
             state = "err"; msg = `Only ${available} ${look.unit} available${counts[k] > 1 ? ` (total asked: ${total})` : ""}.`;
-          } else if (needsExisting) {
+          } else if (checkQty) {
             msg = `Available: ${available} ${look.unit}`;
+          } else if (action === "TRANSFER") {
+            msg = `ℹ️ No Fresh stock row — will be saved in History/Record only (no stock change)`;
           } else {
             msg = `In stock: Fresh ${look.fresh} | Used ${look.used} ${look.unit}`;
           }
@@ -1518,7 +1701,7 @@
       if (b.by) L.push(`Entered By: ${b.by}`);
       if (b.date) L.push(`Date: ${b.date}`);
       L.push("");
-      b.items.forEach((it, i) => L.push(`${i + 1}. ${it.name} — ${it.qty} ${it.unit}`));
+      b.items.forEach((it, i) => L.push(`${i + 1}. ${it.name} — ${showQty(it.qty, it.unit)}`));
       return L.join("\n");
     }
 
@@ -1534,9 +1717,9 @@
           <div style="margin-top:3px;">${siteLine}${siteLine && b.person && b.person !== "-" ? " • " : ""}${b.person && b.person !== "-" ? `Person: <b>${escapeHtml(b.person)}</b>` : ""}</div>
           <div class="muted" style="margin:3px 0;">By ${escapeHtml(b.by)} • ${escapeHtml(b.date)}</div>
           <ol style="margin:4px 0 0 18px; padding:0; font-size:13px;">
-            ${b.items.map(it => `<li><b>${escapeHtml(it.name)}</b> — ${it.qty} ${escapeHtml(it.unit)}</li>`).join("")}
+            ${b.items.map(it => `<li><b>${escapeHtml(it.name)}</b> — ${escapeHtml(showQty(it.qty, it.unit))}</li>`).join("")}
           </ol>
-          <div class="confirm-actions" style="margin-top:8px;"><button type="button" style="background:#25D366; color:#fff;" onclick="shareEntry('${shareId}')">📤 Share on WhatsApp</button></div>
+          ${shareButtons(shareId)}
         </div>`;
       addChatBubble(html, true);
     }
@@ -1604,10 +1787,12 @@
         const qty = Number(billVal("bq_" + r.rid));
         const look = idx.get(k);
         if (!groups.has(k)) {
-          groups.set(k, { name: look ? look.name : typed, qty: 0, unit: look ? look.unit : billNiceUnit(billVal("bu_" + r.rid)), isNew: !look, rids: [] });
+          const w0 = applyWeightUnit(1, look ? look.unit : billNiceUnit(billVal("bu_" + r.rid)), look ? look.unit : "");
+          groups.set(k, { name: look ? look.name : typed, qty: 0, unit: w0.unit, isNew: !look && action !== "TRANSFER", recordOnly: action === "TRANSFER" && !(look && look.inStock), rids: [] });
         }
         const g = groups.get(k);
-        g.qty = round3(g.qty + qty);
+        const wr = applyWeightUnit(qty, look ? look.unit : billNiceUnit(billVal("bu_" + r.rid)), look ? look.unit : "");
+        g.qty = round3(g.qty + wr.qty);
         g.rids.push(r.rid);
       });
       const items = Array.from(groups.values());
@@ -1626,7 +1811,7 @@
         </div>
         <div style="margin:8px 0 4px; font-weight:800;">Materials (${items.length})</div>
         <ol style="margin:0 0 0 20px; padding:0; font-size:14px;">
-          ${items.map(it => `<li style="margin-bottom:4px;"><b>${escapeHtml(it.name)}</b> — <b>${it.qty} ${escapeHtml(it.unit)}</b>${it.isNew ? ' <span class="badge badge-in">NEW</span>' : ""}${it.rids.length > 1 ? ` <span class="muted">(${it.rids.length} rows added together)</span>` : ""}</li>`).join("")}
+          ${items.map(it => `<li style="margin-bottom:4px;"><b>${escapeHtml(it.name)}</b> — <b>${escapeHtml(showQty(it.qty, it.unit))}</b>${it.isNew ? ' <span class="badge badge-in">NEW</span>' : ""}${it.recordOnly ? ' <span class="badge badge-trans">RECORD ONLY</span>' : ""}${it.rids.length > 1 ? ` <span class="muted">(${it.rids.length} rows added together)</span>` : ""}</li>`).join("")}
         </ol>`;
       document.getElementById("billReviewModal").style.display = "flex";
     }
@@ -1722,7 +1907,6 @@
     }
 
     function renderEditableSheet(filterText) {
-      if (!isAdmin()) return;
       const searchEl = document.getElementById("sheetSearchInput");
       const tbody = document.getElementById("sheetTableBody");
       const moreWrap = document.getElementById("sheetShowMoreWrap");
@@ -1816,14 +2000,14 @@
           prev = g;
         }
         outHtml += `
-        <tr data-id="${escapeHtml(r.id)}" class="${r.fresh <= LOW_STOCK_LIMIT ? 'low-row' : ''}">
+        <tr data-id="${escapeHtml(r.id)}" class="${isLowStock(r) ? 'low-row' : ''}">
           <td><input type="text" data-f="n" class="cell-inp" id="sh_n_${i}" value="${escapeHtml(r.name)}" style="min-width:155px; font-weight:700;"></td>
           <td><input type="text" data-f="u" class="cell-inp" id="sh_u_${i}" value="${escapeHtml(r.unit)}" style="width:65px;"></td>
           <td><input type="number" data-f="f" step="any" min="0" class="cell-inp cell-num" id="sh_f_${i}" value="${r.fresh}"></td>
           <td><input type="number" data-f="us" step="any" min="0" class="cell-inp cell-num" id="sh_us_${i}" value="${r.used}"></td>
           <td><input type="text" data-f="w" class="cell-inp" id="sh_w_${i}" value="${escapeHtml(r.weight)}" style="width:75px;"></td>
           <td><input type="text" data-f="g" class="cell-inp" id="sh_g_${i}" list="groupList" placeholder="Group" value="${escapeHtml(g)}" style="width:100px;"></td>
-          <td style="white-space:nowrap;">
+          <td class="sheet-edit-col" style="white-space:nowrap;">
             <button type="button" id="sh_btn_${i}" class="mini-btn mini-ok" onclick="saveSheetRow('${escapeHtml(r.id)}', ${i})">Save</button>
             <button type="button" id="sh_del_${i}" class="mini-btn mini-no" onclick="deleteSheetRow('${escapeHtml(r.id)}', ${i})">🗑️</button>
           </td>
@@ -1983,6 +2167,44 @@
       }
     }
 
+    // Old rows saved in Kg (3.450) become grams (3450) in both sheets
+    async function convertKgToGm() {
+      if (!isAdmin() || !requireOnline()) return;
+      const cid = currentUser.companyId;
+      const kgStocks = cachedStocks.filter(x => isKgUnit(x.unit));
+      const kgUsed = cachedUsed.filter(x => isKgUnit(x.unit));
+      if (!kgStocks.length && !kgUsed.length) return alert("No rows with unit Kg were found. Nothing to convert.");
+      const names = new Set(kgStocks.concat(kgUsed).map(x => flat(x.name)));
+      if (!confirm(`Convert ${names.size} Kg material${names.size === 1 ? "" : "s"} (both sheets) to Gram?\n\nExample: 3.45 Kg  →  3450 Gm.\nOld History entries are not changed.`)) return;
+      try {
+        const u = {};
+        kgStocks.forEach(x => {
+          const g = round3((Number(x.qty) || 0) * 1000);
+          u[`stock/${x.id}/qty`] = g;
+          u[`stock/${x.id}/unit`] = "Gm";
+          u[`stock/${x.id}/weight`] = weightText(g, "Gm");
+          try {
+            const sm = x.siteMap ? JSON.parse(x.siteMap) : {};
+            Object.keys(sm).forEach(k => { sm[k] = round3(sm[k] * 1000); });
+            u[`stock/${x.id}/siteMap`] = JSON.stringify(sm);
+          } catch (e) {}
+        });
+        kgUsed.forEach(x => {
+          u[`used_stock/${x.id}/qty`] = round3((Number(x.qty) || 0) * 1000);
+          u[`used_stock/${x.id}/unit`] = "Gm";
+        });
+        const now = Date.now();
+        u[`logs/${now}_${uid()}`] = {
+          sheetId: 1, sheetName: sheetLabel(1), type: "ADJUSTMENT", name: "Unit Conversion (Kg → Gm)", itemId: "", qty: names.size, unit: "Rows",
+          weight: "-", site: `Converted ${names.size} materials from Kg to Gm`, person: "-", date: todayStr(), by: currentUser.userName, time: now
+        };
+        await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), u), 30000);
+        showToast(`⚖️ ${names.size} material${names.size === 1 ? "" : "s"} converted to Gram`, 3500);
+      } catch (e) {
+        alert("Conversion failed: " + errMsg(e) + "\n\nNothing was changed.");
+      }
+    }
+
     async function undoLastSheetEdit() {
       if (!lastSheetUndo) return showToast("Nothing to undo in sheet.");
       if (!requireOnline()) return;
@@ -2038,6 +2260,8 @@
       const rawUsed = prompt("4. Current Used Quantity:", "0");
       if (rawUsed === null || isNaN(Number(rawUsed)) || Number(rawUsed) < 0) return alert("Invalid used quantity.");
       const used = round3(Number(rawUsed));
+      const wQty = applyWeightUnit(qty, unit, "");
+      const wUsed = applyWeightUnit(used, unit, "");
 
       const group = canonGroup(prompt("5. Group (e.g. Lights, Wire, Hinges) — optional:", "") || "");
 
@@ -2047,7 +2271,7 @@
 
       try {
         const cid = currentUser.companyId;
-        const key = resolveDocKey(name.trim(), unit.trim(), sh);
+        const key = resolveDocKey(name.trim(), wQty.unit, sh);
         const now = Date.now();
         const date = todayStr();
         const nextOrder = nextSortOrder(sh);
@@ -2055,13 +2279,13 @@
 
         const multiUpdates = {};
         multiUpdates[`stock/${key}`] = {
-          sheetId: sh, name: name.trim(), unit: unit.trim(), qty, weight: "-", siteMap: "{}", group, sortOrder: nextOrder, updatedAt: now
+          sheetId: sh, name: name.trim(), unit: wQty.unit, qty: wQty.qty, weight: weightText(wQty.qty, wQty.unit), siteMap: "{}", group, sortOrder: nextOrder, updatedAt: now
         };
         multiUpdates[`used_stock/${key}`] = {
-          sheetId: sh, name: name.trim(), unit: unit.trim(), qty: used, group, sortOrder: nextOrder, updatedAt: now
+          sheetId: sh, name: name.trim(), unit: wQty.unit, qty: wUsed.qty, group, sortOrder: nextOrder, updatedAt: now
         };
         multiUpdates[`logs/${logId}`] = {
-          sheetId: sh, sheetName: shName, type: "FRESH IN", name: name.trim(), itemId: key, qty, unit: unit.trim(),
+          sheetId: sh, sheetName: shName, type: "FRESH IN", name: name.trim(), itemId: key, qty: wQty.qty, unit: wQty.unit,
           weight: "-", site: "-", person: "-", date, by: currentUser.userName, time: now
         };
 
@@ -2139,10 +2363,13 @@
         if (seenNames.has(flat(name))) { dupSkipped++; continue; }
         seenNames.add(flat(name));
 
-        const unit = (cols[1] || "Pcs").trim() || "Pcs";
-        const fresh = cleanNum(cols[2]);
-        const used = cleanNum(cols[3]);
-        const weight = (cols[4] || "-").trim() || "-";
+        let unit = (cols[1] || "Pcs").trim() || "Pcs";
+        let fresh = cleanNum(cols[2]);
+        let used = cleanNum(cols[3]);
+        let weight = (cols[4] || "-").trim() || "-";
+        if (isKgUnit(unit)) { fresh = round3(fresh * 1000); used = round3(used * 1000); unit = "Gm"; }   // Kg in the file -> grams
+        else if (isGmUnit(unit)) unit = "Gm";
+        if (isGmUnit(unit)) weight = weightText(fresh, unit);
         let group = (cols[5] || "").trim().replace(/\s+/g, " ");
         if (group) {
           const gk = flat(group);
@@ -2271,7 +2498,6 @@
     }
 
     function renderHistoryTab() {
-      if (!isAdmin()) return;
       const box = document.getElementById("fullHistoryList");
       if (!box) return;
       const st = document.getElementById("histStatus");
@@ -2279,6 +2505,7 @@
 
       const list = getFilteredLogs();
       updateSelUi();
+      updateHistoryLockUi();
 
       if (!list.length) {
         box.innerHTML = `<p class="muted">No history records found.</p>`;
@@ -2301,9 +2528,9 @@
             <div class="muted" style="font-size:11px;">✍️ Entered By: <b>${escapeHtml(byVal)}</b></div>
           </div>
           <div style="text-align:right;">
-            <b>${l.qty} ${escapeHtml(l.unit)}</b>
-            <div class="muted">${escapeHtml(l.weight || "")}</div>
-            ${["FRESH IN", "FRESH OUT", "USED IN", "USED OUT", "TRANSFER"].includes(l.type) ? `<button type="button" class="mini-btn" style="background:#25D366; margin-top:4px;" onclick="shareLog('${escapeHtml(l.id)}')">📤</button>` : ""}
+            <b>${escapeHtml(showQty(l.qty, l.unit))}</b>
+            <div class="muted">${isGmUnit(l.unit) ? "" : escapeHtml(l.weight || "")}</div>
+            <div style="margin-top:4px; display:flex; gap:4px; justify-content:flex-end;"><button type="button" class="mini-btn" style="background:#25D366;" onclick="shareLog('${escapeHtml(l.id)}')">💬</button><button type="button" class="mini-btn" style="background:#0284c7;" onclick="shareLog('${escapeHtml(l.id)}','any')">📤</button><button type="button" class="mini-btn btn-print-80" onclick="printLog80mm('${escapeHtml(l.id)}')">🖨️</button></div>
           </div>
         </div>`;
       }).join("") + (list.length > shown.length
@@ -2322,31 +2549,73 @@
       renderHistoryTab();
     }
 
-    async function deleteSelectedLogs() {
+    // ----- 6-month rule: History can be deleted only once every 6 months -----
+    const HISTORY_LOCK_MONTHS = 6;
+    function addMonths(ts, n) { const d = new Date(ts); d.setMonth(d.getMonth() + n); return d.getTime(); }
+    function fmtDate(ts) { return new Date(ts).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); }
+    // the 6 months count from the last deletion; before any deletion, from the first History entry
+    function historyLockInfo() {
+      if (!cachedLogs.length) return { empty: true, locked: true, start: 0, unlockAt: 0, daysLeft: 0 };
+      // first delete is allowed from the start; the lock begins only after a deletion
+      const start = Number(companyData.historyClearedAt) || 0;
+      const unlockAt = addMonths(start, HISTORY_LOCK_MONTHS);
+      const locked = start > 0 && Date.now() < unlockAt;
+      const daysLeft = locked ? Math.ceil((unlockAt - Date.now()) / 86400000) : 0;
+      return { empty: false, locked, start, unlockAt, daysLeft };
+    }
+    function updateHistoryLockUi() {
+      const btn = document.getElementById("histDelBtn");
+      const note = document.getElementById("histLockNote");
+      if (!btn) return;
+      const info = historyLockInfo();
+      if (info.empty) {
+        btn.disabled = true; btn.style.opacity = "0.55";
+        btn.textContent = "🔒 No History to delete";
+        if (note) note.innerHTML = `Deleting History does <b>not</b> change the Live Sheet stock.`;
+      } else if (info.locked) {
+        btn.disabled = true; btn.style.opacity = "0.55";
+        btn.textContent = `🔒 Delete unlocks on ${fmtDate(info.unlockAt)} (${info.daysLeft} day${info.daysLeft === 1 ? "" : "s"} left)`;
+        if (note) note.innerHTML = `History can be deleted once every ${HISTORY_LOCK_MONTHS} months. Deleting does <b>not</b> change the Live Sheet stock.`;
+      } else {
+        btn.disabled = false; btn.style.opacity = "1";
+        btn.textContent = `🗑️ Delete ALL History`;
+        if (note) note.innerHTML = `✅ You can delete History now. After deleting, it locks for ${HISTORY_LOCK_MONTHS} months. Live Sheet stock is <b>not</b> changed.`;
+      }
+    }
+
+    async function deleteAllHistory() {
       if (!isAdmin()) return;
-      const ids = Array.from(selectedLogIds);
-      if (!ids.length) return showToast("Select at least one entry first.");
+      const info = historyLockInfo();
+      if (info.empty) return showToast("There is no History to delete.");
+      if (info.locked) return alert(`History can be deleted only after ${HISTORY_LOCK_MONTHS} months.\nUnlocks on ${fmtDate(info.unlockAt)} (${info.daysLeft} days left).`);
       if (!requireOnline()) return;
-      if (!confirm(`Delete ${ids.length} History ${ids.length === 1 ? "entry" : "entries"} permanently?\n\nThe Live Sheet stock will NOT change.`)) return;
+      const count = cachedLogs.length;
+      const times = cachedLogs.map(l => Number(l.time) || 0).filter(Boolean);
+      const range = times.length ? `${fmtDate(Math.min(...times))} to ${fmtDate(Math.max(...times))}` : "";
+      if (!confirm(`Delete ALL ${count} History entries${range ? ` (${range})` : ""}?\n\n• Live Sheet stock will NOT change.\n• This cannot be undone.\n• The delete option locks again for ${HISTORY_LOCK_MONTHS} months.\n\nTip: tap "Export" first if you want a backup file.`)) return;
 
       const btn = document.getElementById("histDelBtn");
       if (btn) btn.disabled = true;
-      const cid = currentUser.companyId;
-      let done = 0;
       try {
-        for (let i = 0; i < ids.length; i += 400) {
-          const chunk = ids.slice(i, i + 400);
-          const delObj = {};
-          chunk.forEach(id => { delObj[`logs/${id}`] = null; });
-          await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), delObj), 20000);
-          chunk.forEach(id => selectedLogIds.delete(id));
-          done += chunk.length;
-        }
-        showToast(`🗑️ Deleted ${done} History ${done === 1 ? "entry" : "entries"}`, 3000);
+        const cid = currentUser.companyId;
+        const now = Date.now();
+        const noteId = `${now}_${uid()}`;
+        const u = {};
+        // the whole History node is replaced by ONE note, and the 6-month clock restarts — in one atomic write
+        u["logs"] = {
+          [noteId]: {
+            sheetId: 1, sheetName: sheetLabel(1), type: "ADJUSTMENT", name: "History Cleared", itemId: "", qty: count, unit: "Entries",
+            weight: "-", site: `History cleared (${count} entries removed)`, person: "-", date: todayStr(), by: currentUser.userName, time: now
+          }
+        };
+        u["meta/historyClearedAt"] = now;
+        await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), u), 60000);
+        companyData.historyClearedAt = now;
+        selectedLogIds.clear();
+        showToast(`🗑️ History cleared (${count} entries). Locked for ${HISTORY_LOCK_MONTHS} months.`, 4500);
       } catch (e) {
-        alert("Deleted " + done + " of " + ids.length + ". Stopped: " + errMsg(e));
+        alert("Delete failed: " + errMsg(e) + "\n\nNothing was changed.");
       } finally {
-        if (btn) btn.disabled = false;
         renderHistoryTab();
       }
     }
@@ -2577,7 +2846,7 @@
       box.style.display = "block";
     }
 
-    // ---------- 5. STAFF APPROVAL (MAX 3 STAFF) ----------
+    // ---------- 5. STAFF APPROVAL (MAX 12 STAFF) ----------
     function renderStaffList() {
       if (!isAdmin()) return;
       const box = document.getElementById("staffManageList");
@@ -2629,7 +2898,7 @@
 
     // ---------- Tabs & Global Bindings ----------
     function switchTab(tabId, btn) {
-      if (tabId !== "chatTab" && !isAdmin()) return;
+      if (tabId === "staffTab" && !isAdmin()) return;
       ["chatTab", "sheetTab", "historyTab", "aiTab", "staffTab"].forEach(id => {
         document.getElementById(id).style.display = (id === tabId) ? "block" : "none";
       });
@@ -2647,8 +2916,8 @@
       insertTemplate, handleChatTyping, pickChatSuggestion, prepareChatEntry, undoEditChatEntry, confirmSaveChatEntry,
       openImportModal, closeImportModal, handleCsvFileUpload, processBulkImport, downloadCSV,
       renderEditableSheet, saveSheetRow, deleteSheetRow, undoLastSheetEdit, addNewRowPrompt,
-      renderHistoryTab, toggleLogSel, toggleSelectAllLogs, showMoreHistory, clearLogSelection, deleteSelectedLogs, refreshHistory,
-      runSpecificAi, approveStaff, removeStaff, shareEntry, shareLog,
+      renderHistoryTab, toggleLogSel, toggleSelectAllLogs, showMoreHistory, clearLogSelection, refreshHistory,
+      runSpecificAi, approveStaff, removeStaff, shareEntry, shareEntryAny, printEntry80mm, printLog80mm, shareLog, shareHistory, deleteAllHistory, convertKgToGm,
       openBillModal, closeBillModal, billSelectSheet, setBillAction, addBillRow, removeBillRow,
       billNameInput, pickBillMaterial, billKey, billHideSugg, billRowCheck, reviewBill, confirmBillSave, editBill, clearBill,
       setAiMode, aiTyping, pickAiSuggestion, runAiFromInput
