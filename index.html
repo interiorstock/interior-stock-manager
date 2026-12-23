@@ -240,6 +240,11 @@
 
         <button type="button" class="bill-open-btn" onclick="openBillModal()">🧾 New Bill — many materials at once</button>
 
+        <details open style="margin-bottom:8px;">
+          <summary style="font-weight:800; font-size:13px; padding:6px 0; cursor:pointer;">🕘 Last 10 entries — share again</summary>
+          <div id="recentEntries" style="max-height:220px; overflow-y:auto;"></div>
+        </details>
+
         <div class="tagline-bar">
           📌 Order: 1. Material &nbsp;➔&nbsp; 2. Qty &amp; Unit &nbsp;➔&nbsp; 3. Site &nbsp;➔&nbsp; 4. Receiver/Mistri Name (Optional) &nbsp;➔&nbsp; Action (FRESH IN / FRESH OUT / USED IN / USED OUT)
         </div>
@@ -304,7 +309,8 @@
                 <th>B: Unit</th>
                 <th>C: Current Qty (Fresh)</th>
                 <th>D: Used Qty</th>
-                <th>E: Group</th>
+                <th>E: Price (₹)</th>
+                <th>F: Group</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -345,18 +351,15 @@
         </div>
         <input type="text" id="histSearchInput" placeholder="Filter by Material, Site, Mistri/Person, or Entered By..." oninput="clearLogSelection()" style="margin-bottom:8px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; margin-bottom:8px;">
-          <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700;">
-            <input type="checkbox" id="histSelectAll" onchange="toggleSelectAllLogs(this.checked)" style="width:18px; height:18px; margin:0;">
-            Select all (<span id="histFilteredCount">0</span>)
-          </label>
+          <span class="muted" style="font-size:12px; font-weight:700;">Tick entries (<span id="histFilteredCount">0</span> shown)</span>
           <span class="muted" style="font-size:12px;"><span id="histSelCount">0</span> ticked</span>
         </div>
         <div style="display:flex; gap:6px; margin-bottom:8px;">
           <button type="button" class="mini-btn" style="flex:1; background:#25D366; padding:10px 6px; font-size:12px;" onclick="shareHistory()">💬 WhatsApp (selected / all shown)</button>
           <button type="button" class="mini-btn" style="flex:1; background:#0284c7; padding:10px 6px; font-size:12px;" onclick="shareHistory('any')">📤 Share… (selected / all shown)</button>
         </div>
-        <button type="button" id="histDelBtn" class="mini-btn mini-no" style="width:100%; padding:11px; font-size:12.5px; margin-bottom:4px;" onclick="deleteAllHistory()">🗑️ Delete History</button>
-        <p id="histLockNote" class="muted" style="margin-bottom:8px;">Deleting History does <b>not</b> change the Live Sheet stock.</p>
+        <button type="button" id="histDelBtn" class="mini-btn mini-no admin-only" style="width:100%; padding:11px; font-size:12.5px; margin-bottom:4px;" onclick="deleteSelectedHistory()">🗑️ Delete</button>
+        <p class="muted admin-only" style="margin-bottom:8px;">Deleting History does <b>not</b> change the Live Sheet stock.</p>
         <div id="fullHistoryList"></div>
       </div>
     </div>
@@ -759,6 +762,7 @@
         cachedLogs = arr.map(viewLog).sort((a, b) => (b.time || 0) - (a.time || 0));
         const validIds = new Set(cachedLogs.map(l => l.id));
         selectedLogIds.forEach(id => { if (!validIds.has(id)) selectedLogIds.delete(id); });
+        renderRecentEntries();
         renderHistoryTab();
       }, onListenError));
 
@@ -1086,6 +1090,8 @@
           <div><b>Target Sheet:</b> <span class="badge ${shBadge}">${escapeHtml(parsed.sheetName)}</span> &nbsp; <span class="badge ${badgeClass(parsed.action)}">${parsed.action}</span></div>
           <div><b>1. Material:</b> ${escapeHtml(parsed.matName)}</div>
           <div><b>2. Qty &amp; Unit:</b> ${escapeHtml(showQty(parsed.qty, actionUnit(parsed.action, parsed.unit)))}</div>
+          <div><b>Price (₹):</b> <input type="number" id="chatPrice" step="any" min="0" inputmode="decimal" value="${(findPriceDoc(parsed.sheetId, parsed.matName) || {}).price || ""}" style="width:110px; display:inline-block; margin:2px 0;"></div>
+          <div class="muted">${escapeHtml(priceNote(parsed.sheetId, parsed.matName))}</div>
           <div><b>3. Site Name:</b> ${escapeHtml(parsed.siteName)}</div>
           <div><b>4. Person (Receiver/Mistri):</b> ${escapeHtml(parsed.personName)}</div>
           <div><b>Entered By (Biller):</b> ${escapeHtml(parsed.enteredBy)} • <b>Date:</b> ${parsed.date}</div>
@@ -1131,9 +1137,41 @@
     // History is always shown in Gm (old Kg entries too) and Used entries of Packet materials in Pcs
     function viewLog(l) {
       const x = Object.assign({}, l, { unit: isPacketUnit(l.unit) ? actionUnit(l.type, l.unit) : l.unit });
-      if (isKgUnit(x.unit)) { x.qty = round3((Number(x.qty) || 0) * 1000); x.unit = "Gm"; x.weight = weightText(x.qty, "Gm"); }
+      if (isKgUnit(x.unit)) { x.qty = round3((Number(x.qty) || 0) * 1000); x.unit = "Gm"; if (x.price) { x.price = num4(x.price / 1000); x.priceUnit = "Gm"; } if (x.prevPrice) x.prevPrice = num4(x.prevPrice / 1000); x.weight = weightText(x.qty, "Gm"); }
       x.weight = cleanWeight(x.weight);
       return x;
+    }
+    // ----- PRICE: current price + older Fresh stock still left at earlier prices (oldest used first) -----
+    function num4(x) { return Math.round((Number(x) || 0) * 10000) / 10000; }
+    function parseLots(x) { try { const a = JSON.parse(x || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function priceFields(doc, before, after, newPrice) {
+      let price = num4(doc && doc.price);
+      const lots = parseLots(doc && doc.oldLots).map(l => ({ p: l.p, q: Number(l.q) || 0 }));
+      const total = () => round3(lots.reduce((t, l) => t + l.q, 0));
+      const take = n => lots.forEach(l => { if (n > 0) { const u = Math.min(l.q, n); l.q = round3(l.q - u); n = round3(n - u); } });
+      if (newPrice !== undefined && newPrice !== null && num4(newPrice) !== price) {
+        const rest = round3(before - total());
+        if (price > 0 && rest > 0) lots.push({ p: price, q: rest });
+        price = num4(newPrice);
+      }
+      take(round3(before - after));
+      take(round3(total() - after));
+      const left = lots.filter(l => l.q > 0);
+      return { price, oldLots: (doc && doc.oldLots) || lots.length ? JSON.stringify(left) : "" };
+    }
+    function oldStockText(doc) {
+      if (!doc || !doc.oldLots) return "";
+      const lots = parseLots(doc.oldLots);
+      return lots.length ? "Old stock: " + lots.map(l => `${l.q} ${doc.unit} @ ₹${l.p}`).join(", ") : "Old stock: 0";
+    }
+    function findPriceDoc(sh, name) {
+      const same = x => docSheetId(x) === sh && flat(x.name) === flat(name);
+      return cachedStocks.find(same) || cachedUsed.find(same);
+    }
+    function priceNote(sh, name) {
+      const d = findPriceDoc(sh, name);
+      if (!d) return "";
+      return [d.price ? `Price: ₹${d.price}/${d.unit}` : "", oldStockText(d)].filter(Boolean).join(" • ");
     }
     function cleanWeight(w) {
       return String(w || "-").replace(/\s*\([\d.]+\s*Kg\)/i, "").replace(/^\s*([\d.]+)\s*kgs?\s*$/i, (m, n) => `${round3(Number(n) * 1000)} Gm`);
@@ -1142,6 +1180,8 @@
       if (!d || !isKgUnit(d.unit)) return d;
       const x = Object.assign({}, d, { qty: round3((Number(d.qty) || 0) * 1000), unit: "Gm" });
       if ("weight" in x) x.weight = weightText(x.qty, "Gm");
+      if (x.price) x.price = num4(x.price / 1000);
+      if (x.oldLots) x.oldLots = JSON.stringify(parseLots(x.oldLots).map(l => ({ p: num4(l.p / 1000), q: round3(l.q * 1000) })));
       return x;
     }
     // Rows still saved in Kg are changed to Gm in the database automatically.
@@ -1222,6 +1262,35 @@
       const l = cachedLogs.find(x => x.id === id);
       if (!l) return showToast("Entry not found.");
       printThermal80mm(buildShareText(logToShareEntry(l)));
+    }
+    // Last 10 entries (one bill = one entry), built from History so they survive a refresh
+    function renderRecentEntries() {
+      const box = document.getElementById("recentEntries");
+      if (!box || !currentUser) return;
+      const groups = new Map();
+      for (const l of cachedLogs) {
+        if (l.type === "ADJUSTMENT" || l.type === "IMPORT") continue;
+        if (!isAdmin() && l.by !== currentUser.userName) continue;
+        const k = l.billId ? `${l.billId}|${l.by}` : l.id;
+        if (!groups.has(k)) {
+          if (groups.size >= 10) continue;
+          groups.set(k, []);
+        }
+        groups.get(k).push(l);
+      }
+      box.innerHTML = Array.from(groups.values()).map((g, i) => {
+        const f = g[0];
+        const items = g.slice().reverse();
+        const id = "recent" + i;
+        shareTexts[id] = f.billId
+          ? buildBillShareText({ sheetName: sheetLabel(docSheetId(f)), action: f.type, fromSite: f.fromSite, toSite: f.toSite, site: f.site, person: f.person, by: f.by, date: f.date, items })
+          : buildShareText({ sheetName: sheetLabel(docSheetId(f)), action: f.type, name: f.name, qty: f.qty, unit: f.unit, site: f.site, person: f.person, by: f.by, date: f.date });
+        return `<div class="confirm-card" style="margin-bottom:6px;">
+          <div><span class="badge ${badgeClass(f.type)}">${escapeHtml(f.type)}</span> ${f.site && f.site !== "-" ? `<b>${escapeHtml(f.site)}</b>` : ""} <span class="muted">${escapeHtml(fmtTime(f.time) || f.date)}</span></div>
+          <div style="font-size:12.5px;">${items.map(x => `${escapeHtml(x.name)} — ${escapeHtml(showQty(x.qty, x.unit))}`).join("<br>")}</div>
+          ${shareButtons(id)}
+        </div>`;
+      }).join("") || `<p class="muted">No entries yet.</p>`;
     }
     function shareButtons(shareId) {
       return `<div class="confirm-actions" style="margin-top:8px;">
@@ -1322,6 +1391,11 @@
       p.weightCol = weightText(p.qty, p.unit);
       const now = Date.now();
       const fallbackOrder = nextSortOrder(sh);
+      const priceDoc = matchedStockDoc || matchedUsedDoc;
+      const prevPrice = num4(priceDoc && priceDoc.price);
+      const newPrice = p.newPrice > 0 && num4(p.newPrice) !== prevPrice ? num4(p.newPrice) : undefined;
+      const entryPrice = newPrice !== undefined ? newPrice : prevPrice;
+      const logPrice = entryPrice ? { price: entryPrice, priceUnit: finalUnit || p.unit, ...(newPrice !== undefined && prevPrice ? { prevPrice } : {}) } : {};
       const logId = `${now}_${uid()}`;
 
       const stockRef = ref(rtdb, `saas_companies/${cid}/stock/${key}`);
@@ -1339,7 +1413,7 @@
             fromSite: p.fromSite, toSite: p.toSite,
             ...(p.billId ? { billId: p.billId } : {}),
             person: p.personName, date: p.date, freshAfter: 0, usedAfter: 0,
-            recordOnly: true, by: currentUser.userName, time: now
+            ...logPrice, recordOnly: true, by: currentUser.userName, time: now
           }), 15000);
         } catch (e) {
           logWarn = errMsg(e);
@@ -1386,13 +1460,15 @@
         const group = (exists && cur.group) || "";
         const sortOrder = (exists && cur.sortOrder) || fallbackOrder;
         if (isUsedAction) {
-          return { sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: actionUnit(p.action, exists && cur.unit ? cur.unit : p.unit), qty, group, sortOrder, updatedAt: now };
+          return { sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: actionUnit(p.action, exists && cur.unit ? cur.unit : p.unit), qty, group, sortOrder, updatedAt: now,
+            price: !matchedStockDoc && newPrice !== undefined ? newPrice : num4(exists && cur.price), oldLots: (exists && cur.oldLots) || "" };
         }
         const finalWeight = (isKgUnit(p.unit) || isGmUnit(p.unit)) ? weightText(qty, p.unit)
           : (exists && cur.weight ? cur.weight : "-");
         return {
           sheetId: sh, name: exists && cur.name ? cur.name : p.matName, unit: exists && cur.unit ? cur.unit : p.unit,
-          qty, weight: finalWeight, siteMap: JSON.stringify(siteBalances), group, sortOrder, updatedAt: now
+          qty, weight: finalWeight, siteMap: JSON.stringify(siteBalances), group, sortOrder, updatedAt: now,
+          ...priceFields(exists ? cur : null, exists ? Number(cur.qty) || 0 : 0, qty, newPrice)
         };
       }), 25000);
 
@@ -1405,6 +1481,17 @@
             : `Material not found in ${p.sheetName}. Add it with FRESH IN first.`;
         }
         return { ok: false, message: msg };
+      }
+
+      // price changed on a Used entry: update the Live Sheet price on the Fresh row too
+      if (isUsedAction && matchedStockDoc && newPrice !== undefined) {
+        try {
+          await withTimeout(runTransaction(stockRef, cur => {
+            if (cur === null) return null;
+            const c = toGm(cur);
+            return { ...c, ...priceFields(c, Number(c.qty) || 0, Number(c.qty) || 0, newPrice), updatedAt: now };
+          }), 15000);
+        } catch (e) { showToast("Entry saved, but the price could not be updated."); }
       }
 
       // Balance of the other column (small read)
@@ -1427,6 +1514,7 @@
           qty: p.qty, unit: p.unit, weight: p.weightCol, site: p.siteName,
           ...(p.action === "TRANSFER" ? { fromSite: p.fromSite, toSite: p.toSite } : {}),
           ...(p.billId ? { billId: p.billId } : {}),
+          ...logPrice,
           person: p.personName, date: p.date, freshAfter: freshQty, usedAfter: usedQty,
           by: currentUser.userName, time: now
         }), 15000);
@@ -1441,6 +1529,9 @@
       if (!requireOnline()) return;
       const p = pendingChatDraft;
       const box = pendingConfirmBox;
+      const priceEl = box && box.querySelector("#chatPrice");
+      // send a price only if the user typed a different one
+      if (priceEl && priceEl.value !== priceEl.defaultValue) p.newPrice = Number(priceEl.value);
       if (box) box.innerHTML = `<span class="muted">Saving to ${escapeHtml(p.sheetName)}...</span>`;
 
       try {
@@ -1558,6 +1649,7 @@
           <input type="text" id="bn_${rid}" autocomplete="off" placeholder="Material name" style="flex:1; min-width:0;" oninput="billNameInput('${rid}')" onkeydown="billKey(event,'${rid}','n')">
           <input type="number" id="bq_${rid}" inputmode="decimal" step="any" min="0" placeholder="Qty" style="width:68px;" onfocus="billHideSugg('${rid}')" oninput="billRowCheck()" onkeydown="billKey(event,'${rid}','q')">
           <input type="text" id="bu_${rid}" placeholder="Unit" style="width:58px;" onfocus="billHideSugg('${rid}')" oninput="billRowCheck()">
+          <input type="number" id="bp_${rid}" inputmode="decimal" step="any" min="0" placeholder="₹ Price" style="width:72px;" onfocus="billHideSugg('${rid}')" oninput="this.dataset.edited='1'; billRowCheck()">
           <button type="button" class="mini-btn mini-no" onclick="removeBillRow('${rid}')">✕</button>
         </div>
         <div class="bill-sugg" id="bs_${rid}"></div>
@@ -1660,6 +1752,13 @@
           }
         }
 
+        const priceEl = document.getElementById("bp_" + r.rid);
+        if (priceEl) {
+          if (priceEl.dataset.name !== k) { priceEl.dataset.name = k; priceEl.dataset.edited = ""; }
+          const doc = k ? findPriceDoc(activeChatSheet, nameRaw) : null;
+          if (!priceEl.dataset.edited) priceEl.value = (doc && doc.price) || "";
+        }
+
         let state = "ok", msg = "", cls = "bill-row";
         if (!nameRaw && !qtyRaw) {
           state = "empty";
@@ -1694,6 +1793,9 @@
         }
         if (state !== "empty" && state !== "err" && counts[k] > 1) msg += ` • repeated ${counts[k]}× — quantities are added (${totals[k]})`;
 
+        const note = k ? oldStockText(findPriceDoc(activeChatSheet, nameRaw)) : "";
+        if (note && state !== "empty") msg += (msg ? " • " : "") + note;
+
         r.state = state; r.error = state === "err" ? msg : "";
         if (state === "err") { cls += " err"; bad++; } else if (state === "ok") ready++;
         rowEl.className = cls;
@@ -1715,7 +1817,7 @@
         if (st) st.saved = true;
         if (row) row.className = "bill-row ok";
         if (info) info.innerHTML = `<span style="color:#16a34a; font-weight:700;">✅ Saved</span>` + (r.logWarn ? ` <span style="color:#b45309;">(History note failed)</span>` : "");
-        ["bn_", "bq_", "bu_"].forEach(p => { const e = document.getElementById(p + rid); if (e) e.disabled = true; });
+        ["bn_", "bq_", "bu_", "bp_"].forEach(p => { const e = document.getElementById(p + rid); if (e) e.disabled = true; });
       } else {
         if (row) row.className = "bill-row err";
         if (info) info.innerHTML = `<span style="color:#dc2626;">❌ ${escapeHtml(r.message)}</span>`;
@@ -1825,6 +1927,11 @@
         const g = groups.get(k);
         const wr = applyWeightUnit(qty, look ? look.unit : billNiceUnit(billVal("bu_" + r.rid)), look ? look.unit : "");
         g.qty = round3(g.qty + wr.qty);
+        const pr = document.getElementById("bp_" + r.rid);
+        if (pr && Number(pr.value) > 0) {
+          g.price = Number(pr.value);
+          if (pr.dataset.edited) g.newPrice = Number(pr.value);
+        }
         g.rids.push(r.rid);
       });
       const items = Array.from(groups.values());
@@ -1843,7 +1950,7 @@
         </div>
         <div style="margin:8px 0 4px; font-weight:800;">Materials (${items.length})</div>
         <ol style="margin:0 0 0 20px; padding:0; font-size:14px;">
-          ${items.map(it => `<li style="margin-bottom:4px;"><b>${escapeHtml(it.name)}</b> — <b>${escapeHtml(showQty(it.qty, actionUnit(action, it.unit)))}</b>${it.isNew ? ' <span class="badge badge-in">NEW</span>' : ""}${it.recordOnly ? ' <span class="badge badge-trans">RECORD ONLY</span>' : ""}${it.rids.length > 1 ? ` <span class="muted">(${it.rids.length} rows added together)</span>` : ""}</li>`).join("")}
+          ${items.map(it => `<li style="margin-bottom:4px;"><b>${escapeHtml(it.name)}</b> — <b>${escapeHtml(showQty(it.qty, actionUnit(action, it.unit)))}</b>${it.price ? ` @ ₹${it.price}` : ""}${it.isNew ? ' <span class="badge badge-in">NEW</span>' : ""}${it.recordOnly ? ' <span class="badge badge-trans">RECORD ONLY</span>' : ""}${it.rids.length > 1 ? ` <span class="muted">(${it.rids.length} rows added together)</span>` : ""}</li>`).join("")}
         </ol>`;
       document.getElementById("billReviewModal").style.display = "flex";
     }
@@ -1875,7 +1982,7 @@
           sheetId: sh, sheetName: sheetLabel(sh), action, matName: it.name, qty: it.qty, unit: it.unit,
           weightCol: billWeightCol(it.qty, it.unit), siteName,
           ...(action === "TRANSFER" ? { fromSite, toSite } : {}),
-          personName: person, enteredBy: currentUser.userName, date, billId
+          personName: person, enteredBy: currentUser.userName, date, billId, newPrice: it.newPrice
         };
         let r;
         try { r = await saveOneEntry(p); }
@@ -1963,7 +2070,7 @@
         map.set(flat(s.name), {
           id: s.id, usedId: s.id, sheetId: activeViewSheet, name: s.name, unit: s.unit || "Pcs",
           fresh: round3(Number(s.qty) || 0), used: 0, weight: s.weight || "-",
-          siteMap: s.siteMap || "{}", group: s.group || "", sortOrder: Number(s.sortOrder) || NO_ORDER
+          siteMap: s.siteMap || "{}", price: s.price || 0, oldLots: s.oldLots || "", group: s.group || "", sortOrder: Number(s.sortOrder) || NO_ORDER
         });
       });
       cachedUsed.forEach(u => {
@@ -1977,7 +2084,7 @@
         } else {
           map.set(k, {
             id: u.id, usedId: u.id, sheetId: activeViewSheet, name: u.name, unit: u.unit || "Pcs",
-            fresh: 0, used: round3(Number(u.qty) || 0), weight: "-", siteMap: "{}", group: u.group || "", sortOrder: Number(u.sortOrder) || NO_ORDER
+            fresh: 0, used: round3(Number(u.qty) || 0), weight: "-", siteMap: "{}", price: u.price || 0, oldLots: u.oldLots || "", group: u.group || "", sortOrder: Number(u.sortOrder) || NO_ORDER
           });
         }
       });
@@ -2015,7 +2122,7 @@
       document.getElementById("sheetCountBadge").innerText = `${sheetRows.length} Rows`;
 
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:16px;" class="muted">No items in ${escapeHtml(sheetLabel(activeViewSheet))}. Use Chat Entry or Import Sheet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:16px;" class="muted">No items in ${escapeHtml(sheetLabel(activeViewSheet))}. Use Chat Entry or Import Sheet.</td></tr>`;
         if (moreWrap) moreWrap.innerHTML = "";
         return;
       }
@@ -2028,15 +2135,16 @@
       shown.forEach((r, i) => {
         const g = groupOf(r);
         if (g !== prev) {
-          outHtml += `<tr class="grp-head"><td colspan="6">📁 ${escapeHtml(g || UNGROUPED)} <span style="font-weight:400;">(${counts[g]})</span></td></tr>`;
+          outHtml += `<tr class="grp-head"><td colspan="7">📁 ${escapeHtml(g || UNGROUPED)} <span style="font-weight:400;">(${counts[g]})</span></td></tr>`;
           prev = g;
         }
         outHtml += `
         <tr data-id="${escapeHtml(r.id)}" class="${isLowStock(r) ? 'low-row' : ''}">
-          <td><input type="text" data-f="n" class="cell-inp" id="sh_n_${i}" value="${escapeHtml(r.name)}" style="min-width:155px; font-weight:700;"></td>
+          <td><input type="text" data-f="n" class="cell-inp" id="sh_n_${i}" value="${escapeHtml(r.name)}" style="min-width:155px; font-weight:700;">${oldStockText(r) ? `<div class="muted" style="font-size:11px;">${escapeHtml(oldStockText(r))}</div>` : ""}</td>
           <td><input type="text" data-f="u" class="cell-inp" id="sh_u_${i}" value="${escapeHtml(r.unit)}" style="width:65px;"></td>
           <td><input type="number" data-f="f" step="any" min="0" class="cell-inp cell-num" id="sh_f_${i}" value="${r.fresh}"></td>
           <td><input type="number" data-f="us" step="any" min="0" class="cell-inp cell-num" id="sh_us_${i}" value="${r.used}">${usedUnit(r.unit) !== r.unit ? `<div class="muted">${usedUnit(r.unit)}</div>` : ""}</td>
+          <td><input type="number" data-f="p" step="any" min="0" class="cell-inp cell-num" id="sh_p_${i}" value="${r.price || ""}" style="width:80px;"></td>
           <td><input type="text" data-f="g" class="cell-inp" id="sh_g_${i}" list="groupList" placeholder="Group" value="${escapeHtml(g)}" style="width:100px;"></td>
           <td class="sheet-edit-col" style="white-space:nowrap;">
             <button type="button" id="sh_btn_${i}" class="mini-btn mini-ok" onclick="saveSheetRow('${escapeHtml(r.id)}', ${i})">Save</button>
@@ -2101,13 +2209,16 @@
       }
 
       const weight = isGmUnit(unit) || isKgUnit(unit) ? weightText(fresh, unit) : (oldRow.weight || "-");
+      const price = num4(document.getElementById(`sh_p_${idx}`).value);
+      if (price < 0) return alert("Negative price is not allowed!");
+      const priced = priceFields(oldRow, oldRow.fresh, fresh, price);
       if (btn) { btn.disabled = true; btn.innerText = "..."; }
 
       try {
         const undoSnap = {
           id: oldRow.id, usedId: oldRow.usedId || oldRow.id, sheetId: oldRow.sheetId, name: oldRow.name,
           newName: nameChanged ? newName : "", logsRenamed: nameChanged,
-          unit: oldRow.unit, fresh: oldRow.fresh, used: oldRow.used,
+          unit: oldRow.unit, fresh: oldRow.fresh, used: oldRow.used, price: oldRow.price, oldLots: oldRow.oldLots,
           weight: oldRow.weight, siteMap: oldRow.siteMap || "{}",
           group: groupOf(oldRow), sortOrder: oldRow.sortOrder
         };
@@ -2123,19 +2234,20 @@
         if (nameChanged) changes.push(`Name: ${oldRow.name} → ${newName}`);
         if (group !== groupOf(oldRow)) changes.push(`Group: ${groupOf(oldRow) || "-"} → ${group || "-"}`);
         if (unit !== oldRow.unit) changes.push(`Unit: ${oldRow.unit} → ${unit}`);
+        if (price !== num4(oldRow.price)) changes.push(`Price: ₹${oldRow.price || 0} → ₹${price}`);
         changes.push(`Fresh: ${oldRow.fresh} → ${fresh} | Used: ${oldRow.used} → ${used}`);
 
         const multiUpdates = {};
         multiUpdates[`stock/${stockKey}`] = {
-          sheetId: oldRow.sheetId, name: newName, unit, qty: fresh, weight, siteMap: oldRow.siteMap || "{}", group, sortOrder: oldRow.sortOrder, updatedAt: now
+          sheetId: oldRow.sheetId, name: newName, unit, qty: fresh, weight, siteMap: oldRow.siteMap || "{}", group, sortOrder: oldRow.sortOrder, updatedAt: now, ...priced
         };
         multiUpdates[`used_stock/${usedKey}`] = {
-          sheetId: oldRow.sheetId, name: newName, unit: usedUnit(unit), qty: used, group, sortOrder: oldRow.sortOrder, updatedAt: now
+          sheetId: oldRow.sheetId, name: newName, unit: usedUnit(unit), qty: used, group, sortOrder: oldRow.sortOrder, updatedAt: now, ...priced
         };
         multiUpdates[`logs/${logId}`] = {
           sheetId: oldRow.sheetId, sheetName: shName, type: "ADJUSTMENT", name: newName, itemId: stockKey, qty: fresh, unit, weight,
           site: `Sheet Edit [${changes.join(" | ")}]`, person: "-",
-          date: todayStr(), freshAfter: fresh, usedAfter: used, by: currentUser.userName, time: now
+          date: todayStr(), freshAfter: fresh, usedAfter: used, ...(price ? { price, priceUnit: unit, ...(oldRow.price && num4(oldRow.price) !== price ? { prevPrice: oldRow.price } : {}) } : {}), by: currentUser.userName, time: now
         };
 
         await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), multiUpdates), 20000);
@@ -2188,7 +2300,7 @@
         dirtyIds.delete(docId);
         lastSheetUndo = {
           id: row.id, usedId, sheetId: row.sheetId, name: row.name, newName: "", logsRenamed: false, unit: row.unit,
-          fresh: row.fresh, used: row.used, weight: row.weight, siteMap: row.siteMap || "{}",
+          fresh: row.fresh, used: row.used, price: row.price, oldLots: row.oldLots, weight: row.weight, siteMap: row.siteMap || "{}",
           group: groupOf(row), sortOrder: row.sortOrder
         };
         showToast(`🗑️ Deleted ${row.name} (Tap Undo to restore)`, 3500);
@@ -2225,10 +2337,10 @@
 
         const multiUpdates = {};
         multiUpdates[`stock/${stockKey}`] = {
-          sheetId: r.sheetId, name: r.name, unit: r.unit, qty: r.fresh, weight: r.weight, siteMap: r.siteMap || "{}", group: r.group || "", sortOrder: r.sortOrder, updatedAt: now
+          sheetId: r.sheetId, name: r.name, unit: r.unit, qty: r.fresh, weight: r.weight, siteMap: r.siteMap || "{}", group: r.group || "", sortOrder: r.sortOrder, updatedAt: now, price: r.price || 0, oldLots: r.oldLots || ""
         };
         multiUpdates[`used_stock/${usedKey}`] = {
-          sheetId: r.sheetId, name: r.name, unit: usedUnit(r.unit), qty: r.used, group: r.group || "", sortOrder: r.sortOrder, updatedAt: now
+          sheetId: r.sheetId, name: r.name, unit: usedUnit(r.unit), qty: r.used, group: r.group || "", sortOrder: r.sortOrder, updatedAt: now, price: r.price || 0, oldLots: r.oldLots || ""
         };
         multiUpdates[`logs/${logId}`] = {
           sheetId: r.sheetId, sheetName: shName, type: "ADJUSTMENT", name: r.name, itemId: stockKey, qty: r.fresh, unit: r.unit,
@@ -2267,6 +2379,9 @@
       const wQty = applyWeightUnit(qty, unit, "");
       const wUsed = applyWeightUnit(used, unit, "");
 
+      const price = num4(prompt("Price (₹) per unit — optional:", "") || 0);
+      if (price < 0) return alert("Invalid price.");
+
       const group = canonGroup(prompt("5. Group (e.g. Lights, Wire, Hinges) — optional:", "") || "");
 
       if (cachedStocks.some(s => docSheetId(s) === sh && flat(s.name) === flat(name)) || cachedUsed.some(u => docSheetId(u) === sh && flat(u.name) === flat(name))) {
@@ -2283,10 +2398,10 @@
 
         const multiUpdates = {};
         multiUpdates[`stock/${key}`] = {
-          sheetId: sh, name: name.trim(), unit: wQty.unit, qty: wQty.qty, weight: weightText(wQty.qty, wQty.unit), siteMap: "{}", group, sortOrder: nextOrder, updatedAt: now
+          sheetId: sh, name: name.trim(), unit: wQty.unit, qty: wQty.qty, weight: weightText(wQty.qty, wQty.unit), siteMap: "{}", group, sortOrder: nextOrder, updatedAt: now, price
         };
         multiUpdates[`used_stock/${key}`] = {
-          sheetId: sh, name: name.trim(), unit: usedUnit(wQty.unit), qty: wUsed.qty, group, sortOrder: nextOrder, updatedAt: now
+          sheetId: sh, name: name.trim(), unit: usedUnit(wQty.unit), qty: wUsed.qty, group, sortOrder: nextOrder, updatedAt: now, price
         };
         multiUpdates[`logs/${logId}`] = {
           sheetId: sh, sheetName: shName, type: "ADJUSTMENT", name: name.trim(), itemId: key, freshAfter: wQty.qty, usedAfter: wUsed.qty, qty: wQty.qty, unit: wQty.unit,
@@ -2407,12 +2522,14 @@
         const allUpdates = {};
         itemsToImport.forEach(item => {
           const prevStock = cachedStocks.find(s => s.id === item.key);
+          const prev = prevStock || cachedUsed.find(u => u.id === item.key);
+          const kept = priceFields(prev, prevStock ? Number(prevStock.qty) || 0 : 0, item.fresh);
           allUpdates[`stock/${item.key}`] = {
             sheetId: sh, name: item.name, unit: item.unit, qty: item.fresh, weight: item.weight,
-            siteMap: (prevStock && prevStock.siteMap) ? prevStock.siteMap : "{}", group: item.group, sortOrder: item.sortOrder, updatedAt: now
+            siteMap: (prevStock && prevStock.siteMap) ? prevStock.siteMap : "{}", group: item.group, sortOrder: item.sortOrder, updatedAt: now, ...kept
           };
           allUpdates[`used_stock/${item.key}`] = {
-            sheetId: sh, name: item.name, unit: usedUnit(item.unit), qty: item.used, group: item.group, sortOrder: item.sortOrder, updatedAt: now
+            sheetId: sh, name: item.name, unit: usedUnit(item.unit), qty: item.used, group: item.group, sortOrder: item.sortOrder, updatedAt: now, ...kept
           };
         });
         stalePaths.forEach(p => { allUpdates[p] = null; });
@@ -2495,10 +2612,8 @@
       const list = getFilteredLogs();
       const c = document.getElementById("histSelCount");
       const f = document.getElementById("histFilteredCount");
-      const all = document.getElementById("histSelectAll");
       if (c) c.innerText = selectedLogIds.size;
       if (f) f.innerText = list.length;
-      if (all) all.checked = list.length > 0 && list.every(l => selectedLogIds.has(l.id));
     }
 
     function renderHistoryTab() {
@@ -2509,7 +2624,6 @@
 
       const list = getFilteredLogs();
       updateSelUi();
-      updateHistoryLockUi();
 
       if (!list.length) {
         box.innerHTML = `<p class="muted">No history records found.</p>`;
@@ -2529,6 +2643,7 @@
           <div style="flex:1; min-width:0;">
             <span class="badge ${shBadge}">${escapeHtml(shName)}</span> <span class="badge ${badgeClass(l.type)}">${escapeHtml(l.type)}</span> <b>${escapeHtml(l.name)}</b>
             <div class="muted">${siteText}👷 Person: <b>${escapeHtml(personVal)}</b> • 📅 ${escapeHtml(l.date || fmtTime(l.time))}</div>
+            ${l.price ? `<div class="muted">💰 Price: <b>₹${escapeHtml(l.price)}/${escapeHtml(l.priceUnit || l.unit)}</b>${l.prevPrice ? ` (old ₹${escapeHtml(l.prevPrice)})` : ""}</div>` : ""}
             <div class="muted" style="font-size:11px;">✍️ Entered By: <b>${escapeHtml(byVal)}</b></div>
           </div>
           <div style="text-align:right;">
@@ -2548,78 +2663,25 @@
       if (checked) selectedLogIds.add(id); else selectedLogIds.delete(id);
       updateSelUi();
     }
-    function toggleSelectAllLogs(checked) {
-      getFilteredLogs().forEach(l => { if (checked) selectedLogIds.add(l.id); else selectedLogIds.delete(l.id); });
-      renderHistoryTab();
-    }
-
-    // ----- 6-month rule: History can be deleted only once every 6 months -----
-    const HISTORY_LOCK_MONTHS = 6;
-    function addMonths(ts, n) { const d = new Date(ts); d.setMonth(d.getMonth() + n); return d.getTime(); }
     function fmtDate(ts) { return new Date(ts).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); }
-    // the 6 months count from the last deletion; before any deletion, from the first History entry
-    function historyLockInfo() {
-      if (!cachedLogs.length) return { empty: true, locked: true, start: 0, unlockAt: 0, daysLeft: 0 };
-      // first delete is allowed from the start; the lock begins only after a deletion
-      const start = Number(companyData.historyClearedAt) || 0;
-      const unlockAt = addMonths(start, HISTORY_LOCK_MONTHS);
-      const locked = start > 0 && Date.now() < unlockAt;
-      const daysLeft = locked ? Math.ceil((unlockAt - Date.now()) / 86400000) : 0;
-      return { empty: false, locked, start, unlockAt, daysLeft };
-    }
-    function updateHistoryLockUi() {
-      const btn = document.getElementById("histDelBtn");
-      const note = document.getElementById("histLockNote");
-      if (!btn) return;
-      const info = historyLockInfo();
-      if (info.empty) {
-        btn.disabled = true; btn.style.opacity = "0.55";
-        btn.textContent = "🔒 No History to delete";
-        if (note) note.innerHTML = `Deleting History does <b>not</b> change the Live Sheet stock.`;
-      } else if (info.locked) {
-        btn.disabled = true; btn.style.opacity = "0.55";
-        btn.textContent = `🔒 Delete unlocks on ${fmtDate(info.unlockAt)} (${info.daysLeft} day${info.daysLeft === 1 ? "" : "s"} left)`;
-        if (note) note.innerHTML = `History can be deleted once every ${HISTORY_LOCK_MONTHS} months. Deleting does <b>not</b> change the Live Sheet stock.`;
-      } else {
-        btn.disabled = false; btn.style.opacity = "1";
-        btn.textContent = `🗑️ Delete ALL History`;
-        if (note) note.innerHTML = `✅ You can delete History now. After deleting, it locks for ${HISTORY_LOCK_MONTHS} months. Live Sheet stock is <b>not</b> changed.`;
-      }
-    }
-
-    async function deleteAllHistory() {
+    async function deleteSelectedHistory() {
       if (!isAdmin()) return;
-      const info = historyLockInfo();
-      if (info.empty) return showToast("There is no History to delete.");
-      if (info.locked) return alert(`History can be deleted only after ${HISTORY_LOCK_MONTHS} months.\nUnlocks on ${fmtDate(info.unlockAt)} (${info.daysLeft} days left).`);
+      const ids = cachedLogs.filter(l => selectedLogIds.has(l.id)).map(l => l.id);
+      if (!ids.length) return showToast("Tick one or more History entries first.");
       if (!requireOnline()) return;
-      const count = cachedLogs.length;
-      const times = cachedLogs.map(l => Number(l.time) || 0).filter(Boolean);
-      const range = times.length ? `${fmtDate(Math.min(...times))} to ${fmtDate(Math.max(...times))}` : "";
-      if (!confirm(`Delete ALL ${count} History entries${range ? ` (${range})` : ""}?\n\n• Live Sheet stock will NOT change.\n• This cannot be undone.\n• The delete option locks again for ${HISTORY_LOCK_MONTHS} months.\n\nTip: tap "Export" first if you want a backup file.`)) return;
-
+      if (!confirm(`Delete ${ids.length} selected History entr${ids.length === 1 ? "y" : "ies"}?\n\n• Live Sheet stock will NOT change.\n• This cannot be undone.`)) return;
       const btn = document.getElementById("histDelBtn");
       if (btn) btn.disabled = true;
       try {
-        const cid = currentUser.companyId;
-        const now = Date.now();
-        const noteId = `${now}_${uid()}`;
         const u = {};
-        // the whole History node is replaced by ONE note, and the 6-month clock restarts — in one atomic write
-        u["logs"] = {
-          [noteId]: {
-            sheetId: 1, sheetName: sheetLabel(1), type: "ADJUSTMENT", name: "History Cleared", itemId: "", qty: count, unit: "Entries",
-            weight: "-", site: `History cleared (${count} entries removed)`, person: "-", date: todayStr(), by: currentUser.userName, time: now
-          }
-        };
-        u["meta/historyClearedAt"] = now;
-        await withTimeout(update(ref(rtdb, `saas_companies/${cid}`), u), 60000);
-        companyData.historyClearedAt = now;
-        selectedLogIds.clear();
-        showToast(`🗑️ History cleared (${count} entries). Locked for ${HISTORY_LOCK_MONTHS} months.`, 4500);
+        ids.forEach(id => { u[id] = null; });
+        await withTimeout(update(ref(rtdb, `saas_companies/${currentUser.companyId}/logs`), u), 60000);
+        ids.forEach(id => selectedLogIds.delete(id));
+        showToast(`🗑️ Deleted ${ids.length} entr${ids.length === 1 ? "y" : "ies"}.`, 3000);
       } catch (e) {
-        alert("Delete failed: " + errMsg(e) + "\n\nNothing was changed.");
+        alert("Delete failed: " + errMsg(e));
       } finally {
+        if (btn) btn.disabled = false;
         renderHistoryTab();
       }
     }
@@ -2719,7 +2781,7 @@
       box.innerHTML = list.map((e, i) => {
         let icon = "📦", detail = "";
         if (e.kind === "MATERIAL") {
-          detail = e.inSheet ? `${escapeHtml(sheetLabel(e.sheetId))}: Fresh ${e.fresh} ${escapeHtml(e.unit)} | Used ${e.used} ${escapeHtml(usedUnit(e.unit))} • ${e.count} entries`
+          detail = e.inSheet ? `${escapeHtml(sheetLabel(e.sheetId))}: Fresh ${e.fresh} ${escapeHtml(e.unit)} | Used ${e.used} ${escapeHtml(usedUnit(e.unit))} • ${escapeHtml(priceNote(e.sheetId, e.label))} • ${e.count} entries`
             : `${escapeHtml(sheetLabel(e.sheetId))}: not in Live Sheet • ${e.count} entries`;
         } else if (e.kind === "SITE") { icon = "📍"; detail = `Site • ${e.count} entries`; }
         else { icon = "👷"; detail = `Person / Biller • ${e.count} entries`; }
@@ -2811,7 +2873,7 @@
       const liveHtml = liveRows.length ? `
         <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:12.5px;">
           <b>📊 In Live Sheet (${liveRows.length}):</b>
-          ${liveRows.slice(0, 30).map(r => `<div style="margin-top:3px;"><span class="badge ${r.sheetId === 2 ? "badge-sh2" : "badge-sh1"}">${escapeHtml(sheetLabel(r.sheetId))}</span> <b>${escapeHtml(r.name)}</b> — Fresh ${r.fresh} ${escapeHtml(r.unit)} | Used ${r.used} ${escapeHtml(usedUnit(r.unit))}${r.group ? ` • ${escapeHtml(r.group)}` : ""}</div>`).join("")}
+          ${liveRows.slice(0, 30).map(r => `<div style="margin-top:3px;"><span class="badge ${r.sheetId === 2 ? "badge-sh2" : "badge-sh1"}">${escapeHtml(sheetLabel(r.sheetId))}</span> <b>${escapeHtml(r.name)}</b> — Fresh ${r.fresh} ${escapeHtml(r.unit)} | Used ${r.used} ${escapeHtml(usedUnit(r.unit))}<div class="muted">${escapeHtml(priceNote(r.sheetId, r.name))}</div>${r.group ? ` • ${escapeHtml(r.group)}` : ""}</div>`).join("")}
           ${liveRows.length > 30 ? `<div class="muted">…and ${liveRows.length - 30} more</div>` : ""}
         </div>` : "";
 
@@ -2840,7 +2902,7 @@
             const shName = sheetLabel(docSheetId(m));
             return `
             <li style="margin-bottom:5px;">
-              <b>[${escapeHtml(shName)}]</b> <span class="badge ${badgeClass(m.type)}">${escapeHtml(m.type)}</span> <b>${escapeHtml(m.name)}</b> — ${m.qty} ${escapeHtml(m.unit)}
+              <b>[${escapeHtml(shName)}]</b> <span class="badge ${badgeClass(m.type)}">${escapeHtml(m.type)}</span> <b>${escapeHtml(m.name)}</b> — ${m.qty} ${escapeHtml(m.unit)}${m.price ? ` • ₹${escapeHtml(m.price)}/${escapeHtml(m.priceUnit || m.unit)}` : ""}${m.prevPrice ? ` (old ₹${escapeHtml(m.prevPrice)})` : ""}
               <div class="muted">Site: ${escapeHtml(m.site || "-")} • Person: ${escapeHtml(m.person || "-")} • By: ${escapeHtml(m.by || "-")} • Date: ${escapeHtml(m.date || fmtTime(m.time))}</div>
             </li>`;
           }).join("")}
@@ -2920,8 +2982,8 @@
       insertTemplate, handleChatTyping, pickChatSuggestion, prepareChatEntry, undoEditChatEntry, confirmSaveChatEntry,
       openImportModal, closeImportModal, handleCsvFileUpload, processBulkImport, downloadCSV,
       renderEditableSheet, saveSheetRow, deleteSheetRow, undoLastSheetEdit, addNewRowPrompt,
-      renderHistoryTab, toggleLogSel, toggleSelectAllLogs, showMoreHistory, clearLogSelection, refreshHistory,
-      runSpecificAi, approveStaff, removeStaff, shareEntry, shareEntryAny, printEntry80mm, printLog80mm, shareLog, shareHistory, deleteAllHistory,
+      renderHistoryTab, toggleLogSel, showMoreHistory, clearLogSelection, refreshHistory,
+      runSpecificAi, approveStaff, removeStaff, shareEntry, shareEntryAny, printEntry80mm, printLog80mm, shareLog, shareHistory, deleteSelectedHistory,
       openBillModal, closeBillModal, billSelectSheet, setBillAction, addBillRow, removeBillRow,
       billNameInput, pickBillMaterial, billKey, billHideSugg, billRowCheck, reviewBill, confirmBillSave, editBill, clearBill,
       setAiMode, aiTyping, pickAiSuggestion, runAiFromInput
