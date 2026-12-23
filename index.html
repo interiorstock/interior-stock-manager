@@ -662,7 +662,7 @@
       document.getElementById("authScreen").style.display = "none";
       document.getElementById("logoutBtn").style.display = "block";
       document.getElementById("brandTitle").innerText = currentUser.companyName || "Interior Stock Manager";
-      document.getElementById("subTitle").innerText = `${currentUser.userName} (${currentUser.role.toUpperCase()})`;
+      document.getElementById("subTitle").innerText = `${currentUser.userName} (${isAdmin() ? "ADMIN" : "STAFF"})`;
       document.body.classList.toggle("is-supervisor", !isAdmin());
       await checkStatusNow();
     }
