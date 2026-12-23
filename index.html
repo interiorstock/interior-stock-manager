@@ -101,6 +101,7 @@
     .bill-row.err { border-color: #fca5a5; background: #fef2f2; }
     .bill-row.ok { border-color: #86efac; background: #f0fdf4; }
     .bill-row-main { display: flex; gap: 6px; align-items: center; }
+    .bill-row .bill-row-main input { padding-left: 6px; padding-right: 4px; }
     .bill-row input { margin-bottom: 0; padding: 9px 8px; }
     .bill-no { font-size: 12px; font-weight: 800; color: #64748b; width: 18px; flex-shrink: 0; text-align: center; }
     .bill-info { font-size: 11.5px; margin-top: 5px; color: #64748b; }
@@ -1638,9 +1639,9 @@
         <div class="bill-row-main">
           <span class="bill-no" id="bno_${rid}"></span>
           <input type="text" id="bn_${rid}" autocomplete="off" placeholder="Material name" style="flex:1; min-width:0;" oninput="billNameInput('${rid}')" onkeydown="billKey(event,'${rid}','n')">
-          <input type="number" id="bq_${rid}" inputmode="decimal" step="any" min="0" placeholder="Qty" style="width:68px;" onfocus="billHideSugg('${rid}')" oninput="billRowCheck()" onkeydown="billKey(event,'${rid}','q')">
-          <input type="text" id="bu_${rid}" placeholder="Unit" style="width:58px;" onfocus="billHideSugg('${rid}')" oninput="billRowCheck()">
-          <input type="number" id="bp_${rid}" inputmode="decimal" step="any" min="0" placeholder="₹ Price" style="width:72px;" onfocus="billHideSugg('${rid}')" oninput="this.dataset.edited='1'; billRowCheck()">
+          <input type="number" id="bq_${rid}" inputmode="decimal" step="any" min="0" placeholder="Qty" style="width:52px;" onfocus="billHideSugg('${rid}')" oninput="billRowCheck()" onkeydown="billKey(event,'${rid}','q')">
+          <input type="text" id="bu_${rid}" placeholder="Unit" style="width:48px;" onfocus="billHideSugg('${rid}')" oninput="billRowCheck()">
+          <input type="number" id="bp_${rid}" inputmode="decimal" step="any" min="0" placeholder="₹ Price" style="width:52px;" onfocus="billHideSugg('${rid}')" oninput="this.dataset.edited='1'; billRowCheck()">
           <button type="button" class="mini-btn mini-no" onclick="removeBillRow('${rid}')">✕</button>
         </div>
         <div class="bill-sugg" id="bs_${rid}"></div>
