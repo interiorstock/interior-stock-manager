@@ -118,6 +118,12 @@
     body.is-supervisor .sheet-toolbar,
     body.is-supervisor .sheet-edit-col { display: none !important; }
     .btn-print-80 { background: #0f172a; color: #fff; }
+    /* Order panel: solid, easy-to-see buttons */
+    #orderTab button, #orderList button { color:#fff !important; font-weight:700; border:none !important; opacity:1; background:#1d4ed8 !important; border-radius:7px; }
+    #orderTab .ob-grey { background:#475569 !important; }
+    #orderTab .ob-green { background:#15803d !important; }
+    #orderTab .ob-red { background:#b91c1c !important; }
+    #orderTab .ob-dark { background:#0f172a !important; }
   </style>
 </head>
 <body>
@@ -363,14 +369,14 @@
       <div style="display:flex; flex-wrap:wrap; gap:6px; margin:6px 0;">
         <button type="button" class="mini-btn" onclick="selectOrderWeek(0)">Select this week</button>
         <button type="button" class="mini-btn" onclick="selectOrderWeek(1)">Select last week</button>
-        <button type="button" class="mini-btn" onclick="clearOrderSel()">Clear</button>
-        <button type="button" class="mini-btn" onclick="printOrders()">📄 PDF</button>
-        <button type="button" class="mini-btn" onclick="shareOrders(false)">💬 WhatsApp</button>
+        <button type="button" class="ob-grey mini-btn" onclick="clearOrderSel()">Clear</button>
+        <button type="button" class="ob-dark mini-btn" onclick="printOrders()">📄 PDF</button>
+        <button type="button" class="ob-green mini-btn" onclick="shareOrders(false)">💬 WhatsApp</button>
         <button type="button" class="mini-btn" onclick="shareOrders(true)">📤 Share</button>
-        <button type="button" class="mini-btn mini-no admin-only" onclick="deleteOrders()">🗑️ Delete</button>
+        <button type="button" class="ob-red mini-btn mini-no admin-only" onclick="deleteOrders()">🗑️ Delete</button>
       </div>
       <div id="orderList" style="max-height:55vh; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:6px;"></div>
-      <button type="button" class="mini-btn admin-only" style="width:100%; margin-top:6px; padding:10px;" onclick="saveReceived()">✅ Save Received</button>
+      <button type="button" class="ob-green mini-btn admin-only" style="width:100%; margin-top:6px; padding:10px;" onclick="saveReceived()">✅ Save Received</button>
 
       <div style="margin-top:10px; border-top:2px solid #0f172a; padding-top:8px;">
         <b id="orderFormTitle">➕ New Order</b>
@@ -379,9 +385,9 @@
         <datalist id="ordSiteList"></datalist>
         <datalist id="ordMatList"></datalist>
         <div style="display:flex; gap:6px;">
-          <button type="button" class="mini-btn" id="ordAddRowBtn" style="flex:1; padding:10px;" onclick="addOrderRow()">+ Material</button>
-          <button type="button" class="mini-btn" id="ordSaveBtn" style="flex:2; padding:10px;" onclick="saveOrder()">💾 Save Order</button>
-          <button type="button" class="mini-btn" style="padding:10px;" onclick="resetOrderForm()">Cancel</button>
+          <button type="button" class="ob-dark mini-btn" id="ordAddRowBtn" style="flex:1; padding:10px;" onclick="addOrderRow()">+ Material</button>
+          <button type="button" class="ob-green mini-btn" id="ordSaveBtn" style="flex:2; padding:10px;" onclick="saveOrder()">💾 Save Order</button>
+          <button type="button" class="ob-grey mini-btn" style="padding:10px;" onclick="resetOrderForm()">Cancel</button>
         </div>
       </div>
     </div>
@@ -3015,8 +3021,10 @@
       return `${orderDate(w)} – ${orderDate(end)}`;
     }
     function orderLine(o) {
-      return `${o.name} — ${o.qty} ${o.unit}${o.price ? ` @ ₹${o.price}` : ""}${o.received ? " ✅ Received" : ""}`;
+      return `${o.name} — ${o.qty} ${o.unit}${o.price ? ` — ₹${o.price}` : ""}${o.received ? " ✅ Received" : ""}`;
     }
+    function orderTotal(list) { return round3(list.reduce((t, o) => t + (Number(o.price) || 0), 0)); }
+    function orderedBy(list) { return Array.from(new Set(list.map(o => o.by))).join(", "); }
     function fillOrderLists() {
       const uniq = a => Array.from(new Set(a.filter(x => x && x !== "-"))).map(x => `<option value="${escapeHtml(x)}">`).join("");
       document.getElementById("ordSiteList").innerHTML = uniq(cachedOrders.map(o => o.site).concat(cachedLogs.map(l => l.site).filter(x => x && !String(x).includes("["))));
@@ -3028,14 +3036,10 @@
       row.innerHTML = `<input type="text" class="o-name" list="ordMatList" placeholder="Material" style="flex:1; min-width:0; margin:0;">
         <input type="number" class="o-qty" placeholder="Qty" step="any" min="0" style="width:52px; margin:0; padding:9px 4px;">
         <input type="text" class="o-unit" placeholder="Unit" style="width:50px; margin:0; padding:9px 4px;">
-        <input type="number" class="o-price" placeholder="₹" step="any" min="0" style="width:56px; margin:0; padding:9px 4px;">
-        <button type="button" class="mini-btn mini-no">✕</button>`;
+        <input type="number" class="o-price" placeholder="Amt ₹" step="any" min="0" style="width:56px; margin:0; padding:9px 4px;">
+        <button type="button" class="ob-red mini-btn">✕</button>`;
       const q = c => row.querySelector(c);
-      if (o) { q(".o-name").value = o.name; q(".o-qty").value = o.qty; q(".o-unit").value = o.unit; q(".o-price").value = o.price || ""; }
-      q(".o-name").addEventListener("change", () => {
-        const d = cachedStocks.concat(cachedUsed).find(x => flat(x.name) === flat(q(".o-name").value));
-        if (d && d.price && !q(".o-price").value) q(".o-price").value = d.price;
-      });
+      if (o) { q(".o-name").value = o.name; q(".o-qty").value = o.qty; q(".o-unit").value = o.unit; q(".o-price").value = o.price || ""; row.dataset.editId = o.id; q("button").style.visibility = "hidden"; }
       q("button").addEventListener("click", () => row.remove());
       document.getElementById("ordRows").appendChild(row);
       fillOrderLists();
@@ -3045,7 +3049,6 @@
       document.getElementById("ordSite").value = "";
       document.getElementById("ordRows").innerHTML = "";
       document.getElementById("orderFormTitle").textContent = "➕ New Order";
-      document.getElementById("ordAddRowBtn").style.display = "";
       addOrderRow();
     }
     function editOrder(id) {
@@ -3057,7 +3060,6 @@
       document.getElementById("ordRows").innerHTML = "";
       addOrderRow(o);
       document.getElementById("orderFormTitle").textContent = "✏️ Edit Order";
-      document.getElementById("ordAddRowBtn").style.display = "none";
       document.getElementById("ordSite").scrollIntoView({ block: "center" });
     }
     async function saveOrder() {
@@ -3070,22 +3072,22 @@
         const name = v(".o-name"), qty = Number(v(".o-qty")), unit = v(".o-unit"), price = Number(v(".o-price")) || 0;
         if (!name && !v(".o-qty")) continue;
         if (!name || !(qty > 0) || !unit || price < 0) return alert("Each material needs a name, quantity and unit.");
-        items.push({ name, qty, unit, price });
+        items.push({ name, qty, unit, price, editId: row.dataset.editId || "" });
       }
       if (!items.length) return alert("Add at least one material.");
       if (!requireOnline()) return;
       const now = Date.now();
       const u = {};
-      if (orderEditId) {
-        const old = cachedOrders.find(x => x.id === orderEditId);
-        if (!old) { resetOrderForm(); return alert("This order was deleted."); }
-        Object.entries({ ...items[0], site, editedBy: currentUser.userName, editedAt: now })
-          .forEach(([k, val]) => { u[`${orderEditId}/${k}`] = val; });
-      } else {
-        items.forEach((it, i) => {
-          u[`${now + i}_${uid()}`] = { ...it, site, date: orderDate(now), day: orderDay(now), time: now + i, by: currentUser.userName, received: false };
-        });
-      }
+      if (orderEditId && !cachedOrders.some(x => x.id === orderEditId)) { resetOrderForm(); return alert("This order was deleted."); }
+      items.forEach((it, i) => {
+        const { editId, ...data } = it;
+        if (editId) {
+          Object.entries({ ...data, site, editedBy: currentUser.userName, editedAt: now })
+            .forEach(([k, val]) => { u[`${editId}/${k}`] = val; });
+        } else {
+          u[`${now + i}_${uid()}`] = { ...data, site, date: orderDate(now), day: orderDay(now), time: now + i, by: currentUser.userName, received: false };
+        }
+      });
       const btn = document.getElementById("ordSaveBtn");
       orderSaving = true; btn.disabled = true;
       try {
@@ -3119,15 +3121,17 @@
             <input type="checkbox" style="width:auto; margin:0;" ${all.every(o => orderSel.has(o.id)) ? "checked" : ""} onchange="toggleOrderWeek(${w}, this.checked)"> Week ${weekLabel(w)}</label>` +
           Array.from(groups.values(), g => `<div class="confirm-card" style="margin-bottom:6px;">
             <div><b>📍 ${escapeHtml(g[0].site)}</b> <span class="muted">${escapeHtml(g[0].day)}, ${escapeHtml(g[0].date)}</span></div>
+            <div style="font-size:12.5px; font-weight:700; margin:2px 0;">👤 Ordered by: ${escapeHtml(orderedBy(g))}</div>
             ${g.map(o => {
               const got = orderPending.has(o.id) ? orderPending.get(o.id) : !!o.received;
               return `<div style="display:flex; gap:6px; align-items:center; border-top:1px solid #e2e8f0; padding:5px 0; font-size:12.5px;">
                 <input type="checkbox" title="Select" style="width:auto; margin:0;" ${orderSel.has(o.id) ? "checked" : ""} onchange="toggleOrderSel('${o.id}', this.checked)">
-                <div style="flex:1; min-width:0;">${escapeHtml(o.name)} — <b>${escapeHtml(o.qty)} ${escapeHtml(o.unit)}</b>${o.price ? ` @ ₹${escapeHtml(o.price)}` : ""}<div class="muted" style="font-size:11px;">by ${escapeHtml(o.by)}${o.editedBy ? `, edited by ${escapeHtml(o.editedBy)}` : ""}</div></div>
+                <div style="flex:1; min-width:0;">${escapeHtml(o.name)} — <b>${escapeHtml(o.qty)} ${escapeHtml(o.unit)}</b>${o.price ? ` — ₹${escapeHtml(o.price)}` : ""}<div class="muted" style="font-size:11px;">by ${escapeHtml(o.by)}${o.editedBy ? `, edited by ${escapeHtml(o.editedBy)}` : ""}</div></div>
                 <label style="font-size:11px; text-align:center;"><input type="checkbox" style="width:auto; margin:0;" ${got ? "checked" : ""} ${isAdmin() ? "" : "disabled"} onchange="tickReceived('${o.id}', this.checked)"><br>Received</label>
-                <button type="button" class="mini-btn" onclick="editOrder('${o.id}')">✏️</button>
+                <button type="button" class="mini-btn" onclick="editOrder('${o.id}')">✏️ Edit</button>
               </div>`;
             }).join("")}
+            ${orderTotal(g) ? `<div style="text-align:right; font-weight:800; border-top:2px solid #0f172a; padding-top:5px;">Total: ₹${orderTotal(g)}</div>` : ""}
           </div>`).join("");
       }).join("") || `<p class="muted">No orders yet.</p>`;
       box.scrollTop = toBottom || atBottom ? box.scrollHeight : keep;
@@ -3191,10 +3195,10 @@
       let last = "";
       const text = "🛒 MATERIAL ORDER\n" + list.map(o => {
         const head = `\n📍 ${o.site} — ${o.day}, ${o.date}\n`;
-        const out = (head !== last ? head : "") + "• " + orderLine(o);
+        const out = (head !== last ? head : "") + "• " + orderLine(o) + ` (by ${o.by})`;
         last = head;
         return out;
-      }).join("\n");
+      }).join("\n") + (orderTotal(list) ? `\n\nTotal: ₹${orderTotal(list)}` : "");
       anyApp ? shareAnywhere(text) : openWhatsApp(text);
     }
     function printOrders() {
@@ -3202,9 +3206,9 @@
       if (!list.length) return;
       const win = window.open("", "_blank");
       if (!win) return alert("Pop-up blocked! Please allow pop-ups.");
-      const total = round3(list.reduce((t, o) => t + (Number(o.price) || 0) * (Number(o.qty) || 0), 0));
-      const rows = list.map(o => `<tr><td>${escapeHtml(o.date)}<br>${escapeHtml(o.day)}</td><td>${escapeHtml(o.site)}</td><td>${escapeHtml(o.name)}</td><td>${escapeHtml(o.qty)} ${escapeHtml(o.unit)}</td><td>${o.price ? "₹" + escapeHtml(o.price) : "-"}</td><td>${o.received ? "✔" : ""}</td></tr>`).join("");
-      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Material Order</title><style>@page{size:A4;margin:10mm;}body{font-family:sans-serif;font-size:12px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #444;padding:4px;text-align:left;}</style></head><body><h3>Material Order</h3><table><tr><th>Date</th><th>Site</th><th>Material</th><th>Qty</th><th>Price</th><th>Received</th></tr>${rows}</table>${total ? `<p><b>Total: ₹${total}</b></p>` : ""}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+      const total = orderTotal(list);
+      const rows = list.map(o => `<tr><td>${escapeHtml(o.date)}<br>${escapeHtml(o.day)}</td><td>${escapeHtml(o.site)}</td><td>${escapeHtml(o.name)}</td><td>${escapeHtml(o.qty)} ${escapeHtml(o.unit)}</td><td>${o.price ? "₹" + escapeHtml(o.price) : "-"}</td><td>${escapeHtml(o.by)}</td><td>${o.received ? "✔" : ""}</td></tr>`).join("");
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Material Order</title><style>@page{size:A4;margin:10mm;}body{font-family:sans-serif;font-size:12px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #444;padding:4px;text-align:left;}</style></head><body><h3>Material Order</h3><table><tr><th>Date</th><th>Site</th><th>Material</th><th>Qty</th><th>Amount</th><th>Ordered by</th><th>Received</th></tr>${rows}</table>${total ? `<p><b>Total: ₹${total}</b></p>` : ""}<script>window.onload=function(){window.print();};<\/script></body></html>`);
       win.document.close();
     }
 
