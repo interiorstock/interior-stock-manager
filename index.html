@@ -223,10 +223,11 @@
 
   <!-- Main Workspace -->
   <div id="appScreen" class="container" style="display:none;">
-    <div class="tabs">
+    <div class="tabs" style="overflow-x:auto;">
       <button type="button" class="tab-btn active" onclick="switchTab('chatTab', this)">💬 Chat Entry</button>
       <button type="button" class="tab-btn" onclick="switchTab('sheetTab', this)">📊 Live Sheet</button>
       <button type="button" class="tab-btn" onclick="switchTab('historyTab', this)">📋 App History</button>
+      <button type="button" class="tab-btn" onclick="switchTab('orderTab', this)">🛒 Orders</button>
       <button type="button" class="tab-btn" onclick="switchTab('aiTab', this)">🤖 AI Manager</button>
       <button type="button" class="tab-btn admin-only" id="staffTabBtn" onclick="switchTab('staffTab', this)">👥 Staff (Max 12)</button>
     </div>
@@ -356,6 +357,35 @@
     </div>
 
     <!-- 4. UNIFIED AI STOCK MANAGER -->
+    <div id="orderTab" style="display:none; background:#fff; border-radius:12px; padding:10px; margin-bottom:12px;">
+      <b>🛒 Material Orders</b>
+      <p class="muted">Separate from Live Sheet and App History. Old orders are above, current orders are at the bottom.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin:6px 0;">
+        <button type="button" class="mini-btn" onclick="selectOrderWeek(0)">Select this week</button>
+        <button type="button" class="mini-btn" onclick="selectOrderWeek(1)">Select last week</button>
+        <button type="button" class="mini-btn" onclick="clearOrderSel()">Clear</button>
+        <button type="button" class="mini-btn" onclick="printOrders()">📄 PDF</button>
+        <button type="button" class="mini-btn" onclick="shareOrders(false)">💬 WhatsApp</button>
+        <button type="button" class="mini-btn" onclick="shareOrders(true)">📤 Share</button>
+        <button type="button" class="mini-btn mini-no admin-only" onclick="deleteOrders()">🗑️ Delete</button>
+      </div>
+      <div id="orderList" style="max-height:55vh; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:6px;"></div>
+      <button type="button" class="mini-btn admin-only" style="width:100%; margin-top:6px; padding:10px;" onclick="saveReceived()">✅ Save Received</button>
+
+      <div style="margin-top:10px; border-top:2px solid #0f172a; padding-top:8px;">
+        <b id="orderFormTitle">➕ New Order</b>
+        <input type="text" id="ordSite" list="ordSiteList" placeholder="Site name">
+        <div id="ordRows"></div>
+        <datalist id="ordSiteList"></datalist>
+        <datalist id="ordMatList"></datalist>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="mini-btn" id="ordAddRowBtn" style="flex:1; padding:10px;" onclick="addOrderRow()">+ Material</button>
+          <button type="button" class="mini-btn" id="ordSaveBtn" style="flex:2; padding:10px;" onclick="saveOrder()">💾 Save Order</button>
+          <button type="button" class="mini-btn" style="padding:10px;" onclick="resetOrderForm()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
     <div id="aiTab" style="display:none;">
       <div class="card">
         <h2>🤖 AI Stock Manager</h2>
@@ -755,6 +785,14 @@
         selectedLogIds.forEach(id => { if (!validIds.has(id)) selectedLogIds.delete(id); });
         renderRecentEntries();
         renderHistoryTab();
+      }, onListenError));
+
+      cachedOrders = [];
+      orderSel.clear();
+      orderPending.clear();
+      unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/orders`), snap => {
+        cachedOrders = snap.exists() ? mapObjToArray(snap.val()).sort((a, b) => a.time - b.time) : [];
+        renderOrders(false);
       }, onListenError));
 
       if (!isAdmin()) {
@@ -1242,7 +1280,7 @@
     function printThermal80mm(text) {
       const win = window.open("", "_blank", "width=360,height=650");
       if (!win) return alert("Pop-up blocked! Please allow pop-ups to print.");
-      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>80mm Receipt</title><style>@page{size:80mm auto;margin:2mm;}html,body{width:76mm;height:auto;margin:0;padding:0;background:#fff;color:#000;font-family:"Courier New",monospace;font-size:12px;line-height:1.35;}.receipt{white-space:pre-wrap;word-break:break-word;padding:2mm 0;}.sig-row{margin-top:18px;padding-top:6px;border-top:1px dashed #000;width:100%;display:table;}.sig-cell{display:table-cell;width:50%;text-align:center;vertical-align:bottom;font-size:11px;padding-top:24px;}.sig-line{border-top:1px solid #000;margin:0 6px;padding-top:3px;}@media print{button{display:none;}}</style></head><body><div class="receipt">${escapeHtml(text)}</div><div class="sig-row"><div class="sig-cell"><div class="sig-line">Issued By</div></div><div class="sig-cell"><div class="sig-line">Received By</div></div></div><br><button onclick="window.print()" style="width:100%;padding:8px;">Print Now (80mm)</button><script>window.onload=function(){window.print();};<\/script></body></html>`);
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>58mm Receipt</title><style>@page{size:58mm auto;margin:2mm;}html,body{width:48mm;height:auto;margin:0;padding:0;background:#fff;color:#000;font-family:"Courier New",monospace;font-size:11px;line-height:1.35;}.receipt{white-space:pre-wrap;word-break:break-word;padding:2mm 0;}.sig-row{margin-top:18px;padding-top:6px;border-top:1px dashed #000;width:100%;display:table;}.sig-cell{display:table-cell;width:50%;text-align:center;vertical-align:bottom;font-size:10px;padding-top:24px;}.sig-line{border-top:1px solid #000;margin:0 6px;padding-top:3px;}@media print{button{display:none;}}</style></head><body><div class="receipt">${escapeHtml(text)}</div><div class="sig-row"><div class="sig-cell"><div class="sig-line">Issued By</div></div><div class="sig-cell"><div class="sig-line">Received By</div></div></div><br><button onclick="window.print()" style="width:100%;padding:8px;">Print Now (58mm)</button><script>window.onload=function(){window.print();};<\/script></body></html>`);
       win.document.close();
     }
     function printEntry80mm(id) {
@@ -1288,7 +1326,7 @@
       return `<div class="confirm-actions" style="margin-top:8px;">
         <button type="button" style="background:#25D366; color:#fff;" onclick="shareEntry('${shareId}')">💬 WhatsApp</button>
         <button type="button" style="background:#0284c7; color:#fff;" onclick="shareEntryAny('${shareId}')">📤 Share…</button>
-        <button type="button" class="btn-print-80" onclick="printEntry80mm('${shareId}')">🖨️ 80mm</button>
+        <button type="button" class="btn-print-80" onclick="printEntry80mm('${shareId}')">🖨️ 58mm</button>
       </div>`;
     }
     function shareEntry(id) {
@@ -2955,9 +2993,224 @@
     }
 
     // ---------- Tabs & Global Bindings ----------
+    // ===== ORDER PANEL: its own data (.../orders). Never touches stock or History. =====
+    let cachedOrders = [];
+    let orderEditId = null;
+    let orderSaving = false;
+    const orderSel = new Set();
+    const orderPending = new Map();
+
+    function orderRef(path) { return ref(rtdb, `saas_companies/${currentUser.companyId}/orders${path ? "/" + path : ""}`); }
+    function orderDay(t) { return new Date(t).toLocaleDateString("en-IN", { weekday: "long" }); }
+    function orderDate(t) { return new Date(t).toLocaleDateString("en-GB"); }
+    function weekStart(t) {
+      const d = new Date(t);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      return d.getTime();
+    }
+    function weekLabel(w) {
+      const end = new Date(w);
+      end.setDate(end.getDate() + 6);
+      return `${orderDate(w)} – ${orderDate(end)}`;
+    }
+    function orderLine(o) {
+      return `${o.name} — ${o.qty} ${o.unit}${o.price ? ` @ ₹${o.price}` : ""}${o.received ? " ✅ Received" : ""}`;
+    }
+    function fillOrderLists() {
+      const uniq = a => Array.from(new Set(a.filter(x => x && x !== "-"))).map(x => `<option value="${escapeHtml(x)}">`).join("");
+      document.getElementById("ordSiteList").innerHTML = uniq(cachedOrders.map(o => o.site).concat(cachedLogs.map(l => l.site).filter(x => x && !String(x).includes("["))));
+      document.getElementById("ordMatList").innerHTML = uniq(cachedStocks.concat(cachedUsed).map(x => x.name).concat(cachedOrders.map(o => o.name)));
+    }
+    function addOrderRow(o) {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex; gap:4px; align-items:center; margin-bottom:4px;";
+      row.innerHTML = `<input type="text" class="o-name" list="ordMatList" placeholder="Material" style="flex:1; min-width:0; margin:0;">
+        <input type="number" class="o-qty" placeholder="Qty" step="any" min="0" style="width:52px; margin:0; padding:9px 4px;">
+        <input type="text" class="o-unit" placeholder="Unit" style="width:50px; margin:0; padding:9px 4px;">
+        <input type="number" class="o-price" placeholder="₹" step="any" min="0" style="width:56px; margin:0; padding:9px 4px;">
+        <button type="button" class="mini-btn mini-no">✕</button>`;
+      const q = c => row.querySelector(c);
+      if (o) { q(".o-name").value = o.name; q(".o-qty").value = o.qty; q(".o-unit").value = o.unit; q(".o-price").value = o.price || ""; }
+      q(".o-name").addEventListener("change", () => {
+        const d = cachedStocks.concat(cachedUsed).find(x => flat(x.name) === flat(q(".o-name").value));
+        if (d && d.price && !q(".o-price").value) q(".o-price").value = d.price;
+      });
+      q("button").addEventListener("click", () => row.remove());
+      document.getElementById("ordRows").appendChild(row);
+      fillOrderLists();
+    }
+    function resetOrderForm() {
+      orderEditId = null;
+      document.getElementById("ordSite").value = "";
+      document.getElementById("ordRows").innerHTML = "";
+      document.getElementById("orderFormTitle").textContent = "➕ New Order";
+      document.getElementById("ordAddRowBtn").style.display = "";
+      addOrderRow();
+    }
+    function editOrder(id) {
+      const o = cachedOrders.find(x => x.id === id);
+      if (!o) return;
+      resetOrderForm();
+      orderEditId = id;
+      document.getElementById("ordSite").value = o.site;
+      document.getElementById("ordRows").innerHTML = "";
+      addOrderRow(o);
+      document.getElementById("orderFormTitle").textContent = "✏️ Edit Order";
+      document.getElementById("ordAddRowBtn").style.display = "none";
+      document.getElementById("ordSite").scrollIntoView({ block: "center" });
+    }
+    async function saveOrder() {
+      if (orderSaving) return;
+      const site = document.getElementById("ordSite").value.trim();
+      if (!site) return alert("Enter the site name.");
+      const items = [];
+      for (const row of document.getElementById("ordRows").children) {
+        const v = c => row.querySelector(c).value.trim();
+        const name = v(".o-name"), qty = Number(v(".o-qty")), unit = v(".o-unit"), price = Number(v(".o-price")) || 0;
+        if (!name && !v(".o-qty")) continue;
+        if (!name || !(qty > 0) || !unit || price < 0) return alert("Each material needs a name, quantity and unit.");
+        items.push({ name, qty, unit, price });
+      }
+      if (!items.length) return alert("Add at least one material.");
+      if (!requireOnline()) return;
+      const now = Date.now();
+      const u = {};
+      if (orderEditId) {
+        const old = cachedOrders.find(x => x.id === orderEditId);
+        if (!old) { resetOrderForm(); return alert("This order was deleted."); }
+        Object.entries({ ...items[0], site, editedBy: currentUser.userName, editedAt: now })
+          .forEach(([k, val]) => { u[`${orderEditId}/${k}`] = val; });
+      } else {
+        items.forEach((it, i) => {
+          u[`${now + i}_${uid()}`] = { ...it, site, date: orderDate(now), day: orderDay(now), time: now + i, by: currentUser.userName, received: false };
+        });
+      }
+      const btn = document.getElementById("ordSaveBtn");
+      orderSaving = true; btn.disabled = true;
+      try {
+        await withTimeout(update(orderRef(), u), 25000);
+        resetOrderForm();
+        renderOrders(true);
+        showToast("Order saved.");
+      } catch (e) {
+        alert("Order not saved: " + errMsg(e));
+      } finally {
+        orderSaving = false; btn.disabled = false;
+      }
+    }
+    function renderOrders(toBottom) {
+      const box = document.getElementById("orderList");
+      if (!box || !currentUser) return;
+      const keep = box.scrollTop;
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+      const ids = new Set(cachedOrders.map(o => o.id));
+      orderSel.forEach(id => { if (!ids.has(id)) orderSel.delete(id); });
+      const weeks = new Map();
+      cachedOrders.forEach(o => {
+        const w = weekStart(o.time), k = `${o.date}|${flat(o.site)}`;
+        if (!weeks.has(w)) weeks.set(w, new Map());
+        if (!weeks.get(w).has(k)) weeks.get(w).set(k, []);
+        weeks.get(w).get(k).push(o);
+      });
+      box.innerHTML = Array.from(weeks, ([w, groups]) => {
+        const all = Array.from(groups.values()).flat();
+        return `<label style="display:flex; gap:6px; background:#0f172a; color:#fff; padding:6px; border-radius:6px; margin:6px 0; font-size:12px;">
+            <input type="checkbox" style="width:auto; margin:0;" ${all.every(o => orderSel.has(o.id)) ? "checked" : ""} onchange="toggleOrderWeek(${w}, this.checked)"> Week ${weekLabel(w)}</label>` +
+          Array.from(groups.values(), g => `<div class="confirm-card" style="margin-bottom:6px;">
+            <div><b>📍 ${escapeHtml(g[0].site)}</b> <span class="muted">${escapeHtml(g[0].day)}, ${escapeHtml(g[0].date)}</span></div>
+            ${g.map(o => {
+              const got = orderPending.has(o.id) ? orderPending.get(o.id) : !!o.received;
+              return `<div style="display:flex; gap:6px; align-items:center; border-top:1px solid #e2e8f0; padding:5px 0; font-size:12.5px;">
+                <input type="checkbox" title="Select" style="width:auto; margin:0;" ${orderSel.has(o.id) ? "checked" : ""} onchange="toggleOrderSel('${o.id}', this.checked)">
+                <div style="flex:1; min-width:0;">${escapeHtml(o.name)} — <b>${escapeHtml(o.qty)} ${escapeHtml(o.unit)}</b>${o.price ? ` @ ₹${escapeHtml(o.price)}` : ""}<div class="muted" style="font-size:11px;">by ${escapeHtml(o.by)}${o.editedBy ? `, edited by ${escapeHtml(o.editedBy)}` : ""}</div></div>
+                <label style="font-size:11px; text-align:center;"><input type="checkbox" style="width:auto; margin:0;" ${got ? "checked" : ""} ${isAdmin() ? "" : "disabled"} onchange="tickReceived('${o.id}', this.checked)"><br>Received</label>
+                <button type="button" class="mini-btn" onclick="editOrder('${o.id}')">✏️</button>
+              </div>`;
+            }).join("")}
+          </div>`).join("");
+      }).join("") || `<p class="muted">No orders yet.</p>`;
+      box.scrollTop = toBottom || atBottom ? box.scrollHeight : keep;
+      fillOrderLists();
+    }
+    function toggleOrderSel(id, on) { on ? orderSel.add(id) : orderSel.delete(id); renderOrders(false); }
+    function toggleOrderWeek(w, on) {
+      cachedOrders.filter(o => weekStart(o.time) === w).forEach(o => on ? orderSel.add(o.id) : orderSel.delete(o.id));
+      renderOrders(false);
+    }
+    function selectOrderWeek(back) {
+      const d = new Date(weekStart(Date.now()));
+      d.setDate(d.getDate() - 7 * back);
+      orderSel.clear();
+      toggleOrderWeek(d.getTime(), true);
+      if (!orderSel.size) showToast("No orders in that week.");
+    }
+    function clearOrderSel() { orderSel.clear(); renderOrders(false); }
+    function tickReceived(id, on) { if (isAdmin()) orderPending.set(id, on); }
+    async function saveReceived() {
+      if (!isAdmin()) return;
+      const u = {};
+      cachedOrders.forEach(o => {
+        if (!orderPending.has(o.id) || orderPending.get(o.id) === !!o.received) return;
+        const on = orderPending.get(o.id);
+        u[`${o.id}/received`] = on;
+        u[`${o.id}/receivedAt`] = on ? Date.now() : null;
+        u[`${o.id}/receivedBy`] = on ? currentUser.userName : null;
+      });
+      if (!Object.keys(u).length) return showToast("Nothing to save.");
+      if (!requireOnline()) return;
+      try {
+        await withTimeout(update(orderRef(), u), 25000);
+        orderPending.clear();
+        renderOrders(false);
+        showToast("Saved.");
+      } catch (e) { alert("Not saved: " + errMsg(e)); }
+    }
+    async function deleteOrders() {
+      if (!isAdmin()) return;
+      if (!orderSel.size) return showToast("Select orders first.");
+      if (!requireOnline() || !confirm(`Delete ${orderSel.size} selected order item(s)? This cannot be undone.`)) return;
+      const u = {};
+      orderSel.forEach(id => { u[id] = null; });
+      try {
+        await withTimeout(update(orderRef(), u), 25000);
+        orderSel.clear();
+        resetOrderForm();
+        renderOrders(false);
+        showToast("Deleted.");
+      } catch (e) { alert("Delete failed: " + errMsg(e)); }
+    }
+    function selectedOrders() {
+      const list = cachedOrders.filter(o => orderSel.has(o.id));
+      if (!list.length) showToast("Select orders first.");
+      return list;
+    }
+    function shareOrders(anyApp) {
+      const list = selectedOrders();
+      if (!list.length) return;
+      let last = "";
+      const text = "🛒 MATERIAL ORDER\n" + list.map(o => {
+        const head = `\n📍 ${o.site} — ${o.day}, ${o.date}\n`;
+        const out = (head !== last ? head : "") + "• " + orderLine(o);
+        last = head;
+        return out;
+      }).join("\n");
+      anyApp ? shareAnywhere(text) : openWhatsApp(text);
+    }
+    function printOrders() {
+      const list = selectedOrders();
+      if (!list.length) return;
+      const win = window.open("", "_blank");
+      if (!win) return alert("Pop-up blocked! Please allow pop-ups.");
+      const total = round3(list.reduce((t, o) => t + (Number(o.price) || 0) * (Number(o.qty) || 0), 0));
+      const rows = list.map(o => `<tr><td>${escapeHtml(o.date)}<br>${escapeHtml(o.day)}</td><td>${escapeHtml(o.site)}</td><td>${escapeHtml(o.name)}</td><td>${escapeHtml(o.qty)} ${escapeHtml(o.unit)}</td><td>${o.price ? "₹" + escapeHtml(o.price) : "-"}</td><td>${o.received ? "✔" : ""}</td></tr>`).join("");
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Material Order</title><style>@page{size:A4;margin:10mm;}body{font-family:sans-serif;font-size:12px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #444;padding:4px;text-align:left;}</style></head><body><h3>Material Order</h3><table><tr><th>Date</th><th>Site</th><th>Material</th><th>Qty</th><th>Price</th><th>Received</th></tr>${rows}</table>${total ? `<p><b>Total: ₹${total}</b></p>` : ""}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+      win.document.close();
+    }
+
     function switchTab(tabId, btn) {
       if (tabId === "staffTab" && !isAdmin()) return;
-      ["chatTab", "sheetTab", "historyTab", "aiTab", "staffTab"].forEach(id => {
+      ["chatTab", "sheetTab", "historyTab", "orderTab", "aiTab", "staffTab"].forEach(id => {
         document.getElementById(id).style.display = (id === tabId) ? "block" : "none";
       });
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -2966,10 +3219,15 @@
       if (tabId === "sheetTab") renderEditableSheet();
       if (tabId === "historyTab") renderHistoryTab();
       if (tabId === "staffTab") renderStaffList();
+      if (tabId === "orderTab") {
+        if (!document.getElementById("ordRows").children.length) addOrderRow();
+        renderOrders(true);
+      }
     }
 
     Object.assign(window, {
       handleLogin, logoutUser, checkStatusNow, switchTab,
+      addOrderRow, resetOrderForm, editOrder, saveOrder, toggleOrderSel, toggleOrderWeek, selectOrderWeek, clearOrderSel, tickReceived, saveReceived, deleteOrders, shareOrders, printOrders,
       selectChatSheet, selectViewSheet, renameSheetTitles, showMoreSheetRows,
       insertTemplate, handleChatTyping, pickChatSuggestion, prepareChatEntry, undoEditChatEntry, confirmSaveChatEntry,
       openImportModal, closeImportModal, handleCsvFileUpload, processBulkImport, downloadCSV,
