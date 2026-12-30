@@ -394,6 +394,19 @@
 
     <div id="aiTab" style="display:none;">
       <div class="card">
+        <h2>📊 History Report (date to date)</h2>
+        <input type="text" id="repQuery" placeholder="Material, Site or Person name">
+        <div style="display:flex; gap:6px;">
+          <label style="flex:1; font-size:12px; font-weight:700;">From<input type="date" id="repFrom"></label>
+          <label style="flex:1; font-size:12px; font-weight:700;">To<input type="date" id="repTo"></label>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-ai" style="flex:1;" onclick="showReport()">Show Chart</button>
+          <button type="button" class="btn btn-ai" style="flex:1;" onclick="printReport()">📄 PDF</button>
+        </div>
+        <div id="repOut" style="overflow-x:auto; max-height:60vh; overflow-y:auto;"></div>
+      </div>
+      <div class="card">
         <h2>🤖 AI Stock Manager</h2>
         <p class="muted" style="margin-bottom:10px;">Tap a button below or type a Mistri/Receiver, Staff/Admin, Site, or Material name:</p>
         <div class="chat-chips" style="flex-wrap:wrap;">
@@ -449,6 +462,20 @@
     let cachedStocks = [];
     let cachedUsed = [];
     let cachedLogs = [];
+    let rawLogs = [];
+    // every History entry takes the name and unit its material has on the Live Sheet now
+    function rebuildLogs() {
+      const now = new Map();
+      cachedUsed.concat(cachedStocks).forEach(x => now.set(x.id, x));
+      cachedLogs = rawLogs.map(l => {
+        const v = viewLog(l), d = now.get(l.itemId);
+        if (!d) return v;
+        v.name = d.name;
+        v.unit = actionUnit(v.type, d.unit);
+        v.weight = isGmUnit(v.unit) ? weightText(v.qty, "Gm") : "-";
+        return v;
+      }).sort((a, b) => (b.time || 0) - (a.time || 0));
+    }
     let cachedStaff = [];
     let sheetRows = [];
     let sheetRenderLimit = 250;
@@ -771,6 +798,9 @@
 
       unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/stock`), snap => {
         cachedStocks = snap.exists() ? gramRows("stock", mapObjToArray(snap.val())) : [];
+        rebuildLogs();
+        renderRecentEntries();
+        renderHistoryTab();
         updateOnlineBadge();
         scheduleSheetRender();
         if (document.getElementById("billModal") && document.getElementById("billModal").style.display === "flex") billRefreshAll();
@@ -778,6 +808,9 @@
 
       unsubscribers.push(onValue(ref(rtdb, `saas_companies/${cid}/used_stock`), snap => {
         cachedUsed = snap.exists() ? gramRows("used_stock", mapObjToArray(snap.val())) : [];
+        rebuildLogs();
+        renderRecentEntries();
+        renderHistoryTab();
         scheduleSheetRender();
         if (document.getElementById("billModal") && document.getElementById("billModal").style.display === "flex") billRefreshAll();
       }, onListenError));
@@ -786,7 +819,8 @@
       const logsSource = ref(rtdb, `saas_companies/${cid}/logs`);
       unsubscribers.push(onValue(logsSource, snap => {
         const arr = snap.exists() ? mapObjToArray(snap.val()) : [];
-        cachedLogs = arr.map(viewLog).sort((a, b) => (b.time || 0) - (a.time || 0));
+        rawLogs = arr;
+        rebuildLogs();
         const validIds = new Set(cachedLogs.map(l => l.id));
         selectedLogIds.forEach(id => { if (!validIds.has(id)) selectedLogIds.delete(id); });
         renderRecentEntries();
@@ -1127,6 +1161,7 @@
           <div><b>2. Qty &amp; Unit:</b> ${escapeHtml(showQty(parsed.qty, actionUnit(parsed.action, parsed.unit)))}</div>
           <div><b>Price (₹):</b> <input type="number" id="chatPrice" step="any" min="0" inputmode="decimal" value="${(findPriceDoc(parsed.sheetId, parsed.matName) || {}).price || ""}" style="width:110px; display:inline-block; margin:2px 0;"></div>
           <div class="muted">${escapeHtml(priceNote(parsed.sheetId, parsed.matName))}</div>
+          ${isRepeatEntry(parsed.sheetId, parsed.action, parsed.siteName, parsed.personName, [{ name: parsed.matName, qty: parsed.qty }]) ? `<div style="color:#b91c1c; font-weight:800;">⚠️ Repeated entry — same entry already saved today</div>` : ""}
           <div><b>3. Site Name:</b> ${escapeHtml(parsed.siteName)}</div>
           <div><b>4. Person (Receiver/Mistri):</b> ${escapeHtml(parsed.personName)}</div>
           <div><b>Entered By (Biller):</b> ${escapeHtml(parsed.enteredBy)} • <b>Date:</b> ${parsed.date}</div>
@@ -1171,7 +1206,7 @@
     function actionUnit(action, unit) { return String(action).startsWith("USED") ? usedUnit(unit) : unit; }
     // History is always shown in Gm (old Kg entries too) and Used entries of Packet materials in Pcs
     function viewLog(l) {
-      const x = Object.assign({}, l, { unit: isPacketUnit(l.unit) ? actionUnit(l.type, l.unit) : l.unit });
+      const x = Object.assign({}, l, { unit: actionUnit(l.type, l.unit) });
       if (isKgUnit(x.unit)) { x.qty = round3((Number(x.qty) || 0) * 1000); x.unit = "Gm"; if (x.price) { x.price = num4(x.price / 1000); x.priceUnit = "Gm"; } if (x.prevPrice) x.prevPrice = num4(x.prevPrice / 1000); x.weight = weightText(x.qty, "Gm"); }
       x.weight = cleanWeight(x.weight);
       return x;
@@ -1781,7 +1816,7 @@
         const look = k ? idx.get(k) : null;
 
         if (unitEl) {
-          if (look) { unitEl.value = look.unit; unitEl.readOnly = true; unitEl.dataset.auto = "1"; }
+          if (look) { unitEl.value = actionUnit(action, look.unit); unitEl.readOnly = true; unitEl.dataset.auto = "1"; }
           else {
             if (unitEl.dataset.auto === "1") { unitEl.value = ""; unitEl.dataset.auto = ""; }
             unitEl.readOnly = false;
@@ -1831,6 +1866,9 @@
 
         const note = k ? oldStockText(findPriceDoc(activeChatSheet, nameRaw)) : "";
         if (note && state !== "empty") msg += (msg ? " • " : "") + note;
+
+        const times = k ? Array.from(document.querySelectorAll('[id^="bn_"]')).filter(e => flat(e.value) === flat(nameRaw)).length : 0;
+        if (times > 1) msg += (msg ? " • " : "") + `🔁 Repeated ${times}x`;
 
         r.state = state; r.error = state === "err" ? msg : "";
         if (state === "err") { cls += " err"; bad++; } else if (state === "ok") ready++;
@@ -1917,6 +1955,25 @@
     let billPlan = null;
 
     // Step 1: check everything and show the review screen. Nothing is saved yet.
+    // true when today already has an entry with the same sheet, action, site, person, materials and quantities
+    function isRepeatEntry(sh, action, site, person, items) {
+      const sign = list => {
+        const m = new Map();
+        list.forEach(x => m.set(flat(x.name), round3((m.get(flat(x.name)) || 0) + Number(x.qty))));
+        return JSON.stringify(Array.from(m).sort());
+      };
+      const today = new Date().toDateString();
+      const groups = new Map();
+      cachedLogs.forEach(l => {
+        if (l.type !== action || docSheetId(l) !== sh || new Date(l.time).toDateString() !== today) return;
+        if (flat(l.site || "-") !== flat(site || "-") || flat(l.person || "-") !== flat(person || "-")) return;
+        const k = l.billId ? `${l.billId}|${l.by}` : l.id;
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(l);
+      });
+      const wanted = sign(items);
+      return Array.from(groups.values()).some(g => sign(g) === wanted);
+    }
     function reviewBill() {
       if (billSaving) return;
       if (!requireOnline()) return;
@@ -1963,6 +2020,7 @@
         const g = groups.get(k);
         const wr = applyWeightUnit(qty, look ? look.unit : billNiceUnit(billVal("bu_" + r.rid)), look ? look.unit : "");
         g.qty = round3(g.qty + wr.qty);
+        g.count = (g.count || 0) + 1;
         const pr = document.getElementById("bp_" + r.rid);
         if (pr && Number(pr.value) > 0) {
           g.price = Number(pr.value);
@@ -1978,6 +2036,7 @@
         ? `<div><b>From Site:</b> ${escapeHtml(fromSite)} ➔ <b>To Site:</b> ${escapeHtml(toSite)}</div>`
         : `<div><b>Site:</b> ${escapeHtml(siteName)}</div>`;
       document.getElementById("billReviewBody").innerHTML = `
+        ${isRepeatEntry(sh, action, siteName, person, items) ? `<div style="background:#fee2e2; color:#b91c1c; font-weight:800; padding:8px; border-radius:8px; margin-bottom:6px;">⚠️ Repeated bill — this same bill was already saved today</div>` : ""}
         <div style="margin-bottom:6px;"><span class="badge ${shBadge}">${escapeHtml(billPlan.sheetName)}</span> <span class="badge ${badgeClass(action)}">${action}</span></div>
         <div class="confirm-card">
           ${siteLine}
@@ -1986,7 +2045,7 @@
         </div>
         <div style="margin:8px 0 4px; font-weight:800;">Materials (${items.length})</div>
         <ol style="margin:0 0 0 20px; padding:0; font-size:14px;">
-          ${items.map(it => `<li style="margin-bottom:4px;"><b>${escapeHtml(it.name)}</b> — <b>${escapeHtml(showQty(it.qty, actionUnit(action, it.unit)))}</b>${it.price ? ` @ ₹${it.price}` : ""}${it.isNew ? ' <span class="badge badge-in">NEW</span>' : ""}${it.recordOnly ? ' <span class="badge badge-trans">RECORD ONLY</span>' : ""}${it.rids.length > 1 ? ` <span class="muted">(${it.rids.length} rows added together)</span>` : ""}</li>`).join("")}
+          ${items.map(it => `<li style="margin-bottom:4px;"><b>${escapeHtml(it.name)}</b> — <b>${escapeHtml(showQty(it.qty, actionUnit(action, it.unit)))}</b>${it.count > 1 ? ` <b style="color:#b91c1c;">🔁 Repeated ${it.count}x</b>` : ""}${it.price ? ` @ ₹${it.price}` : ""}${it.isNew ? ' <span class="badge badge-in">NEW</span>' : ""}${it.recordOnly ? ' <span class="badge badge-trans">RECORD ONLY</span>' : ""}${it.rids.length > 1 ? ` <span class="muted">(${it.rids.length} rows added together)</span>` : ""}</li>`).join("")}
         </ol>`;
       document.getElementById("billReviewModal").style.display = "flex";
     }
@@ -3212,6 +3271,40 @@
       win.document.close();
     }
 
+    function buildReport() {
+      const q = flat(document.getElementById("repQuery").value);
+      const from = document.getElementById("repFrom").value, to = document.getElementById("repTo").value;
+      if (!q) { alert("Type a material, site or person name."); return ""; }
+      if (!from || !to || from > to) { alert("Choose a correct From and To date."); return ""; }
+      const a = new Date(from + "T00:00:00").getTime(), b = new Date(to + "T23:59:59.999").getTime();
+      const list = cachedLogs.filter(l => l.time >= a && l.time <= b &&
+        [l.name, l.site, l.person, l.by].some(x => flat(x || "").includes(q))).slice().reverse();
+      if (!list.length) return "<p>No entries found in these dates.</p>";
+      const sum = new Map();
+      list.forEach(l => {
+        if (l.type === "ADJUSTMENT" || l.type === "IMPORT") return;
+        const k = `${l.name}|${l.type}|${l.unit}`;
+        if (!sum.has(k)) sum.set(k, { l, qty: 0 });
+        sum.get(k).qty = round3(sum.get(k).qty + (Number(l.qty) || 0));
+      });
+      const td = x => `<td style="border:1px solid #64748b; padding:4px;">${escapeHtml(x)}</td>`;
+      const table = (heads, rows) => `<table style="width:100%; border-collapse:collapse; font-size:11.5px; margin-bottom:12px;"><tr>${heads.map(h => `<th style="border:1px solid #64748b; padding:4px; background:#e2e8f0;">${h}</th>`).join("")}</tr>${rows}</table>`;
+      return `<h3>${escapeHtml(document.getElementById("repQuery").value)} (${orderDate(a)} – ${orderDate(b)})</h3><b>Total</b>` +
+        table(["Material", "Action", "Qty"], Array.from(sum.values(), x => `<tr>${td(x.l.name)}${td(x.l.type)}${td(`${x.qty} ${x.l.unit}`)}</tr>`).join("")) +
+        `<b>Full history</b>` +
+        table(["Date", "Action", "Material", "Qty", "Site", "Person", "By"], list.map(l =>
+          `<tr>${td(orderDate(l.time))}${td(l.type)}${td(l.name)}${td(`${l.qty} ${l.unit}`)}${td(l.site || "-")}${td(l.person || "-")}${td(l.by || "-")}</tr>`).join(""));
+    }
+    function showReport() { document.getElementById("repOut").innerHTML = buildReport(); }
+    function printReport() {
+      const html = buildReport();
+      if (!html) return;
+      const win = window.open("", "_blank");
+      if (!win) return alert("Pop-up blocked! Please allow pop-ups.");
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>History Report</title><style>@page{size:A4;margin:10mm;}body{font-family:sans-serif;}</style></head><body>${html}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+      win.document.close();
+    }
+
     function switchTab(tabId, btn) {
       if (tabId === "staffTab" && !isAdmin()) return;
       ["chatTab", "sheetTab", "historyTab", "orderTab", "aiTab", "staffTab"].forEach(id => {
@@ -3231,7 +3324,7 @@
 
     Object.assign(window, {
       handleLogin, logoutUser, checkStatusNow, switchTab,
-      addOrderRow, resetOrderForm, editOrder, saveOrder, toggleOrderSel, toggleOrderWeek, selectOrderWeek, clearOrderSel, tickReceived, saveReceived, deleteOrders, shareOrders, printOrders,
+      showReport, printReport, addOrderRow, resetOrderForm, editOrder, saveOrder, toggleOrderSel, toggleOrderWeek, selectOrderWeek, clearOrderSel, tickReceived, saveReceived, deleteOrders, shareOrders, printOrders,
       selectChatSheet, selectViewSheet, renameSheetTitles, showMoreSheetRows,
       insertTemplate, handleChatTyping, pickChatSuggestion, prepareChatEntry, undoEditChatEntry, confirmSaveChatEntry,
       openImportModal, closeImportModal, handleCsvFileUpload, processBulkImport, downloadCSV,
